@@ -1621,8 +1621,22 @@ def get_ekiden_teams():
 
 
 def get_ekiden_editions():
-    """大会回数一覧を取得"""
-    return list(range(60, 69))  # 60〜68
+    """大会回数一覧をスプレッドシートから動的に取得"""
+    _, individual_data = _get_ekiden_individual_data()
+    if not individual_data:
+        return list(range(60, 69))  # フォールバック
+
+    editions = set()
+    for row in individual_data:
+        if len(row) > 1 and row[1]:
+            try:
+                editions.add(int(row[1]))
+            except (ValueError, TypeError):
+                continue
+
+    if not editions:
+        return list(range(60, 69))  # フォールバック
+    return sorted(editions)
 
 
 def get_ekiden_section_results(edition, leg):
