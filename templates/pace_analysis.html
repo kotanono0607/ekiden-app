@@ -4,6 +4,24 @@
 
 {% block extra_css %}
 <style>
+    /* ===== 公開配布用: ナビゲーション類を非表示 =====
+       /pace_analysis を直接共有するため、トップナビ・ボトムナビ・
+       フッター・モバイルメニュー関連UIをこのページでのみ隠す。
+       ※ CSSによる非表示であり、URL直打ちでの他ページ閲覧は防げない。 */
+    .top-navbar,
+    .bottom-nav,
+    .mobile-menu,
+    .mobile-menu-overlay,
+    footer {
+        display: none !important;
+    }
+    body {
+        padding-bottom: 0 !important;
+    }
+    main.container {
+        padding-top: 20px;
+    }
+
     .analysis-header {
         background: var(--primary-gradient);
         color: white;
