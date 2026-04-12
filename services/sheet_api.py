@@ -1636,7 +1636,7 @@ def get_ekiden_editions():
 
     if not editions:
         return list(range(60, 69))  # フォールバック
-    return sorted(editions)
+    return sorted(editions, reverse=True)
 
 
 def get_ekiden_section_results(edition, leg):
