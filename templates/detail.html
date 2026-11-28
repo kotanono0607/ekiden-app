@@ -536,32 +536,19 @@
         <i class="bi bi-trophy text-warning"></i> 自己ベスト
     </div>
     <div class="section-body">
+        {% if personal_bests %}
         <div class="pb-grid">
+            {% for ev, pb in personal_bests.items() %}
             <div class="pb-item">
-                <div class="pb-event">1500m</div>
-                <div class="pb-time">{{ player.pb_1500m or '-' }}</div>
+                <div class="pb-event">{{ ev }}</div>
+                <div class="pb-time">{{ pb.time }}</div>
+                <div class="pb-event" style="margin-top:2px">{{ pb.date }}</div>
             </div>
-            <div class="pb-item">
-                <div class="pb-event">3000m</div>
-                <div class="pb-time">{{ player.pb_3000m or '-' }}</div>
-            </div>
-            <div class="pb-item">
-                <div class="pb-event">5000m</div>
-                <div class="pb-time">{{ player.pb_5000m or '-' }}</div>
-            </div>
-            <div class="pb-item">
-                <div class="pb-event">10000m</div>
-                <div class="pb-time">{{ player.pb_10000m or '-' }}</div>
-            </div>
-            <div class="pb-item">
-                <div class="pb-event">ハーフ</div>
-                <div class="pb-time">{{ player.pb_half or '-' }}</div>
-            </div>
-            <div class="pb-item">
-                <div class="pb-event">フル</div>
-                <div class="pb-time">{{ player.pb_full or '-' }}</div>
-            </div>
+            {% endfor %}
         </div>
+        {% else %}
+        <div class="text-muted text-center py-2">まだ記録がありません</div>
+        {% endif %}
     </div>
 </div>
 

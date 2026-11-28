@@ -380,23 +380,51 @@ def get_team_statistics():
         affiliation = player.get('affiliation') or '未分類'
         stats['groups'][affiliation] = stats['groups'].get(affiliation, 0) + 1
     for record in records:
-        event = record.get('event') or '不明'
+        event = norm_event(record.get('event')) or '不明'
         stats['event_counts'][event] = stats['event_counts'].get(event, 0) + 1
     stats['recent_records'] = sorted(records, key=lambda x: str(x.get('date', '')), reverse=True)[:10]
     return stats
 
 
+# 種目の名前の揺れを1つに揃える（統計・自己ベストで使う。記録そのものは書き換えない）
+EVENT_ALIASES = {'HF': 'ハーフ', 'ハーフマラソン': 'ハーフ', 'M': 'フル', 'マラソン': 'フル', 'フルマラソン': 'フル',
+                 '3000sc': '3000mSC', '3000SC': '3000mSC', '3.0km': '3km', '5.0km': '5km', '6.0km': '6km', '8.0km': '8km',
+                 '10.0km': '10km'}
+PB_ORDER = ['800m', '1500m', '3000m', '5000m', '10000m', '3000mSC', '3km', '5km', '10km', 'ハーフ', 'フル']
+
+
+def norm_event(ev):
+    ev = str(ev or '').strip()
+    return EVENT_ALIASES.get(ev, ev)
+
+
+def _short_time(t):
+    """00:16:56 → 16:56／01:15:06 → 1:15:06（見せ方だけ）"""
+    t = str(t or '')
+    parts = t.split(':')
+    if len(parts) == 3 and parts[0].isdigit():
+        h = int(parts[0])
+        return f"{h}:{parts[1]}:{parts[2]}" if h else f"{int(parts[1])}:{parts[2]}" if parts[1].isdigit() else t
+    return t
+
+
 def get_personal_bests(player_id):
+    """種目ごとの一番速い記録（駅伝の区間・その他は外す）。並びは PB_ORDER、無い種目は後ろ。"""
     pbs = {}
     for record in get_records_by_player(player_id):
-        event, t, date = record.get('event', ''), record.get('time', ''), record.get('date', '')
+        event = norm_event(record.get('event'))
+        t, date = record.get('time', ''), record.get('date', '')
+        if not event or event in ('その他', 'ロードレース') or record.get('section'):
+            continue
         sec = time_to_sec(t)
-        if event and sec != '' and sec > 0:
-            if event not in pbs or sec < pbs[event]['_sec']:
-                pbs[event] = {'time': t, 'date': date, '_sec': sec}
-    for v in pbs.values():
-        v.pop('_sec', None)
-    return pbs
+        if sec != '' and sec > 0 and (event not in pbs or sec < pbs[event]['_sec']):
+            pbs[event] = {'time': t, 'date': date, '_sec': sec}
+    order = {e: i for i, e in enumerate(PB_ORDER)}
+    out = {}
+    for ev in sorted(pbs, key=lambda e: (order.get(e, 99), e)):
+        v = pbs[ev]
+        out[ev] = {'time': _short_time(v['time']), 'date': v['date']}
+    return out
 
 
 # ============ Masters ============
