@@ -130,13 +130,23 @@ def get_ekiden_history(race):
     if kj:
         _fill_kenjudan(eds, players, names)
 
+    try:
+        n_sec = int(str(race.get('section_count') or '').strip())
+    except ValueError:
+        n_sec = -1  # 区の数が分からない大会は区の和を出さない
     out = []
     for kai, e in eds.items():
         legs = sorted(e['legs'].values(), key=lambda x: x['leg'])
         year = e['year'] or (e['date'][:4] if e['date'] else '')
         days = [dict(day=k, **v) for k, v in sorted(e['days'].items())]
+        # 総合が無い回：区が欠けなく揃っていれば区の和を出す（順位は出せない）
+        secs = [_sec(x.get('time')) for x in legs]
+        leg_sum = ''
+        if not e['total_time'] and len(legs) == n_sec and all(secs) and [x['leg'] for x in legs] == list(range(1, n_sec + 1)):
+            s = sum(secs)
+            leg_sum = '%d:%02d:%02d' % (s // 3600, s % 3600 // 60, s % 60)
         out.append({'kai': kai, 'year': year, 'date': e['date'], 'total_time': e['total_time'], 'rank': e['rank'],
-                    'total_teams': e['total_teams'], 'days': days, 'legs': legs, 'team_record_id': e.get('team_record_id', ''),
+                    'total_teams': e['total_teams'], 'days': days, 'legs': legs, 'team_record_id': e.get('team_record_id', ''), 'leg_sum': leg_sum,
                     'named': sum(1 for x in legs if x['player_name'] != '（名前不明）')})
     return sorted(out, key=lambda x: x['kai'], reverse=True)
 

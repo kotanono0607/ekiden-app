@@ -281,6 +281,9 @@
                 </div>
                 {% if h.total_time %}
                 <div class="record-time">{{ h.total_time }}</div>
+                {% elif h.leg_sum %}
+                <div class="record-time">{{ h.leg_sum }}</div>
+                <div class="record-date" style="margin:-4px 0 6px 0;">区の合計（総合の記録なし）</div>
                 {% else %}
                 <div class="record-date" style="margin-bottom:6px;">総合タイム 未記録</div>
                 {% endif %}
