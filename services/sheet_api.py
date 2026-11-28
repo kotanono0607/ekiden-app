@@ -132,8 +132,8 @@ def _write_new(snap, col, doc_id, doc):
 
 
 def _write_update(snap, col, doc_id, fields):
-    before = snap.get().get(str(doc_id))
-    saved = store.update(col, doc_id, fields, before=before)
+    # ★前の値は写しではなく本物を読む（写しは最大24時間古い＝ほかの所の直しを消さないため）
+    saved = store.update(col, doc_id, fields)
     snap.patch(doc_id, saved)
     return saved
 

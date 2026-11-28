@@ -30,16 +30,19 @@ app.config.update(
     PERMANENT_SESSION_LIFETIME=timedelta(days=30),
 )
 
-# ログイン無しで開ける所（駅伝ペース分析は公開の結果だけ＝前から公開用に作ってある）
-PUBLIC_ENDPOINTS = {'login', 'logout', 'static', 'pace_analysis', 'api_pace_analysis',
-                    'api_team_sections', 'api_team_section_all_editions', 'health'}
+# ログイン無しで開ける所。★駅伝ペース分析（pace_analysis と api_*）も今はログインの内側
+# （第70回の選手名・所属が出るため）。公開に戻すなら、その4つをここへ足すだけ。
+PUBLIC_ENDPOINTS = {'login', 'logout', 'static', 'health'}
 # 見るだけの合言葉では開けない所（入力の画面・書き出し・マスタ）
 ADMIN_ENDPOINTS = {'masters', 'export_players', 'export_records'}
-_fails = {}  # ip -> [失敗した時刻]（Cloud Run は1台で動かす）
+_fails = []  # 失敗した時刻（全体で数える＝送り元の名乗りは偽れるため。Cloud Run は1台で動かす）
+MAX_FAILS = 20  # 10分に20回まちがえたら、10分 だれも入れない（入っている人はそのまま）
 
 
-def _client_ip():
-    return (request.headers.get('X-Forwarded-For', '') or request.remote_addr or '').split(',')[0].strip()
+def _pw_mark(role):
+    """合言葉の指紋。合言葉を替えたら、前の合言葉で入っていた人は入り直しになる。"""
+    pw = ADMIN_PASSWORD if role == 'admin' else TEAM_PASSWORD
+    return hmac.new(app.secret_key.encode('utf-8'), (role + ':' + pw).encode('utf-8'), 'sha256').hexdigest()[:16]
 
 
 def _needs_admin(endpoint):
@@ -54,6 +57,9 @@ def _login_gate():
     if ep in PUBLIC_ENDPOINTS:
         return None
     role = session.get('role')
+    if role in ('team', 'admin') and session.get('pw') != _pw_mark(role):
+        session.clear()
+        role = None
     if role not in ('team', 'admin'):
         if request.path.startswith('/api/'):
             return jsonify({'error': 'login required'}), 401
@@ -72,13 +78,12 @@ def _inject_role():
 @app.route('/login', methods=['GET', 'POST'])
 def login():
     nxt = request.values.get('next', '/')
-    if not nxt.startswith('/') or nxt.startswith('//'):
+    if not nxt.startswith('/') or nxt.startswith('//') or chr(92) in nxt:
         nxt = '/'
     if request.method == 'POST':
-        ip = _client_ip()
         now = _time.time()
-        recent = [t for t in _fails.get(ip, []) if now - t < 600]
-        if len(recent) >= 10:
+        _fails[:] = [t for t in _fails if now - t < 600]
+        if len(_fails) >= MAX_FAILS:
             flash('間違いが続いたので10分止めています', 'danger')
             return render_template('login.html', next=nxt), 429
         pw = request.form.get('password', '')
@@ -88,13 +93,12 @@ def login():
         elif hmac.compare_digest(pw.encode('utf-8'), TEAM_PASSWORD.encode('utf-8')):
             role = 'team'
         if role:
-            _fails.pop(ip, None)
             session.clear()
             session.permanent = True
             session['role'] = role
+            session['pw'] = _pw_mark(role)
             return redirect(nxt)
-        recent.append(now)
-        _fails[ip] = recent
+        _fails.append(now)
         flash('合言葉が違います', 'danger')
     return render_template('login.html', next=nxt, want_admin=request.args.get('admin'))
 
@@ -107,7 +111,7 @@ def logout():
 
 @app.route('/health')  # ★/healthz は Cloud Run が横取りする
 def health():
-    return 'ok'
+    return 'ok ' + datetime.now().strftime('%Y-%m-%d %H:%M')
 
 # ============ カスタムJinja2フィルター ============
 
