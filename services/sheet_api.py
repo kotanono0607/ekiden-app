@@ -113,7 +113,7 @@ def _own_records_builder():
 _players_snap = store.Snapshot('players', store.collection_builder('players'))
 _records_snap = store.Snapshot('own_records', _own_records_builder, version='2')  # 2＝第70回の登録選手を足した
 _snaps = {name: store.Snapshot(name, store.collection_builder(name))
-          for name in ('team_records', 'races', 'masters', 'events', 'practice_logs', 'attendance', 'simulations')}
+          for name in ('team_records', 'races', 'masters', 'events', 'practice_logs', 'attendance')}
 
 
 def _live(snap):
@@ -367,28 +367,6 @@ def get_record_by_row(row_index):
     except ValueError:
         r['distance_km'] = ''
     return r
-
-
-# ============ Simulations ============
-
-def get_all_simulations():
-    out = []
-    for i, d in sorted(_live(_snaps['simulations']).items(), key=lambda x: str(x[1].get('created_at', ''))):
-        r = {'created_at': d.get('created_at', ''), 'title': d.get('title', ''), 'order_data': d.get('order_data', '')}
-        if isinstance(r['order_data'], str) and r['order_data']:
-            try:
-                r['order_data'] = json.loads(r['order_data'])
-            except json.JSONDecodeError:
-                r['order_data'] = {}
-        out.append(r)
-    return out
-
-
-def save_simulation(title, order_data):
-    sid = 'app-' + uuid.uuid4().hex[:16]
-    _write_new(_snaps['simulations'], 'simulations', sid, {
-        'sim_id': sid, 'title': title, 'order_data': json.dumps(order_data, ensure_ascii=False),
-        'created_at': datetime.now().strftime('%Y/%m/%d %H:%M:%S')})
 
 
 # ============ 統計 ============

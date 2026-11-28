@@ -498,34 +498,6 @@ def record_delete(row_index):
 
     return redirect(url_for('index'))
 
-# ============ シミュレーション ============
-
-@app.route("/simulation")
-def simulation():
-    """シミュレーション画面"""
-    try:
-        players = sheet_api.get_all_players()
-        simulations = sheet_api.get_all_simulations()
-        return render_template('simulation.html',
-                               players=players,
-                               simulations=simulations)
-    except Exception as e:
-        flash(f'エラーが発生しました: {str(e)}', 'danger')
-        return render_template('simulation.html', players=[], simulations=[])
-
-@app.route("/simulation/save", methods=['POST'])
-def simulation_save():
-    """シミュレーションを保存"""
-    try:
-        data = request.get_json()
-        title = data.get('title')
-        order_data = data.get('order_data', {})
-
-        sheet_api.save_simulation(title, order_data)
-        return jsonify({'success': True})
-    except Exception as e:
-        return jsonify({'success': False, 'error': str(e)})
-
 # ============ チーム統計 ============
 
 @app.route("/statistics")
