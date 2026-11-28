@@ -778,7 +778,9 @@ def ekiden_race_detail(race_id):
         # 日付の新しい順にソート
         records = sorted(records, key=lambda x: x.get('date', ''), reverse=True)
 
-        return render_template('ekiden_race_detail.html', race=race, records=records)
+        from services.ekiden_history import get_ekiden_history
+        history = get_ekiden_history(race)
+        return render_template('ekiden_race_detail.html', race=race, records=records, history=history)
     except Exception as e:
         flash(f'エラーが発生しました: {str(e)}', 'danger')
         return redirect(url_for('ekiden_menu'))

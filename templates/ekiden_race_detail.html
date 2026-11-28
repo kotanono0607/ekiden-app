@@ -215,6 +215,29 @@
             bottom: 24px;
         }
     }
+    .ed-card { background: white; border-radius: 12px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); overflow: hidden; }
+    [data-theme="dark"] .ed-card { background: var(--card-bg); }
+    .ed-card summary { list-style: none; cursor: pointer; }
+    .ed-card summary::-webkit-details-marker { display: none; }
+    .ed-card[open] .record-arrow i { transform: rotate(90deg); }
+    .record-arrow i { transition: transform 0.15s; }
+    .ed-days { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+    .ed-day { font-size: 12px; padding: 2px 8px; border-radius: 10px; background: #f7fafc; color: #4a5568; }
+    [data-theme="dark"] .ed-day { background: rgba(255,255,255,0.06); color: var(--text-color); }
+    .ed-legs { padding: 4px 12px 12px 12px; border-top: 1px solid rgba(0,0,0,0.06); }
+    [data-theme="dark"] .ed-legs { border-top-color: rgba(255,255,255,0.08); }
+    .ed-day-head { font-size: 12px; font-weight: 700; color: #e53e3e; margin: 10px 0 2px 0; }
+    .leg-row { display: flex; align-items: baseline; gap: 8px; padding: 6px 0; border-bottom: 1px dashed rgba(0,0,0,0.06); font-size: 14px; }
+    [data-theme="dark"] .leg-row { border-bottom-color: rgba(255,255,255,0.06); }
+    .leg-row:last-child { border-bottom: none; }
+    .leg-no { width: 36px; flex-shrink: 0; color: #718096; font-size: 12px; }
+    .leg-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .leg-name a { color: inherit; text-decoration: underline; text-decoration-color: rgba(229,62,62,0.5); }
+    .leg-name .unknown { color: #a0aec0; }
+    .leg-time { font-family: 'SF Mono', 'Consolas', monospace; font-weight: 600; }
+    .leg-rank { width: 52px; text-align: right; font-size: 12px; color: #718096; flex-shrink: 0; }
+    [data-theme="dark"] .leg-no, [data-theme="dark"] .leg-rank { color: var(--text-muted); }
+    .ed-link { display: inline-block; margin-top: 10px; font-size: 12px; color: #e53e3e; }
 </style>
 {% endblock %}
 
@@ -230,7 +253,7 @@
     {% endif %}
     <div class="stats-row">
         <div class="stat-item">
-            <div class="stat-value">{{ records|length }}</div>
+            <div class="stat-value">{{ history|length if history else records|length }}</div>
             <div class="stat-label">出場回数</div>
         </div>
         {% if race.section_count %}
@@ -242,7 +265,70 @@
     </div>
 </div>
 
-{% if records %}
+{% if history %}
+    {% for h in history %}
+    <details class="ed-card">
+        <summary>
+        <div class="record-card-inner">
+            <div class="record-edition">
+                <div class="record-edition-num">{{ h.kai }}</div>
+                <div class="record-edition-label">回</div>
+            </div>
+            <div class="record-main">
+                <div class="record-top-row">
+                    <div class="record-date">{{ h.date or h.year }}</div>
+                    <span class="record-team-name">{{ h.legs|length }}区</span>
+                </div>
+                <div class="record-time">{{ h.total_time or '-' }}</div>
+                <div class="record-stats">
+                    {% if h.rank %}
+                    <div class="record-stat">
+                        <i class="bi bi-trophy"></i>
+                        <span class="record-stat-value">総合 {{ h.rank }}位</span>
+                        {% if h.total_teams %}/ {{ h.total_teams }}チーム{% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+                {% if h.days %}
+                <div class="ed-days">
+                    {% for d in h.days %}
+                    <span class="ed-day">{{ d.day }}日目 {{ d.time or '-' }}{% if d.rank %} {{ d.rank }}位{% endif %}</span>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+            <div class="record-arrow">
+                <i class="bi bi-chevron-right"></i>
+            </div>
+        </div>
+        </summary>
+        <div class="ed-legs">
+            {% set ns = namespace(day=none) %}
+            {% for l in h.legs %}
+            {% if l.day and l.day != ns.day %}
+            {% set ns.day = l.day %}
+            <div class="ed-day-head">{{ l.day }}日目</div>
+            {% endif %}
+            <div class="leg-row">
+                <span class="leg-no">{{ l.leg }}区</span>
+                <span class="leg-name">
+                    {% if l.player_id %}<a href="/player/{{ l.player_id }}">{{ l.player_name }}</a>
+                    {% elif l.player_name == '（名前不明）' %}<span class="unknown">{{ l.player_name }}</span>
+                    {% else %}{{ l.player_name }}{% endif %}
+                </span>
+                <span class="leg-time">{{ l.time or '-' }}</span>
+                <span class="leg-rank">{% if l.rank %}区{{ l.rank }}位{% endif %}</span>
+            </div>
+            {% else %}
+            <div class="leg-row"><span class="leg-name unknown">区間の記録はありません</span></div>
+            {% endfor %}
+            {% if h.team_record_id %}
+            <a class="ed-link" href="/team_record/{{ h.team_record_id }}">チーム記録を開く・直す <i class="bi bi-chevron-right"></i></a>
+            {% endif %}
+        </div>
+    </details>
+    {% endfor %}
+{% elif records %}
     {% for record in records %}
     <a href="/team_record/{{ record.team_record_id }}" class="record-card">
         <div class="record-card-inner">

@@ -136,7 +136,7 @@ def get_ekiden_history(race):
         year = e['year'] or (e['date'][:4] if e['date'] else '')
         days = [dict(day=k, **v) for k, v in sorted(e['days'].items())]
         out.append({'kai': kai, 'year': year, 'date': e['date'], 'total_time': e['total_time'], 'rank': e['rank'],
-                    'total_teams': e['total_teams'], 'days': days, 'legs': legs,
+                    'total_teams': e['total_teams'], 'days': days, 'legs': legs, 'team_record_id': e.get('team_record_id', ''),
                     'named': sum(1 for x in legs if x['player_name'] != '（名前不明）')})
     return sorted(out, key=lambda x: x['kai'], reverse=True)
 
