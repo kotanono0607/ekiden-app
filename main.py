@@ -27,7 +27,7 @@ app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE='Lax',
     SESSION_COOKIE_SECURE=os.environ.get('COOKIE_INSECURE', '') != '1',
-    PERMANENT_SESSION_LIFETIME=timedelta(days=30),
+    PERMANENT_SESSION_LIFETIME=timedelta(days=400),  # 一度入れれば入ったまま（ブラウザの上限が400日・開くたびに延びる）
 )
 
 # ログイン無しで開ける所。★駅伝ペース分析（pace_analysis と api_*）も今はログインの内側
