@@ -80,6 +80,11 @@ def _inject_role():
     return {'user_role': session.get('role'), 'is_admin': session.get('role') == 'admin', 'login_off': False}
 
 
+def _norm_pw(s):
+    import unicodedata
+    return unicodedata.normalize('NFKC', s or '').strip()
+
+
 @app.route('/login', methods=['GET', 'POST'])
 def login():
     nxt = request.values.get('next', '/')
@@ -91,11 +96,12 @@ def login():
         if len(_fails) >= MAX_FAILS:
             flash('間違いが続いたので10分止めています', 'danger')
             return render_template('login.html', next=nxt), 429
-        pw = request.form.get('password', '')
+        # 全角・前後の空白・貼り付けた改行で外れないよう揃える（11-28 kota の Chrome で4回とも外れた）
+        pw = _norm_pw(request.form.get('password', ''))
         role = None
-        if hmac.compare_digest(pw.encode('utf-8'), ADMIN_PASSWORD.encode('utf-8')):
+        if hmac.compare_digest(pw.encode('utf-8'), _norm_pw(ADMIN_PASSWORD).encode('utf-8')):
             role = 'admin'
-        elif hmac.compare_digest(pw.encode('utf-8'), TEAM_PASSWORD.encode('utf-8')):
+        elif hmac.compare_digest(pw.encode('utf-8'), _norm_pw(TEAM_PASSWORD).encode('utf-8')):
             role = 'team'
         if role:
             session.clear()
