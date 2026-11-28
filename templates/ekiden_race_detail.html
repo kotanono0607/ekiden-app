@@ -277,9 +277,13 @@
             <div class="record-main">
                 <div class="record-top-row">
                     <div class="record-date">{{ h.date or h.year }}</div>
-                    <span class="record-team-name">{{ h.legs|length }}区</span>
+                    <span class="record-team-name">{% if h.legs %}{{ h.legs|length }}区{% else %}区の記録なし{% endif %}</span>
                 </div>
-                <div class="record-time">{{ h.total_time or '-' }}</div>
+                {% if h.total_time %}
+                <div class="record-time">{{ h.total_time }}</div>
+                {% else %}
+                <div class="record-date" style="margin-bottom:6px;">総合タイム 未記録</div>
+                {% endif %}
                 <div class="record-stats">
                     {% if h.rank %}
                     <div class="record-stat">

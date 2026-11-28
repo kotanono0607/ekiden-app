@@ -128,7 +128,7 @@ def get_ekiden_history(race):
         e['team_record_id'] = t.get('team_record_id')
 
     if kj:
-        _fill_kenjudan(eds)
+        _fill_kenjudan(eds, players, names)
 
     out = []
     for kai, e in eds.items():
@@ -141,7 +141,7 @@ def get_ekiden_history(race):
     return sorted(out, key=lambda x: x['kai'], reverse=True)
 
 
-def _fill_kenjudan(eds):
+def _fill_kenjudan(eds, players=None, names=None):
     """県縦断：公式の区間記録（全チーム）から、区の時間・区の順位・日ごと・総合の順位を入れる"""
     rows = [d for d in _KJ.get().values() if not d.get('is_deleted')]
     by_kai = defaultdict(list)
@@ -150,6 +150,11 @@ def _fill_kenjudan(eds):
             by_kai[int(d.get('kai'))].append(d)
         except (TypeError, ValueError):
             continue
+    players, names = players or {}, names or {}
+    # 公式の記録の走者 → 選手：no が選手IDならそれ、無ければ空白を除いた名前が1人だけ合う時
+    by_name = defaultdict(list)
+    for i, n in names.items():
+        by_name[str(n).replace(' ', '').replace('　', '')].append(i)
     for kai, rs in by_kai.items():
         own = [d for d in rs if d.get('team') in OWN_TEAMS_KJ]
         if not own:
@@ -169,6 +174,12 @@ def _fill_kenjudan(eds):
             leg = e['legs'].get(k) or {'leg': k, 'player_id': '', 'player_name': '（名前不明）', 'rank': ''}
             if leg['player_name'] == '（名前不明）' and d.get('runner'):
                 leg['player_name'] = str(d.get('runner'))
+            if not leg.get('player_id'):
+                no = str(d.get('no') or '')
+                hit = by_name.get(str(d.get('runner') or '').replace(' ', '').replace('　', ''), [])
+                pid = no if no in players else (hit[0] if len(hit) == 1 else '')
+                if pid:
+                    leg['player_id'], leg['player_name'] = pid, names.get(pid) or leg['player_name']
             leg['day'] = int(d.get('day') or 0) or leg.get('day')
             leg['time'] = d.get('ku_time') or leg.get('time', '')
             if t:
