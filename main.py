@@ -12,7 +12,7 @@ from services import sheet_api
 app = Flask(__name__)
 
 # ============ ログイン（2026-11-28）============
-# 合言葉は2つ：TEAM_PASSWORD＝見るだけ／ADMIN_PASSWORD＝足す・直す・消す。
+# パスワードは2つ：TEAM_PASSWORD＝見るだけ／ADMIN_PASSWORD＝足す・直す・消す。
 # ★値は環境変数（Cloud Run は Secret Manager）。コードにも画面にも出さない。無ければ起動しない。
 def _required_env(name):
     v = os.environ.get(name, '')
@@ -23,6 +23,9 @@ def _required_env(name):
 app.secret_key = _required_env('SECRET_KEY')
 TEAM_PASSWORD = _required_env('TEAM_PASSWORD')
 ADMIN_PASSWORD = _required_env('ADMIN_PASSWORD')
+# LOGIN_OFF=1 の間はパスワード無しで誰でも全部できる（kota 11-28「いったんからにして」）。
+# ★session には書かない＝戻した時に、その間に開いた人が管理者のまま残らない。
+LOGIN_OFF = os.environ.get('LOGIN_OFF', '') == '1'
 app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE='Lax',
@@ -33,14 +36,14 @@ app.config.update(
 # ログイン無しで開ける所。★駅伝ペース分析（pace_analysis と api_*）も今はログインの内側
 # （第70回の選手名・所属が出るため）。公開に戻すなら、その4つをここへ足すだけ。
 PUBLIC_ENDPOINTS = {'login', 'logout', 'static', 'health'}
-# 見るだけの合言葉では開けない所（入力の画面・書き出し・マスタ）
+# 見るだけのパスワードでは開けない所（入力の画面・書き出し・マスタ）
 ADMIN_ENDPOINTS = {'masters', 'export_players', 'export_records'}
 _fails = []  # 失敗した時刻（全体で数える＝送り元の名乗りは偽れるため。Cloud Run は1台で動かす）
 MAX_FAILS = 20  # 10分に20回まちがえたら、10分 だれも入れない（入っている人はそのまま）
 
 
 def _pw_mark(role):
-    """合言葉の指紋。合言葉を替えたら、前の合言葉で入っていた人は入り直しになる。"""
+    """パスワードの指紋。パスワードを替えたら、前のパスワードで入っていた人は入り直しになる。"""
     pw = ADMIN_PASSWORD if role == 'admin' else TEAM_PASSWORD
     return hmac.new(app.secret_key.encode('utf-8'), (role + ':' + pw).encode('utf-8'), 'sha256').hexdigest()[:16]
 
@@ -54,7 +57,7 @@ def _needs_admin(endpoint):
 @app.before_request
 def _login_gate():
     ep = request.endpoint or ''
-    if ep in PUBLIC_ENDPOINTS:
+    if ep in PUBLIC_ENDPOINTS or LOGIN_OFF:
         return None
     role = session.get('role')
     if role in ('team', 'admin') and session.get('pw') != _pw_mark(role):
@@ -65,14 +68,16 @@ def _login_gate():
             return jsonify({'error': 'login required'}), 401
         return redirect(url_for('login', next=request.full_path if request.query_string else request.path))
     if _needs_admin(ep) and role != 'admin':
-        flash('この操作には管理者の合言葉が要ります', 'warning')
+        flash('この操作には管理者のパスワードが要ります', 'warning')
         return redirect(url_for('login', next=request.path, admin=1))
     return None
 
 
 @app.context_processor
 def _inject_role():
-    return {'user_role': session.get('role'), 'is_admin': session.get('role') == 'admin'}
+    if LOGIN_OFF:
+        return {'user_role': 'admin', 'is_admin': True, 'login_off': True}
+    return {'user_role': session.get('role'), 'is_admin': session.get('role') == 'admin', 'login_off': False}
 
 
 @app.route('/login', methods=['GET', 'POST'])
@@ -99,7 +104,7 @@ def login():
             session['pw'] = _pw_mark(role)
             return redirect(nxt)
         _fails.append(now)
-        flash('合言葉が違います', 'danger')
+        flash('パスワードが違います', 'danger')
     return render_template('login.html', next=nxt, want_admin=request.args.get('admin'))
 
 
