@@ -32,7 +32,7 @@ app.config.update(
 
 # ログイン無しで開ける所（駅伝ペース分析は公開の結果だけ＝前から公開用に作ってある）
 PUBLIC_ENDPOINTS = {'login', 'logout', 'static', 'pace_analysis', 'api_pace_analysis',
-                    'api_team_sections', 'api_team_section_all_editions', 'healthz'}
+                    'api_team_sections', 'api_team_section_all_editions', 'health'}
 # 見るだけの合言葉では開けない所（入力の画面・書き出し・マスタ）
 ADMIN_ENDPOINTS = {'masters', 'export_players', 'export_records'}
 _fails = {}  # ip -> [失敗した時刻]（Cloud Run は1台で動かす）
@@ -105,8 +105,8 @@ def logout():
     return redirect(url_for('login'))
 
 
-@app.route('/healthz')
-def healthz():
+@app.route('/health')  # ★/healthz は Cloud Run が横取りする
+def health():
     return 'ok'
 
 # ============ カスタムJinja2フィルター ============
