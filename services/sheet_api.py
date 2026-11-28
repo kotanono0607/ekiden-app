@@ -384,7 +384,7 @@ def get_team_statistics():
             continue
         stats['groups'][affiliation] = stats['groups'].get(affiliation, 0) + 1
     for record in records:
-        event = norm_event(record.get('event')) or '不明'
+        event = norm_event(record.get('event')) or ('駅伝の区間' if record.get('section') else '不明')
         stats['event_counts'][event] = stats['event_counts'].get(event, 0) + 1
     stats['recent_records'] = sorted(records, key=lambda x: str(x.get('date', '')), reverse=True)[:10]
     return stats
