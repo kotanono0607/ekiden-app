@@ -6,8 +6,8 @@
 ★消さない（消す＝is_deleted）。読む量は store の「写し」で抑える。
 
 Firestore の欄 → アプリの欄
-- players: pid→id, name→name_sei/name_mei（空白で分ける）。★アプリの選手＝src が 'sheet'（前のシートの選手）か 'app'（アプリで足した）。
-  ほかのチームの選手（src='roster'）は一覧に出さない（詳細は開ける）。
+- players: pid→id, name→name_sei/name_mei（空白で分ける）。★アプリの選手＝src が 'sheet'（前のシートの選手）か 'app'（アプリで足した）、
+  または team_norm が 南陽・東置賜（第70回の登録）。ほかのチームの選手は一覧に出さない（詳細は開ける）。
 - records: rid→record_id, pid→player_id, mark→time, mark_sec→time_sec, meet→race_name, note→memo, rank→rank_in_section。
   ★dup_of の付いた物（同じ記録の二つ目）は出さない。row_index には record_id を入れる（編集の URL 用）。
 """
@@ -88,6 +88,11 @@ def time_to_sec(t):
     return round(sec, 2)
 
 
+def _is_own(d):
+    """アプリの選手か（前のシートの選手・アプリで足した選手・第70回に南陽東置賜で登録した選手）"""
+    return d.get('src') in OWN_SRC or d.get('team_norm') == OWN_TEAM_NORM
+
+
 def clear_cache():
     """前の版との互換（写しは書いた時に直すので、ここでは何もしない）"""
     return None
@@ -99,14 +104,14 @@ def _own_records_builder():
     """アプリの選手の記録だけを、選手ごとに読んで写しにする（全8千件は読まない）"""
     out = {}
     for pid, p in _players_snap.get().items():
-        if p.get('src') in OWN_SRC:
+        if _is_own(p):
             for rid, d in store.backend().where_eq('records', 'pid', pid):
                 out[rid] = store._clean(d)
     return out
 
 
 _players_snap = store.Snapshot('players', store.collection_builder('players'))
-_records_snap = store.Snapshot('own_records', _own_records_builder)
+_records_snap = store.Snapshot('own_records', _own_records_builder, version='2')  # 2＝第70回の登録選手を足した
 _snaps = {name: store.Snapshot(name, store.collection_builder(name))
           for name in ('team_records', 'races', 'masters', 'events', 'practice_logs', 'attendance', 'simulations')}
 
@@ -149,22 +154,29 @@ def _player_out(pid, d):
     p['name_sei'] = d.get('name_sei') or sei
     p['name_mei'] = d.get('name_mei') or mei.strip()
     p['name'] = f"{p['name_sei']} {p['name_mei']}".strip()
+    if not p['name']:
+        p['name'] = f"（名前不明 {pid}）"  # 名前の無い選手（データの直しはチーム基盤）
     p['status'] = d.get('status') or '現役'
     if not p.get('grade') and not p.get('birth_date') and d.get('birth_or_grade'):
         p['grade'] = d.get('birth_or_grade')
     p['is_deleted'] = 'TRUE' if _is_true(d.get('is_deleted')) else 'FALSE'
-    p['is_own'] = d.get('src') in OWN_SRC
+    p['is_own'] = _is_own(d)
     return p
 
 
+def _pid_order(item):
+    m = re.search(r'\d+', item[0])
+    return (int(m.group()) if m else 10**9, item[0])
+
+
 def get_all_players():
-    """アプリの選手（消した印の無い物）"""
-    return [_player_out(i, d) for i, d in sorted(_players_snap.get().items())
-            if d.get('src') in OWN_SRC and not _is_true(d.get('is_deleted'))]
+    """アプリの選手（消した印の無い物）。並び＝選手番号の数の順"""
+    return [_player_out(i, d) for i, d in sorted(_players_snap.get().items(), key=_pid_order)
+            if _is_own(d) and not _is_true(d.get('is_deleted'))]
 
 
 def get_all_players_including_inactive():
-    return [_player_out(i, d) for i, d in sorted(_players_snap.get().items()) if d.get('src') in OWN_SRC]
+    return [_player_out(i, d) for i, d in sorted(_players_snap.get().items(), key=_pid_order) if _is_own(d)]
 
 
 def get_player_by_id(player_id):
@@ -281,7 +293,7 @@ def get_records_by_player(player_id):
     pid = str(player_id)
     p = _players_snap.get().get(pid)
     names = _names()
-    if p and p.get('src') in OWN_SRC:
+    if p and _is_own(p):
         docs = [(i, d) for i, d in _records_snap.get().items() if str(d.get('pid')) == pid]
     else:
         docs = store.where_eq('records', 'pid', pid)  # ほかのチームの選手＝その人の分だけ読む
@@ -414,7 +426,7 @@ def get_personal_bests(player_id):
 def get_all_masters():
     saved = [dict(_blank(MASTERS_EXPECTED_HEADERS), **{k: v for k, v in d.items() if not k.startswith('_')})
              for d in _live(_snaps['masters']).values()]
-    have = {m.get('type') for m in saved}
+    have = {d.get('type') for d in _snaps['masters'].get().values()}  # 消した物も数える（全部消したら初めの値も出さない）
     for t, names in DEFAULT_MASTERS.items():
         if t not in have:
             saved += [{'type': t, 'code': n, 'name': n, 'sort_order': i + 1, 'memo': '初めの値'} for i, n in enumerate(names)]

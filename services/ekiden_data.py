@@ -286,14 +286,14 @@ def get_ekiden_section_results(edition, leg):
             'rank': r['rank'],
             'rank_int': int(r['rank']) if r['rank'].isdigit() else 999,
             'time': r['time'],
-            'avg_time': _calculate_avg_time(r['time'], distance),
+            'avg_time': '' if distance == 'N/A' else _calculate_avg_time(r['time'], distance),
         })
     results.sort(key=lambda x: x['rank_int'])
 
     return {
         'edition': edition,
         'leg': actual_leg,
-        'distance': distance,
+        'distance': '' if distance == 'N/A' else distance,  # 画面は空なら出さない
         'temperature': _temperature(edition, kukan),
         'records': results,
         'record_count': len(results),

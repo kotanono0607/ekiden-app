@@ -497,12 +497,12 @@ document.addEventListener('DOMContentLoaded', function() {
                     <span class="result-card-time">${item.time}</span>
                 </div>
                 <div class="result-card-details">
-                    <span>${item.year_of_birth}生</span>
+                    ${(item.year_of_birth && item.year_of_birth !== 'N/A') ? `<span>${item.year_of_birth}生</span>` : ''}
                     <span>${item.affiliation}</span>
                     <span>${item.rank}位</span>
-                    <span>${item.distance}km</span>
-                    <span class="${getTemperatureClass(item.temperature)}" style="padding:1px 4px;border-radius:3px;">${item.temperature}℃</span>
-                    <span class="result-card-avg">${item.avg_time}/km</span>
+                    ${(item.distance && item.distance !== 'N/A') ? `<span>${item.distance}km</span>` : ''}
+                    ${(item.temperature && item.temperature !== 'N/A') ? `<span class="${getTemperatureClass(item.temperature)}" style="padding:1px 4px;border-radius:3px;">${item.temperature}℃</span>` : ''}
+                    ${(item.avg_time && item.avg_time !== 'N/A') ? `<span class="result-card-avg">${item.avg_time}/km</span>` : ''}
                 </div>
             `;
             paceResults.appendChild(card);
@@ -578,7 +578,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     <span class="result-card-time">${item.time}</span>
                 </div>
                 <div class="result-card-details">
-                    <span>${item.year_of_birth}生</span>
+                    ${(item.year_of_birth && item.year_of_birth !== 'N/A') ? `<span>${item.year_of_birth}生</span>` : ''}
                     <span>${item.affiliation}</span>
                 </div>
             `;
@@ -663,11 +663,11 @@ document.addEventListener('DOMContentLoaded', function() {
                     <span class="result-card-time">${item.time}</span>
                 </div>
                 <div class="result-card-details">
-                    <span>${item.year_of_birth}生</span>
+                    ${(item.year_of_birth && item.year_of_birth !== 'N/A') ? `<span>${item.year_of_birth}生</span>` : ''}
                     <span>${item.affiliation}</span>
-                    <span>${item.distance}km</span>
-                    <span class="${getTemperatureClass(item.temperature)}" style="padding:1px 4px;border-radius:3px;">${item.temperature}℃</span>
-                    <span class="result-card-avg">${item.avg_time}/km</span>
+                    ${(item.distance && item.distance !== 'N/A') ? `<span>${item.distance}km</span>` : ''}
+                    ${(item.temperature && item.temperature !== 'N/A') ? `<span class="${getTemperatureClass(item.temperature)}" style="padding:1px 4px;border-radius:3px;">${item.temperature}℃</span>` : ''}
+                    ${(item.avg_time && item.avg_time !== 'N/A') ? `<span class="result-card-avg">${item.avg_time}/km</span>` : ''}
                 </div>
             `;
             sectionResults.appendChild(card);

@@ -152,15 +152,17 @@ def _unpack(parts):
 class Snapshot:
     """1つの集まり（または作った表）の写し。data＝{文書ID: 中身}。"""
 
-    def __init__(self, key, builder):
+    def __init__(self, key, builder, version='1'):
         self.key = key
+        self.version = version  # 作り方を変えた時に上げる＝保存した写しを使わず作り直す
         self.builder = builder  # () -> {id: dict}（全部を読む＝作り直す時だけ呼ぶ）
         self.data = None
         self.built_at = 0.0
 
     def _load_saved(self):
         meta = backend().get("app_cache", self.key)
-        if not meta or time.time() - float(meta.get("built_at", 0)) > SNAPSHOT_TTL:
+        if not meta or time.time() - float(meta.get("built_at", 0)) > SNAPSHOT_TTL or \
+                str(meta.get("version", "1")) != self.version:
             return False
         parts = [meta.get("p0", "")]
         for i in range(1, int(meta.get("parts", 1))):
@@ -177,7 +179,7 @@ class Snapshot:
         parts = _pack(self.data)
         backend().set("app_cache", self.key, {
             "built_at": self.built_at, "parts": len(parts), "p0": parts[0],
-            "count": len(self.data), "note": "ekiden-app の読みを減らす写し（消してもよい・自動で作り直す）",
+            "count": len(self.data), "version": self.version, "note": "ekiden-app の読みを減らす写し（消してもよい・自動で作り直す）",
         })
         for i, p in enumerate(parts[1:], start=1):
             backend().set("app_cache", f"{self.key}__{i}", {"p": p})
