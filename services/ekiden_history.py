@@ -1,0 +1,200 @@
+"""駅伝の歴史（2026-11-29）：大会 → 回 → チームのタイム・順位・だれが何区を何分で。
+
+材料
+- 区間の人＝records のうち section が数字の物（前のシート src=sheet と、県縦断の公式 CSV src=ekiden_csv の
+  南陽東置賜で走った人＝note の team_then）。meet「第64回男鹿駅伝競走大会」から 回 と 大会 を読む。
+- チームのタイム・順位＝team_records（回ごと）。県縦断は ekiden_sections（全チームの公式の区間記録）から
+  区の順位・日ごとの順位・総合の順位を計算する。
+"""
+import re
+from collections import defaultdict
+
+from services import store
+
+OWN_TEAMS_KJ = ('南陽東置賜', '南陽・東置賜')
+KENJUDAN = '山形県縦断駅伝競走大会'
+_DAY = {'１': 1, '２': 2, '３': 3, '1': 1, '2': 2, '3': 3}
+
+
+def _team_then(d):
+    m = re.search(r'team_then=(\S+)', str(d.get('note') or ''))
+    return m.group(1) if m else ''
+
+
+def _build_legs():
+    """区間の人の写し。県縦断の公式 CSV は南陽東置賜で走った人だけ（全チーム分は読まない＝写しに入れない）。"""
+    out = {}
+    for rid, d in store.backend().where_eq('records', 'src', 'ekiden_csv'):
+        if _team_then(d) in OWN_TEAMS_KJ:
+            out[rid] = store._clean(d)
+    for rid, d in store.backend().where_eq('records', 'src', 'sheet'):
+        if str(d.get('section') or '').strip().isdigit():
+            out[rid] = store._clean(d)
+    return out
+
+
+_LEGS = store.Snapshot('ekiden_legs', _build_legs)
+# 県縦断の公式の区間記録（全チーム・日・通算・走った人も持つ。ekiden_data の写しは欄を絞っているので別に持つ）
+_KJ = store.Snapshot('kj_sections_full', store.collection_builder('ekiden_sections'))
+
+
+def _parse_meet(meet):
+    """'第64回男鹿駅伝競走大会' → (64, '男鹿駅伝競走大会', None)／'… ２日目' → 日"""
+    s = str(meet or '').strip()
+    m = re.match(r'^第\s*(\d+)\s*回\s*(.+?)\s*(?:([１２３123])日目)?$', s)
+    if not m:
+        return None
+    return int(m.group(1)), m.group(2).replace(' ', ''), _DAY.get(m.group(3) or '')
+
+
+def _is_kj(name):
+    return '県縦断' in str(name or '')
+
+
+def _same_race(base, race_name):
+    a, b = base.replace(' ', ''), str(race_name or '').replace(' ', '')
+    if _is_kj(a) or _is_kj(b):
+        return _is_kj(a) and _is_kj(b)
+    return a == b or a in b or b in a
+
+
+def _short(t):
+    from services.sheet_api import _short_time
+    return _short_time(t)
+
+
+def _rank(v):
+    s = str(v or '').strip()
+    s = s[:-2] if s.endswith('.0') else s
+    return s
+
+
+def _sec(t):
+    from services.sheet_api import time_to_sec
+    v = time_to_sec(t)
+    return v if v != '' else None
+
+
+def get_ekiden_history(race):
+    """[{kai, year, date, total_time, rank, total_teams, days:[{day,time,rank}], legs:[{leg,day,player_id,player_name,time,rank}]}]（新しい回が先）"""
+    from services import sheet_api
+    race_name = race.get('race_name', '')
+    kj = _is_kj(race_name)
+    players = sheet_api._players_snap.get()
+    names = {i: sheet_api._player_out(i, d)['name'] for i, d in players.items()}
+
+    eds = defaultdict(lambda: {'legs': {}, 'days': {}, 'date': '', 'year': '', 'total_time': '', 'rank': '',
+                               'total_teams': '', 'memo': ''})
+
+    # 区間の人
+    for rid, d in _LEGS.get().items():
+        if d.get('dup_of') or sheet_api._is_true(d.get('is_deleted')):
+            continue
+        p = _parse_meet(d.get('meet'))
+        if not p or not _same_race(p[1], race_name):
+            continue
+        kai, _, day = p
+        sec = int(str(d.get('section')).strip())
+        e = eds[kai]
+        pid = str(d.get('pid') or '')
+        leg = {'leg': sec, 'day': day, 'player_id': pid if pid in players else '',
+               'player_name': names.get(pid) or d.get('player_name') or '（名前不明）',
+               'time': _short(d.get('mark')), 'rank': _rank(d.get('rank'))}
+        old = e['legs'].get(sec)
+        if old is None or (old['player_name'] == '（名前不明）' and leg['player_name'] != '（名前不明）'):
+            e['legs'][sec] = leg
+        if d.get('date') and not e['date']:
+            e['date'] = d.get('date')
+        if d.get('year') and not e['year']:
+            e['year'] = str(d.get('year'))
+
+    # チーム記録（回ごと）
+    for t in sheet_api.get_all_team_records():
+        rid = t.get('race_id')
+        r = sheet_api.get_race_by_id(rid) or {}
+        tname = r.get('race_name') or t.get('見出しなし') or ''
+        if not _same_race(tname, race_name) and rid != race.get('race_id'):
+            continue
+        try:
+            kai = int(str(t.get('edition') or '').strip())
+        except ValueError:
+            continue
+        e = eds[kai]
+        e['date'] = e['date'] or t.get('date') or ''
+        if not kj:
+            e['total_time'] = _short(t.get('total_time')) or e['total_time']
+            e['rank'] = _rank(t.get('rank')) or e['rank']
+            e['total_teams'] = _rank(t.get('total_teams')) or e['total_teams']
+        e['team_record_id'] = t.get('team_record_id')
+
+    if kj:
+        _fill_kenjudan(eds)
+
+    out = []
+    for kai, e in eds.items():
+        legs = sorted(e['legs'].values(), key=lambda x: x['leg'])
+        year = e['year'] or (e['date'][:4] if e['date'] else '')
+        days = [dict(day=k, **v) for k, v in sorted(e['days'].items())]
+        out.append({'kai': kai, 'year': year, 'date': e['date'], 'total_time': e['total_time'], 'rank': e['rank'],
+                    'total_teams': e['total_teams'], 'days': days, 'legs': legs,
+                    'named': sum(1 for x in legs if x['player_name'] != '（名前不明）')})
+    return sorted(out, key=lambda x: x['kai'], reverse=True)
+
+
+def _fill_kenjudan(eds):
+    """県縦断：公式の区間記録（全チーム）から、区の時間・区の順位・日ごと・総合の順位を入れる"""
+    rows = [d for d in _KJ.get().values() if not d.get('is_deleted')]
+    by_kai = defaultdict(list)
+    for d in rows:
+        try:
+            by_kai[int(d.get('kai'))].append(d)
+        except (TypeError, ValueError):
+            continue
+    for kai, rs in by_kai.items():
+        own = [d for d in rs if d.get('team') in OWN_TEAMS_KJ]
+        if not own:
+            continue
+        e = eds[kai]
+        e['year'] = e['year'] or str(own[0].get('year') or '')
+        teams = {d.get('team') for d in rs}
+        e['total_teams'] = str(len(teams))
+        # 区の順位
+        per_k = defaultdict(list)
+        for d in rs:
+            if _sec(d.get('ku_time')):
+                per_k[int(d['kukan'])].append(_sec(d.get('ku_time')))
+        for d in own:
+            k = int(d['kukan'])
+            t = _sec(d.get('ku_time'))
+            leg = e['legs'].get(k) or {'leg': k, 'player_id': '', 'player_name': '（名前不明）', 'rank': ''}
+            if leg['player_name'] == '（名前不明）' and d.get('runner'):
+                leg['player_name'] = str(d.get('runner'))
+            leg['day'] = int(d.get('day') or 0) or leg.get('day')
+            leg['time'] = d.get('ku_time') or leg.get('time', '')
+            if t:
+                leg['rank'] = str(1 + sum(1 for x in per_k[k] if x < t))
+            e['legs'][k] = leg
+        # 日ごと・総合（その日の最後の区の通算で比べる）
+        last_by_day = defaultdict(int)
+        for d in rs:
+            last_by_day[int(d.get('day') or 0)] = max(last_by_day[int(d.get('day') or 0)], int(d['kukan']))
+        # 通算（cum_time）は日ごとに0から＝総合は3日の和で比べる
+        totals = defaultdict(float)
+        full = defaultdict(int)
+        for day, last in sorted(last_by_day.items()):
+            at = {d.get('team'): _sec(d.get('cum_time')) for d in rs if int(d['kukan']) == last and _sec(d.get('cum_time'))}
+            for tm, v in at.items():
+                totals[tm] += v
+                full[tm] += 1
+            mine = next((v for k, v in at.items() if k in OWN_TEAMS_KJ), None)
+            if mine is None:
+                continue
+            mine_d = next(d for d in own if int(d['kukan']) == last)
+            e['days'][day] = {'time': mine_d.get('cum_time'), 'rank': str(1 + sum(1 for v in at.values() if v < mine))}
+        mine_team = next((t for t in totals if t in OWN_TEAMS_KJ), None)
+        ndays = len(last_by_day)
+        if mine_team and full[mine_team] == ndays:
+            tot = totals[mine_team]
+            h, rem = divmod(int(round(tot)), 3600)
+            e['total_time'] = f"{h}:{rem // 60:02d}:{rem % 60:02d}"
+            e['rank'] = str(1 + sum(1 for t, v in totals.items() if full[t] == ndays and v < tot))
