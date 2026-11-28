@@ -31,7 +31,7 @@
     }
 
     .stat-card {
-        background: white;
+        background: var(--card-bg);
         border-radius: 12px;
         padding: 16px;
         text-align: center;
@@ -51,13 +51,13 @@
 
     .stat-label {
         font-size: 0.8rem;
-        color: #64748b;
+        color: var(--text-muted);
         margin-top: 4px;
     }
 
     /* グラフセクション */
     .chart-section {
-        background: white;
+        background: var(--card-bg);
         border-radius: 12px;
         padding: 16px;
         margin-bottom: 16px;
@@ -67,7 +67,7 @@
     .chart-title {
         font-size: 1rem;
         font-weight: 600;
-        color: #1e293b;
+        color: var(--text-color);
         margin-bottom: 12px;
         display: flex;
         align-items: center;
@@ -90,7 +90,7 @@
 
     .section-title {
         font-size: 0.9rem;
-        color: #64748b;
+        color: var(--text-muted);
         margin-bottom: 12px;
         display: flex;
         align-items: center;
@@ -98,7 +98,7 @@
     }
 
     .record-card {
-        background: white;
+        background: var(--card-bg);
         border-radius: 10px;
         padding: 14px 16px;
         margin-bottom: 8px;
@@ -114,7 +114,7 @@
 
     .record-player {
         font-weight: 600;
-        color: #1e293b;
+        color: var(--text-color);
         margin-bottom: 2px;
     }
 
@@ -125,7 +125,7 @@
 
     .record-meta {
         font-size: 0.8rem;
-        color: #64748b;
+        color: var(--text-muted);
         display: flex;
         align-items: center;
         gap: 8px;
@@ -152,7 +152,7 @@
         text-align: center;
         padding: 40px 20px;
         color: #94a3b8;
-        background: white;
+        background: var(--card-bg);
         border-radius: 12px;
     }
 
@@ -211,6 +211,7 @@
         </div>
         <div class="chart-container">
             <canvas id="groupChart"></canvas>
+            {% if stats.unassigned %}<div class="text-muted text-center small mt-2">所属が未入力：{{ stats.unassigned }}人</div>{% endif %}
         </div>
     </div>
 
@@ -263,6 +264,7 @@
 // グループ別人数（ドーナツ）
 const groupData = {{ stats.groups|tojson }};
 const groupCtx = document.getElementById('groupChart').getContext('2d');
+Chart.defaults.color = getComputedStyle(document.documentElement).getPropertyValue('--text-muted').trim() || '#64748b';
 new Chart(groupCtx, {
     type: 'doughnut',
     data: {

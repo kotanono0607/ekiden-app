@@ -376,8 +376,12 @@ def get_team_statistics():
     records = get_all_records()
     stats = {'total_players': len(players), 'total_records': len(records),
              'groups': {}, 'recent_records': [], 'event_counts': {}}
+    stats['unassigned'] = 0
     for player in players:
-        affiliation = player.get('affiliation') or '未分類'
+        affiliation = player.get('affiliation')
+        if not affiliation:  # 未入力は円に入れない（入っている人だけで描く）
+            stats['unassigned'] += 1
+            continue
         stats['groups'][affiliation] = stats['groups'].get(affiliation, 0) + 1
     for record in records:
         event = norm_event(record.get('event')) or '不明'
