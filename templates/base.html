@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
+    <script>/* 描く前に色を決める（ページを替えた時に一瞬ライトが出ないように・11-29 kota） */(function(){try{var t=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');var d=document.documentElement;d.setAttribute('data-theme',t);d.style.colorScheme=t;if(t==='dark'){d.style.backgroundColor='#0f172a';}}catch(e){}})();</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="theme-color" content="#74b9ff">
@@ -811,7 +812,7 @@
         }
 
         function setTheme(theme) {
-            document.documentElement.setAttribute('data-theme', theme);
+            document.documentElement.setAttribute('data-theme', theme); document.documentElement.style.colorScheme = theme; document.documentElement.style.backgroundColor = '';
             localStorage.setItem('theme', theme);
             updateThemeUI(theme);
             // Update meta theme-color for mobile browsers
