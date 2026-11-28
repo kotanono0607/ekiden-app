@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+
+{% block title %}チームの最近{% endblock %}
+
+{% block extra_css %}
+<style>
+    .home-header {
+        background: var(--primary-gradient);
+        color: white;
+        padding: 18px 16px;
+        border-radius: 12px;
+        margin-bottom: 16px;
+        text-align: center;
+    }
+    .home-header h1 { font-size: 1.25rem; margin: 0 0 4px 0; }
+    .home-header p { font-size: 0.85rem; margin: 0; opacity: 0.9; }
+
+    .count-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px; }
+    .count-card { background: var(--card-bg); border-radius: 12px; padding: 12px 6px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+    .count-value { font-size: 1.6rem; font-weight: 700; color: #3b82f6; line-height: 1.1; }
+    .count-label { font-size: 0.75rem; color: var(--text-muted); margin-top: 4px; }
+
+    .home-section-title { font-size: 0.95rem; font-weight: 700; color: var(--text-color); margin: 18px 4px 8px; }
+    .home-section-title i { margin-right: 6px; }
+
+    .pb-row { display: flex; align-items: center; gap: 10px; background: var(--card-bg); border-radius: 10px;
+              padding: 10px 12px; margin-bottom: 8px; color: var(--text-color); text-decoration: none; }
+    .pb-row:hover { color: var(--text-color); }
+    .pb-icon { color: #f59e0b; font-size: 1.2rem; }
+    .pb-main { flex: 1; min-width: 0; }
+    .pb-name { font-weight: 700; }
+    .pb-sub { font-size: 0.75rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pb-val { font-family: ui-monospace, monospace; font-weight: 700; color: #f59e0b; text-align: right; }
+    .pb-ev { font-size: 0.72rem; color: var(--text-muted); text-align: right; }
+
+    .race-card-h { background: var(--card-bg); border-radius: 12px; margin-bottom: 12px; overflow: hidden; }
+    .race-card-h .race-head { display: block; padding: 10px 12px; border-bottom: 1px solid var(--border-color);
+                              color: var(--text-color); text-decoration: none; }
+    .race-card-h .race-date { font-size: 0.75rem; color: var(--text-muted); }
+    .race-card-h .race-name { font-weight: 700; }
+    .entry { display: flex; align-items: center; gap: 8px; padding: 8px 12px; color: var(--text-color); text-decoration: none; }
+    .entry + .entry { border-top: 1px solid var(--border-color); }
+    .entry-label { font-size: 0.72rem; background: rgba(59,130,246,0.15); color: #3b82f6; border-radius: 6px;
+                   padding: 2px 6px; min-width: 52px; text-align: center; }
+    .entry-name { flex: 1; min-width: 0; }
+    .entry-time { font-family: ui-monospace, monospace; font-weight: 600; }
+    .badge-pb { font-size: 0.65rem; background: #f59e0b; color: #fff; border-radius: 6px; padding: 1px 5px; margin-left: 4px; }
+    .badge-first { font-size: 0.65rem; background: #64748b; color: #fff; border-radius: 6px; padding: 1px 5px; margin-left: 4px; }
+
+    .more-links { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 18px 0 8px; }
+    .more-links a { background: var(--card-bg); border-radius: 10px; padding: 12px; text-align: center;
+                    color: var(--text-color); text-decoration: none; font-size: 0.9rem; }
+    .empty-note { color: var(--text-muted); text-align: center; padding: 16px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="home-header">
+    <h1><i class="bi bi-lightning-charge-fill"></i> チームの最近</h1>
+    <p>だれが、どのレースで、どう走ったか</p>
+</div>
+
+<div class="count-grid">
+    <div class="count-card"><div class="count-value">{{ home.counts.races }}</div><div class="count-label">{{ home.counts.year }}年のレース</div></div>
+    <div class="count-card"><div class="count-value">{{ home.counts.runners }}</div><div class="count-label">走った人</div></div>
+    <div class="count-card"><div class="count-value">{{ home.counts.records }}</div><div class="count-label">記録</div></div>
+</div>
+
+<div class="home-section-title"><i class="bi bi-trophy-fill text-warning"></i>自己ベスト更新</div>
+{% if home.pb_updates %}
+    {% for p in home.pb_updates %}
+    <a class="pb-row" href="/player/{{ p.player_id }}">
+        <i class="bi bi-arrow-up-circle-fill pb-icon"></i>
+        <div class="pb-main">
+            <div class="pb-name">{{ p.player_name }}</div>
+            <div class="pb-sub">{{ p.date }}　{{ p.race_name }}</div>
+        </div>
+        <div>
+            <div class="pb-val">{{ p.time }}</div>
+            <div class="pb-ev">{{ p.event }}</div>
+        </div>
+    </a>
+    {% endfor %}
+{% else %}
+    <div class="empty-note">まだありません</div>
+{% endif %}
+
+<div class="home-section-title"><i class="bi bi-flag-fill text-danger"></i>最近のレース</div>
+{% if home.recent %}
+    {% for g in home.recent %}
+    <div class="race-card-h">
+        <a class="race-head" href="/race/detail/{{ g.race_name|urlencode }}">
+            <div class="race-date">{{ g.date }}</div>
+            <div class="race-name">{{ g.race_name }}</div>
+        </a>
+        {% for e in g.entries %}
+        <a class="entry" href="/player/{{ e.player_id }}">
+            <span class="entry-label">{{ e.label or '-' }}</span>
+            <span class="entry-name">{{ e.player_name }}{% if e.pb == '更新' %}<span class="badge-pb">PB</span>{% elif e.pb == '初' %}<span class="badge-first">初</span>{% endif %}</span>
+            <span class="entry-time">{{ e.time }}</span>
+        </a>
+        {% endfor %}
+    </div>
+    {% endfor %}
+{% else %}
+    <div class="empty-note">まだ記録がありません</div>
+{% endif %}
+
+<div class="more-links">
+    <a href="/players"><i class="bi bi-people-fill"></i><br>選手名簿</a>
+    <a href="/statistics"><i class="bi bi-bar-chart-line"></i><br>統計</a>
+</div>
+{% endblock %}

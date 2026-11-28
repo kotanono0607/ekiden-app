@@ -213,6 +213,16 @@ def calc_pace(time_str, distance_m):
 # ============ 選手一覧 (ホーム) ============
 
 @app.route("/")
+def home():
+    """ホーム＝チームの最近（kota 11-29：選手が見て気持ちが上がる）"""
+    try:
+        return render_template("home.html", home=sheet_api.get_home_data())
+    except Exception as e:
+        flash(f'エラーが発生しました: {str(e)}', 'danger')
+        return render_template('home.html', home={'recent': [], 'pb_updates': [], 'counts': {'year': '', 'races': 0, 'runners': 0, 'records': 0}})
+
+
+@app.route("/players")
 def index():
     """選手一覧画面"""
     try:

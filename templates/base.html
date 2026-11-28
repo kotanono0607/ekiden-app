@@ -653,7 +653,8 @@
 
             <!-- Desktop Navigation -->
             <div class="desktop-nav">
-                <a class="nav-link" href="/"><i class="bi bi-people-fill"></i> 選手</a>
+                <a class="nav-link" href="/"><i class="bi bi-house-fill"></i> ホーム</a>
+                <a class="nav-link" href="/players"><i class="bi bi-people-fill"></i> 選手</a>
                 <a class="nav-link" href="/races"><i class="bi bi-trophy"></i> レース</a>
                 <a class="nav-link" href="/ekiden"><i class="bi bi-flag-fill"></i> 駅伝</a>
                 <a class="nav-link" href="/record/add"><i class="bi bi-stopwatch"></i> 記録登録</a>
@@ -696,7 +697,8 @@
             </button>
         </div>
         <div class="mobile-menu-list">
-            <a href="/" class="mobile-menu-item"><i class="bi bi-people-fill"></i> 選手一覧</a>
+            <a href="/" class="mobile-menu-item"><i class="bi bi-house-fill"></i> ホーム（チームの最近）</a>
+            <a href="/players" class="mobile-menu-item"><i class="bi bi-people-fill"></i> 選手一覧</a>
             <a href="/player/add" class="mobile-menu-item"><i class="bi bi-person-plus"></i> 選手追加</a>
             <div class="mobile-menu-divider"></div>
             <a href="/races" class="mobile-menu-item"><i class="bi bi-trophy"></i> レース一覧</a>
@@ -755,6 +757,10 @@
     <!-- Mobile Bottom Navigation -->
     <nav class="bottom-nav">
         <a href="/" class="bottom-nav-item">
+            <i class="bi bi-house-fill"></i>
+            <span>ホーム</span>
+        </a>
+        <a href="/players" class="bottom-nav-item">
             <i class="bi bi-people-fill"></i>
             <span>選手</span>
         </a>
@@ -765,10 +771,6 @@
         <a href="/ekiden" class="bottom-nav-item">
             <i class="bi bi-flag-fill"></i>
             <span>駅伝</span>
-        </a>
-        <a href="/calendar" class="bottom-nav-item">
-            <i class="bi bi-calendar3"></i>
-            <span>予定</span>
         </a>
         <a href="/analysis" class="bottom-nav-item">
             <i class="bi bi-graph-up"></i>

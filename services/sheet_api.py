@@ -431,6 +431,72 @@ def get_personal_bests(player_id):
     return out
 
 
+# ============ ホーム（チームの最近）============
+
+def get_home_data(today=None):
+    """チームの最近：最近のレース（大会ごとにだれが何分）・自己ベスト更新・今年の数。"""
+    today = today or datetime.now()
+    recs = [r for r in get_all_records() if re.match(r'\d{4}-\d{2}-\d{2}', str(r.get('date', '')))]
+
+    def ev_of(r):
+        ev = norm_event(r.get('event'))
+        if r.get('section') or not ev or ev in ('その他', 'ロードレース'):
+            return ''
+        return ev
+
+    # 種目ごとの自己ベストと、その種目を走った日付（更新かどうか＝前にも同じ種目を走っていたか）
+    best, firsts = {}, {}
+    for r in recs:
+        ev = ev_of(r)
+        sec = time_to_sec(r.get('time'))
+        if not ev or sec == '' or sec <= 0:
+            continue
+        k = (str(r.get('player_id')), ev)
+        if k not in best or sec < best[k]:
+            best[k] = sec
+        if k not in firsts or r['date'] < firsts[k]:
+            firsts[k] = r['date']
+
+    def pb_flag(r):
+        ev = ev_of(r)
+        sec = time_to_sec(r.get('time'))
+        if not ev or sec == '' or sec <= 0:
+            return ''
+        k = (str(r.get('player_id')), ev)
+        if sec != best.get(k):
+            return ''
+        return '更新' if firsts.get(k, r['date']) < r['date'] else '初'
+
+    groups = {}
+    for r in recs:
+        name = str(r.get('race_name') or '').strip() or '（大会名なし）'
+        g = groups.setdefault((r['date'], name), {'date': r['date'], 'race_name': name, 'entries': []})
+        label = f"{r.get('section')}区" if r.get('section') else (norm_event(r.get('event')) or '')
+        g['entries'].append({'player_id': r.get('player_id'), 'player_name': r.get('player_name') or '',
+                             'label': label, 'time': _short_time(r.get('time')), 'pb': pb_flag(r),
+                             'rank': r.get('rank_in_section') or '', '_sec': time_to_sec(r.get('time')) or 0})
+    for g in groups.values():
+        g['entries'].sort(key=lambda e: (e['label'], e['_sec']))
+    recent = sorted(groups.values(), key=lambda g: (g['date'], g['race_name']), reverse=True)[:8]
+
+    pb_updates = []
+    for r in sorted(recs, key=lambda r: r['date'], reverse=True):
+        if pb_flag(r) == '更新':
+            pb_updates.append({'date': r['date'], 'player_id': r.get('player_id'), 'player_name': r.get('player_name') or '',
+                               'event': ev_of(r), 'time': _short_time(r.get('time')),
+                               'race_name': str(r.get('race_name') or '')})
+        if len(pb_updates) >= 8:
+            break
+
+    year = str(today.year)
+    this_year = [r for r in recs if r['date'].startswith(year)]
+    if not this_year:  # 年の初めで0件なら去年を出す
+        year = str(today.year - 1)
+        this_year = [r for r in recs if r['date'].startswith(year)]
+    counts = {'year': year, 'races': len({(r['date'], r.get('race_name')) for r in this_year}),
+              'runners': len({str(r.get('player_id')) for r in this_year}), 'records': len(this_year)}
+    return {'recent': recent, 'pb_updates': pb_updates, 'counts': counts}
+
 # ============ Masters ============
 
 def get_all_masters():
