@@ -1,1838 +1,793 @@
-import gspread
-import google.auth
+"""データの口（2026-11-28 に Google スプレッドシート版から Firestore 版へ替えた）。
+
+★関数の名前・引数・返す形は前のまま（main.py と画面を変えずに済ませる）。前の版は git の履歴に在る。
+★元のスプレッドシートは 2026-05 に消えた。データは Firestore（judan-ekiden-team）に在る（チーム基盤が 11-06 に移した）。
+★Firestore に触るのは services/store.py だけ。ここは「Firestore の欄 ⇔ アプリの欄」の読み替えだけをする。
+★消さない（消す＝is_deleted）。読む量は store の「写し」で抑える。
+
+Firestore の欄 → アプリの欄
+- players: pid→id, name→name_sei/name_mei（空白で分ける）。★アプリの選手＝src が 'sheet'（前のシートの選手）か 'app'（アプリで足した）。
+  ほかのチームの選手（src='roster'）は一覧に出さない（詳細は開ける）。
+- records: rid→record_id, pid→player_id, mark→time, mark_sec→time_sec, meet→race_name, note→memo, rank→rank_in_section。
+  ★dup_of の付いた物（同じ記録の二つ目）は出さない。row_index には record_id を入れる（編集の URL 用）。
+"""
 import json
+import re
+import uuid
 from datetime import datetime
-import time
 
-# スプレッドシートID
-SPREADSHEET_ID = '1emj5sW_saJpydDTva7mH5pi00YA2QIloCi_rKx_cbdU'
+from services import store
 
-# ============ キャッシュ機能 ============
-# APIレート制限対策（60リクエスト/分）
+# ============ 設定 ============
+OWN_SRC = ('sheet', 'app')           # アプリの選手の印
+OWN_TEAM = '南陽東置賜'               # アプリで足した選手の team
+OWN_TEAM_NORM = '南陽・東置賜'
 
-_cache = {}
-CACHE_TTL = 120  # 通常キャッシュ有効期間（秒）- 2分
-CACHE_TTL_LONG = 600  # 長期キャッシュ有効期間（秒）- 10分（駅伝データ等）
-
-# 長期キャッシュ対象のキー
-LONG_CACHE_KEYS = {'ekiden_individual', 'ekiden_distance', 'ekiden_temperature'}
-
-def _get_cache(key):
-    """キャッシュからデータを取得"""
-    if key in _cache:
-        data, timestamp = _cache[key]
-        ttl = CACHE_TTL_LONG if key in LONG_CACHE_KEYS else CACHE_TTL
-        if time.time() - timestamp < ttl:
-            return data
-    return None
-
-def _set_cache(key, data):
-    """キャッシュにデータを保存"""
-    _cache[key] = (data, time.time())
-
-def clear_cache():
-    """キャッシュをクリア"""
-    global _cache
-    _cache = {}
-
-# ============ カラム名の正規化 ============
-# スプレッドシートの実際のカラム名をアプリの内部名にマッピング
-
-PLAYER_COLUMN_MAPPING = {
-    'group': 'affiliation',  # スプレッドシートの'group'を'affiliation'に変換
-    'category': 'category',
-    'status': 'status',
-}
-
-RECORD_COLUMN_MAPPING = {
-    'race_id': 'race_id',
-}
-
-# スプレッドシートの期待するヘッダー（仕様書準拠）
 PLAYER_EXPECTED_HEADERS = [
     'id', 'registration_number', 'name_sei', 'name_mei', 'birth_date',
     'grade', 'affiliation', 'category', 'status', 'role', 'race_count',
     'pb_1500m', 'pb_3000m', 'pb_5000m', 'pb_10000m', 'pb_half', 'pb_full',
     'comment', 'photo_url', 'is_deleted', 'created_at', 'updated_at'
 ]
-
 RECORD_EXPECTED_HEADERS = [
     'record_id', 'player_id', 'race_id', 'date', 'event', 'section',
     'distance_m', 'time', 'time_sec', 'is_pb', 'is_section_record',
     'split_times_json', 'rank_in_section', 'memo', 'created_at', 'updated_at',
-    'player_name', 'race_name', 'race_type',  # CSV参照用カラム
-    'team_record_id'  # 駅伝チーム記録への参照（FK → TeamRecords）
+    'player_name', 'race_name', 'race_type', 'team_record_id'
 ]
+RACES_EXPECTED_HEADERS = ['race_id', 'race_name', 'short_name', 'location', 'type', 'section_count',
+                          'importance', 'memo', 'created_at', 'updated_at']
+TEAM_RECORDS_EXPECTED_HEADERS = ['team_record_id', 'race_id', 'edition', 'date', 'total_time', 'total_time_sec',
+                                 'rank', 'total_teams', 'category', 'team_name', 'memo', 'created_at', 'updated_at']
+MASTERS_EXPECTED_HEADERS = ['type', 'code', 'name', 'sort_order', 'memo']
+EVENTS_EXPECTED_HEADERS = ['event_id', 'date', 'event_type', 'title', 'start_time', 'end_time',
+                           'location', 'memo', 'created_at', 'updated_at']
+PRACTICE_LOGS_EXPECTED_HEADERS = ['log_id', 'date', 'title', 'content', 'menu_data', 'weather', 'temperature',
+                                  'participants', 'memo', 'created_at', 'updated_at']
+ATTENDANCE_EXPECTED_HEADERS = ['attendance_id', 'date', 'player_id', 'status', 'memo', 'created_at']
 
-RACES_EXPECTED_HEADERS = [
-    'race_id', 'race_name', 'short_name', 'location',
-    'type', 'section_count', 'importance', 'memo', 'created_at', 'updated_at'
-]
+# マスタが Firestore に1件も無い種別は、この初めの値を出す（docs/table_definition.md より）
+DEFAULT_MASTERS = {
+    'status_list': ['現役', '休止', '引退'],
+    'category_list': ['一般', '大学生', '高校生', '中学生'],
+    'grade_list': [],
+    'affiliation_list': [],
+    'role_list': ['監督', 'コーチ', '主将', '選手', 'マネージャー'],
+    'race_type_list': ['駅伝', 'トラック', 'ロード', 'クロカン', '記録会'],
+    'importance_list': ['A', 'B', 'C'],
+    'event_type_list': ['練習', '大会', '合宿', '休み'],
+    'weather_list': ['晴れ', '曇り', '雨', '雪'],
+    'attendance_status_list': ['出席', '欠席', '遅刻', '早退'],
+}
 
-TEAM_RECORDS_EXPECTED_HEADERS = [
-    'team_record_id', 'race_id', 'edition', 'date', 'total_time', 'total_time_sec',
-    'rank', 'total_teams', 'category', 'team_name', 'memo', 'created_at', 'updated_at'
-]
 
-MASTERS_EXPECTED_HEADERS = [
-    'type', 'code', 'name', 'sort_order', 'memo'
-]
+def _now():
+    return datetime.now().strftime('%Y-%m-%d %H:%M:%S')
 
-def normalize_player(player):
-    """スプレッドシートのカラム名をアプリ内部の名前に変換"""
-    normalized = {}
-    for key, value in player.items():
-        new_key = PLAYER_COLUMN_MAPPING.get(key, key)
-        normalized[new_key] = value
-    # name_sei + name_mei を結合して name を生成
-    name_sei = normalized.get('name_sei', '')
-    name_mei = normalized.get('name_mei', '')
-    normalized['name'] = f"{name_sei} {name_mei}".strip()
-    return normalized
 
-def normalize_players(players):
-    """選手リストを正規化"""
-    return [normalize_player(p) for p in players]
+def _blank(headers):
+    return {h: '' for h in headers}
 
-def normalize_record(record):
-    """記録のカラム名をアプリ内部の名前に変換"""
-    normalized = {}
-    for key, value in record.items():
-        new_key = RECORD_COLUMN_MAPPING.get(key, key)
-        normalized[new_key] = value
-    return normalized
 
-def normalize_records(records):
-    """記録リストを正規化"""
-    return [normalize_record(r) for r in records]
+def _is_true(v):
+    return v is True or str(v).strip().upper() in ('TRUE', '1')
 
-def get_client():
-    """Google Sheets クライアントを取得"""
-    credentials, project = google.auth.default(
-        scopes=['https://www.googleapis.com/auth/spreadsheets']
-    )
-    return gspread.authorize(credentials)
 
-def get_spreadsheet():
-    """スプレッドシートを開く"""
-    gc = get_client()
-    return gc.open_by_key(SPREADSHEET_ID)
+def time_to_sec(t):
+    """'14:23.45' / '1:05:30' / '845.2' → 秒（読めなければ ''）"""
+    s = str(t or '').strip()
+    if not s:
+        return ''
+    try:
+        parts = [float(p) for p in s.split(':')]
+    except ValueError:
+        return ''
+    sec = 0.0
+    for p in parts:
+        sec = sec * 60 + p
+    return round(sec, 2)
 
-# ============ Players (選手マスタ) ============
-# 拡張カラム: id, name, group, best_5000m, target_time, active, grade, school, height, weight, message, photo_url
+
+def clear_cache():
+    """前の版との互換（写しは書いた時に直すので、ここでは何もしない）"""
+    return None
+
+
+# ============ 写し ============
+
+def _own_records_builder():
+    """アプリの選手の記録だけを、選手ごとに読んで写しにする（全8千件は読まない）"""
+    out = {}
+    for pid, p in _players_snap.get().items():
+        if p.get('src') in OWN_SRC:
+            for rid, d in store.backend().where_eq('records', 'pid', pid):
+                out[rid] = store._clean(d)
+    return out
+
+
+_players_snap = store.Snapshot('players', store.collection_builder('players'))
+_records_snap = store.Snapshot('own_records', _own_records_builder)
+_snaps = {name: store.Snapshot(name, store.collection_builder(name))
+          for name in ('team_records', 'races', 'masters', 'events', 'practice_logs', 'attendance', 'simulations')}
+
+
+def _live(snap):
+    """消した印の無い物だけ"""
+    return {i: d for i, d in snap.get().items() if not _is_true(d.get('is_deleted'))}
+
+
+def _next_id(prefix, existing, width=3):
+    n = 0
+    for i in existing:
+        m = re.fullmatch(re.escape(prefix) + r'(\d+)', str(i))
+        if m:
+            n = max(n, int(m.group(1)))
+    return f"{prefix}{n + 1:0{width}d}"
+
+
+def _write_new(snap, col, doc_id, doc):
+    saved = store.create(col, doc_id, doc)
+    snap.patch(doc_id, saved)
+    return saved
+
+
+def _write_update(snap, col, doc_id, fields):
+    before = snap.get().get(str(doc_id))
+    saved = store.update(col, doc_id, fields, before=before)
+    snap.patch(doc_id, saved)
+    return saved
+
+
+# ============ Players ============
+
+def _player_out(pid, d):
+    p = _blank(PLAYER_EXPECTED_HEADERS)
+    p.update({k: v for k, v in d.items() if not k.startswith('_')})
+    name = str(d.get('name') or '').replace('　', ' ').strip()
+    sei, _, mei = name.partition(' ')
+    p['id'] = pid
+    p['name_sei'] = d.get('name_sei') or sei
+    p['name_mei'] = d.get('name_mei') or mei.strip()
+    p['name'] = f"{p['name_sei']} {p['name_mei']}".strip()
+    p['status'] = d.get('status') or '現役'
+    if not p.get('grade') and not p.get('birth_date') and d.get('birth_or_grade'):
+        p['grade'] = d.get('birth_or_grade')
+    p['is_deleted'] = 'TRUE' if _is_true(d.get('is_deleted')) else 'FALSE'
+    p['is_own'] = d.get('src') in OWN_SRC
+    return p
+
 
 def get_all_players():
-    """全選手を取得（キャッシュ付き）"""
-    cached = _get_cache('all_players')
-    if cached is not None:
-        return cached
+    """アプリの選手（消した印の無い物）"""
+    return [_player_out(i, d) for i, d in sorted(_players_snap.get().items())
+            if d.get('src') in OWN_SRC and not _is_true(d.get('is_deleted'))]
 
-    sh = get_spreadsheet()
-    try:
-        worksheet = sh.worksheet('Players')
-    except gspread.exceptions.WorksheetNotFound:
-        return []
-
-    # 仕様: 1行目=物理名, 2行目=論理名, 3行目以降=データ
-    all_values = worksheet.get_all_values()
-    if len(all_values) < 3:
-        return []
-
-    headers = all_values[0]  # 1行目: 物理名
-    # 2行目(論理名)はスキップ、3行目以降がデータ
-    records = []
-    for row in all_values[2:]:
-        record = dict(zip(headers, row))
-        records.append(record)
-
-    # カラム名を正規化
-    records = normalize_players(records)
-    # is_deletedがTRUEでない選手のみフィルタ
-    result = [p for p in records if str(p.get('is_deleted', '')).upper() != 'TRUE']
-    _set_cache('all_players', result)
-    return result
 
 def get_all_players_including_inactive():
-    """引退選手も含む全選手を取得（キャッシュ付き）"""
-    cached = _get_cache('all_players_inactive')
-    if cached is not None:
-        return cached
+    return [_player_out(i, d) for i, d in sorted(_players_snap.get().items()) if d.get('src') in OWN_SRC]
 
-    sh = get_spreadsheet()
-    try:
-        worksheet = sh.worksheet('Players')
-    except gspread.exceptions.WorksheetNotFound:
-        return []
-
-    # 仕様: 1行目=物理名, 2行目=論理名, 3行目以降=データ
-    all_values = worksheet.get_all_values()
-    if len(all_values) < 3:
-        return []
-
-    headers = all_values[0]
-    records = []
-    for row in all_values[2:]:
-        record = dict(zip(headers, row))
-        records.append(record)
-
-    # カラム名を正規化
-    result = normalize_players(records)
-    _set_cache('all_players_inactive', result)
-    return result
 
 def get_player_by_id(player_id):
-    """IDで選手を取得"""
-    sh = get_spreadsheet()
-    try:
-        worksheet = sh.worksheet('Players')
-    except gspread.exceptions.WorksheetNotFound:
-        return None
+    d = _players_snap.get().get(str(player_id))
+    return _player_out(str(player_id), d) if d else None
 
-    # 仕様: 1行目=物理名, 2行目=論理名, 3行目以降=データ
-    all_values = worksheet.get_all_values()
-    if len(all_values) < 3:
-        return None
 
-    headers = all_values[0]
-    for row in all_values[2:]:
-        record = dict(zip(headers, row))
-        player = normalize_player(record)
-        if str(player.get('id')) == str(player_id):
-            return player
-    return None
+def _player_fields(name_sei, name_mei, affiliation, category, status, role, grade, birth_date,
+                   pb_1500m, pb_3000m, pb_5000m, pb_10000m, pb_half, pb_full, comment, registration_number):
+    return {
+        'name': f"{name_sei} {name_mei}".strip(), 'name_sei': name_sei, 'name_mei': name_mei,
+        'affiliation': affiliation, 'category': category, 'status': status, 'role': role,
+        'grade': grade, 'birth_date': birth_date,
+        'pb_1500m': pb_1500m, 'pb_3000m': pb_3000m, 'pb_5000m': pb_5000m, 'pb_10000m': pb_10000m,
+        'pb_half': pb_half, 'pb_full': pb_full, 'comment': comment, 'registration_number': registration_number,
+    }
+
 
 def add_player(name_sei, name_mei, affiliation='', category='', status='現役', role='', grade='', birth_date='',
                pb_1500m='', pb_3000m='', pb_5000m='', pb_10000m='', pb_half='', pb_full='',
                comment='', registration_number=''):
-    """選手を追加（仕様書準拠）"""
-    sh = get_spreadsheet()
-    try:
-        worksheet = sh.worksheet('Players')
-    except gspread.exceptions.WorksheetNotFound:
-        worksheet = sh.add_worksheet(title='Players', rows=500, cols=22)
-        worksheet.append_row(PLAYER_EXPECTED_HEADERS)
-        worksheet.append_row(['システムID', '登録番号', '姓', '名', '生年月日', '学年', '所属', '区分', '状態', '役職', '出場回数',
-                              'PB 1500m', 'PB 3000m', 'PB 5000m', 'PB 10000m', 'PB ハーフ', 'PB フル',
-                              '備考', '写真URL', '削除フラグ', '作成日時', '更新日時'])
-
-    # 新しいIDを生成
-    all_values = worksheet.get_all_values()
-    new_id = f"P{len(all_values):03d}"
-
-    now = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
-    # カラム順: id, registration_number, name_sei, name_mei, birth_date, grade, affiliation, category, status, role, race_count,
-    #          pb_1500m, pb_3000m, pb_5000m, pb_10000m, pb_half, pb_full, comment, photo_url, is_deleted, created_at, updated_at
-    worksheet.append_row([
-        new_id, registration_number, name_sei, name_mei, birth_date, grade, affiliation, category, status, role, 0,
-        pb_1500m, pb_3000m, pb_5000m, pb_10000m, pb_half, pb_full,
-        comment, '', 'FALSE', now, now
-    ])
-    clear_cache()
+    new_id = _next_id('P', _players_snap.get().keys(), width=4)
+    doc = _player_fields(name_sei, name_mei, affiliation, category, status, role, grade, birth_date,
+                         pb_1500m, pb_3000m, pb_5000m, pb_10000m, pb_half, pb_full, comment, registration_number)
+    doc.update({'pid': new_id, 'team': OWN_TEAM, 'team_norm': OWN_TEAM_NORM, 'src': 'app',
+                'is_deleted': False, 'photo_url': '', 'note': ''})
+    _write_new(_players_snap, 'players', new_id, doc)
     return new_id
 
 
 def update_player_photo(player_id, photo_url):
-    """選手の写真URLのみを更新"""
-    sh = get_spreadsheet()
-    try:
-        worksheet = sh.worksheet('Players')
-    except gspread.exceptions.WorksheetNotFound:
+    if str(player_id) not in _players_snap.get():
         return False
+    _write_update(_players_snap, 'players', player_id, {'photo_url': photo_url})
+    return True
 
-    all_values = worksheet.get_all_values()
-    for i, row in enumerate(all_values):
-        if i < 2:
-            continue
-        if str(row[0]) == str(player_id):
-            row_num = i + 1
-            # photo_urlは19列目（S列）
-            worksheet.update_acell(f'S{row_num}', photo_url)
-            # updated_atも更新（22列目、V列）
-            now = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
-            worksheet.update_acell(f'V{row_num}', now)
-            clear_cache()
-            return True
-    return False
 
 def update_player(player_id, name_sei, name_mei, affiliation='', category='', status='現役', role='', grade='', birth_date='',
                   pb_1500m='', pb_3000m='', pb_5000m='', pb_10000m='', pb_half='', pb_full='',
                   comment='', registration_number='', photo_url='', is_deleted='FALSE'):
-    """選手を更新（仕様書準拠）"""
-    sh = get_spreadsheet()
-    try:
-        worksheet = sh.worksheet('Players')
-    except gspread.exceptions.WorksheetNotFound:
+    if str(player_id) not in _players_snap.get():
         return False
+    fields = _player_fields(name_sei, name_mei, affiliation, category, status, role, grade, birth_date,
+                            pb_1500m, pb_3000m, pb_5000m, pb_10000m, pb_half, pb_full, comment, registration_number)
+    if photo_url:
+        fields['photo_url'] = photo_url
+    fields['is_deleted'] = _is_true(is_deleted)
+    _write_update(_players_snap, 'players', player_id, fields)
+    return True
 
-    # IDで行を検索（2行目は論理名なのでスキップ）
-    all_values = worksheet.get_all_values()
-    for i, row in enumerate(all_values):
-        if i < 2:  # ヘッダー行と論理名行をスキップ
-            continue
-        if str(row[0]) == str(player_id):
-            # race_countとcreated_atを保持
-            race_count = row[10] if len(row) > 10 else 0
-            created_at = row[20] if len(row) > 20 else ''
-            # photo_urlが指定されていない場合は既存値を保持
-            if not photo_url and len(row) > 18:
-                photo_url = row[18] if row[18] else ''
-            now = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
-
-            row_num = i + 1
-            worksheet.update(f'A{row_num}:V{row_num}', [[
-                player_id, registration_number, name_sei, name_mei, birth_date, grade, affiliation, category, status, role, race_count,
-                pb_1500m, pb_3000m, pb_5000m, pb_10000m, pb_half, pb_full,
-                comment, photo_url, is_deleted, created_at, now
-            ]])
-            clear_cache()
-            return True
-    return False
 
 def delete_player(player_id):
-    """選手を削除（論理削除 - is_deletedをTRUEに設定）"""
-    player = get_player_by_id(player_id)
-    if player:
-        return update_player(
-            player_id,
-            player.get('name_sei', ''),
-            player.get('name_mei', ''),
-            player.get('affiliation', ''),
-            player.get('category', ''),
-            player.get('status', ''),
-            player.get('role', ''),
-            player.get('grade', ''),
-            player.get('birth_date', ''),
-            player.get('pb_1500m', ''),
-            player.get('pb_3000m', ''),
-            player.get('pb_5000m', ''),
-            player.get('pb_10000m', ''),
-            player.get('pb_half', ''),
-            player.get('pb_full', ''),
-            player.get('comment', ''),
-            player.get('registration_number', ''),
-            is_deleted='TRUE'
-        )
-    return False
+    """論理削除（is_deleted を立てるだけ）"""
+    if str(player_id) not in _players_snap.get():
+        return False
+    _write_update(_players_snap, 'players', player_id, {'is_deleted': True})
+    return True
 
-# ============ Records (記録データ) ============
+
+# ============ Records ============
+
+def _dist_m(d):
+    if d.get('distance_m') not in (None, ''):
+        return d.get('distance_m')
+    m = re.search(r'dist_km=([\d.]+)', str(d.get('note') or ''))
+    if m:
+        try:
+            return str(int(round(float(m.group(1)) * 1000)))
+        except ValueError:
+            pass
+    return ''
+
+
+def _record_out(rid, d, names=None):
+    r = _blank(RECORD_EXPECTED_HEADERS)
+    pid = str(d.get('pid') or '')
+    r.update({
+        'record_id': rid, 'player_id': pid, 'race_id': d.get('race_id') or '',
+        'date': d.get('date') or '', 'event': d.get('event') or '', 'section': str(d.get('section') or ''),
+        'distance_m': _dist_m(d), 'time': d.get('mark') or '', 'time_sec': d.get('mark_sec') if d.get('mark_sec') is not None else '',
+        'is_pb': d.get('is_pb') or '', 'is_section_record': d.get('is_section_record') or '',
+        'split_times_json': d.get('split_times_json') or '',
+        'rank_in_section': d.get('rank_in_section') or _rank_text(d.get('rank')),
+        'memo': d.get('note') or '', 'created_at': d.get('created_at') or '', 'updated_at': d.get('updated_at') or '',
+        'player_name': d.get('player_name') or ((names or {}).get(pid, '')),
+        'race_name': d.get('meet') or '', 'race_type': d.get('race_type') or '',
+        'team_record_id': d.get('team_record_id') or '',
+        'year': d.get('year') or '', 'src': d.get('src') or '',
+    })
+    r['row_index'] = rid
+    return r
+
+
+def _rank_text(v):
+    s = str(v or '').strip()
+    return s[:-2] if s.endswith('.0') else s
+
+
+def _visible(d):
+    return not d.get('dup_of') and not _is_true(d.get('is_deleted'))
+
+
+def _names():
+    return {i: _player_out(i, d)['name'] for i, d in _players_snap.get().items()}
+
 
 def get_all_records():
-    """全記録を取得（キャッシュ付き）"""
-    cached = _get_cache('all_records')
-    if cached is not None:
-        return cached
+    """アプリの選手の記録（二つ目・消した物を除く）"""
+    names = _names()
+    return [_record_out(i, d, names) for i, d in _records_snap.get().items() if _visible(d)]
 
-    sh = get_spreadsheet()
-    try:
-        worksheet = sh.worksheet('Records')
-    except gspread.exceptions.WorksheetNotFound:
-        return []
-
-    # 仕様: 1行目=物理名, 2行目=論理名, 3行目以降=データ
-    all_values = worksheet.get_all_values()
-    if len(all_values) < 3:
-        return []
-
-    headers = all_values[0]
-    records = []
-    for i, row in enumerate(all_values[2:]):
-        record = dict(zip(headers, row))
-        # 行番号を追加（編集・削除用）- データは3行目(1-indexed)から
-        record['row_index'] = i + 3
-        records.append(record)
-
-    # カラム名を正規化
-    records = normalize_records(records)
-    _set_cache('all_records', records)
-    return records
 
 def get_records_by_player(player_id):
-    """選手IDで記録を取得"""
-    records = get_all_records()
-    return [r for r in records if str(r.get('player_id')) == str(player_id)]
+    pid = str(player_id)
+    p = _players_snap.get().get(pid)
+    names = _names()
+    if p and p.get('src') in OWN_SRC:
+        docs = [(i, d) for i, d in _records_snap.get().items() if str(d.get('pid')) == pid]
+    else:
+        docs = store.where_eq('records', 'pid', pid)  # ほかのチームの選手＝その人の分だけ読む
+    return [_record_out(i, d, names) for i, d in docs if _visible(d)]
+
 
 def get_records_by_team_record(team_record_id):
-    """チーム記録IDで区間記録を取得（section順でソート）"""
-    records = get_all_records()
-    filtered = [r for r in records if str(r.get('team_record_id')) == str(team_record_id)]
-    return sorted(filtered, key=lambda x: int(x.get('section') or 0))
+    filtered = [r for r in get_all_records() if str(r.get('team_record_id')) == str(team_record_id)]
+    return sorted(filtered, key=lambda x: int(x.get('section') or 0) if str(x.get('section') or '0').isdigit() else 999)
+
+
+def _record_fields(player_id, event, time, memo, date, race_id, distance_km, section, rank_in_section,
+                   player_name, race_name, race_type, is_pb, is_section_record):
+    distance_m = ''
+    if distance_km:
+        try:
+            distance_m = str(int(round(float(distance_km) * 1000)))
+        except ValueError:
+            distance_m = str(distance_km)
+    return {
+        'pid': str(player_id), 'event': event, 'mark': time, 'mark_sec': time_to_sec(time),
+        'note': memo, 'date': date, 'year': str(date or '')[:4], 'race_id': race_id, 'distance_m': distance_m,
+        'section': section, 'rank_in_section': rank_in_section, 'rank': rank_in_section,
+        'player_name': player_name, 'meet': race_name, 'race_type': race_type,
+        'is_pb': is_pb, 'is_section_record': is_section_record,
+    }
+
 
 def add_record(player_id, event, time, memo='', date=None, race_id='', distance_km='',
                time_sec='', is_pb=False, is_section_record=False,
                section='', rank_in_section='', player_name='', race_name='', race_type='',
                team_record_id=''):
-    """記録を追加"""
-    sh = get_spreadsheet()
-    try:
-        worksheet = sh.worksheet('Records')
-    except gspread.exceptions.WorksheetNotFound:
-        worksheet = sh.add_worksheet(title='Records', rows=1000, cols=20)
-        worksheet.append_row(RECORD_EXPECTED_HEADERS)
-
     if date is None:
         date = datetime.now().strftime('%Y-%m-%d')
+    rid = 'app-' + uuid.uuid4().hex[:16]
+    doc = _record_fields(player_id, event, time, memo, date, race_id, distance_km, section, rank_in_section,
+                         player_name, race_name, race_type, is_pb, is_section_record)
+    doc.update({'rid': rid, 'team_record_id': team_record_id, 'src': 'app', 'src_key': rid, 'dup_of': '',
+                'wind': '', 'round': '', 'official': '', 'is_deleted': False})
+    _write_new(_records_snap, 'records', rid, doc)
+    return rid
 
-    # 距離をメートルに変換
-    distance_m = ''
-    if distance_km:
-        try:
-            distance_m = str(float(distance_km) * 1000)
-        except:
-            distance_m = distance_km
-
-    # 新しいrecord_idを生成
-    all_values = worksheet.get_all_values()
-    new_record_id = f"R{len(all_values):03d}"
-
-    now = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
-    # カラム順: record_id, player_id, race_id, date, event, section, distance_m, time, time_sec,
-    #          is_pb, is_section_record, split_times_json, rank_in_section, memo, created_at, updated_at,
-    #          player_name, race_name, race_type, team_record_id
-    worksheet.append_row([
-        new_record_id, player_id, race_id, date, event, section,
-        distance_m, time, time_sec, is_pb, is_section_record,
-        '', rank_in_section, memo, now, now,
-        player_name, race_name, race_type, team_record_id
-    ])
-    clear_cache()  # キャッシュクリア
 
 def update_record(row_index, date, player_id, event, time, memo='', race_id='', distance_km='',
                   time_sec='', is_pb=False, is_section_record=False,
                   section='', rank_in_section='', player_name='', race_name='', race_type='',
                   team_record_id=''):
-    """記録を更新"""
-    sh = get_spreadsheet()
-    try:
-        worksheet = sh.worksheet('Records')
-    except gspread.exceptions.WorksheetNotFound:
-        return False
-
-    # 距離をメートルに変換
-    distance_m = ''
-    if distance_km:
-        try:
-            distance_m = str(float(distance_km) * 1000)
-        except:
-            distance_m = distance_km
-
-    # 既存の行データを取得（record_id, split_times_json, created_at, team_record_idを保持するため）
-    existing_row = worksheet.row_values(row_index)
-    record_id = existing_row[0] if len(existing_row) > 0 else ''
-    split_times_json = existing_row[11] if len(existing_row) > 11 else ''
-    created_at = existing_row[14] if len(existing_row) > 14 else ''
-    # team_record_idが指定されていない場合は既存値を保持
-    if not team_record_id:
-        team_record_id = existing_row[19] if len(existing_row) > 19 else ''
-
-    now = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
-    # カラム順: record_id, player_id, race_id, date, event, section, distance_m, time, time_sec,
-    #          is_pb, is_section_record, split_times_json, rank_in_section, memo, created_at, updated_at,
-    #          player_name, race_name, race_type, team_record_id
-    worksheet.update(f'A{row_index}:T{row_index}', [[
-        record_id, player_id, race_id, date, event, section,
-        distance_m, time, time_sec, is_pb, is_section_record,
-        split_times_json, rank_in_section, memo, created_at, now,
-        player_name, race_name, race_type, team_record_id
-    ]])
-    clear_cache()  # キャッシュクリア
+    rid = str(row_index)
+    fields = _record_fields(player_id, event, time, memo, date, race_id, distance_km, section, rank_in_section,
+                            player_name, race_name, race_type, is_pb, is_section_record)
+    if team_record_id:
+        fields['team_record_id'] = team_record_id
+    _write_update(_records_snap, 'records', rid, fields)
     return True
+
 
 def delete_record(row_index):
-    """記録を削除"""
-    sh = get_spreadsheet()
-    try:
-        worksheet = sh.worksheet('Records')
-    except gspread.exceptions.WorksheetNotFound:
-        return False
-
-    worksheet.delete_rows(row_index)
-    clear_cache()  # キャッシュクリア
+    """論理削除"""
+    _write_update(_records_snap, 'records', str(row_index), {'is_deleted': True})
     return True
 
+
 def get_record_by_row(row_index):
-    """行番号で記録を取得"""
-    sh = get_spreadsheet()
-    try:
-        worksheet = sh.worksheet('Records')
-    except gspread.exceptions.WorksheetNotFound:
+    rid = str(row_index)
+    d = _records_snap.get().get(rid) or store.get('records', rid)
+    if not d:
         return None
+    r = _record_out(rid, d, _names())
+    try:
+        r['distance_km'] = str(float(r['distance_m']) / 1000) if r['distance_m'] else ''
+    except ValueError:
+        r['distance_km'] = ''
+    return r
 
-    row = worksheet.row_values(row_index)
-    # カラム順: record_id, player_id, race_id, date, section, distance_km, time, time_sec, is_pb, is_section_record, split_times_json, rank_in_section, memo, created_at, updated_at
-    if len(row) >= 7:
-        return {
-            'record_id': row[0],
-            'player_id': row[1],
-            'race_id': row[2],
-            'date': row[3],
-            'event': row[4],  # section → event
-            'distance_km': row[5] if len(row) > 5 else '',
-            'time': row[6] if len(row) > 6 else '',
-            'time_sec': row[7] if len(row) > 7 else '',
-            'is_pb': row[8] if len(row) > 8 else '',
-            'is_section_record': row[9] if len(row) > 9 else '',
-            'memo': row[12] if len(row) > 12 else '',
-            'row_index': row_index
-        }
-    return None
 
-# ============ Simulations (区間オーダー案) ============
+# ============ Simulations ============
 
 def get_all_simulations():
-    """全シミュレーションを取得"""
-    sh = get_spreadsheet()
-    try:
-        worksheet = sh.worksheet('Simulations')
-    except gspread.exceptions.WorksheetNotFound:
-        return []
-
-    records = worksheet.get_all_records()
-    for r in records:
-        if r.get('order_data'):
+    out = []
+    for i, d in sorted(_live(_snaps['simulations']).items(), key=lambda x: str(x[1].get('created_at', ''))):
+        r = {'created_at': d.get('created_at', ''), 'title': d.get('title', ''), 'order_data': d.get('order_data', '')}
+        if isinstance(r['order_data'], str) and r['order_data']:
             try:
                 r['order_data'] = json.loads(r['order_data'])
             except json.JSONDecodeError:
                 r['order_data'] = {}
-    return records
+        out.append(r)
+    return out
+
 
 def save_simulation(title, order_data):
-    """シミュレーションを保存"""
-    sh = get_spreadsheet()
-    try:
-        worksheet = sh.worksheet('Simulations')
-    except gspread.exceptions.WorksheetNotFound:
-        worksheet = sh.add_worksheet(title='Simulations', rows=100, cols=3)
-        worksheet.append_row(['created_at', 'title', 'order_data'])
+    sid = 'app-' + uuid.uuid4().hex[:16]
+    _write_new(_snaps['simulations'], 'simulations', sid, {
+        'sim_id': sid, 'title': title, 'order_data': json.dumps(order_data, ensure_ascii=False),
+        'created_at': datetime.now().strftime('%Y/%m/%d %H:%M:%S')})
 
-    created_at = datetime.now().strftime('%Y/%m/%d %H:%M:%S')
-    order_json = json.dumps(order_data, ensure_ascii=False)
-    worksheet.append_row([created_at, title, order_json])
 
-# ============ 統計機能 ============
+# ============ 統計 ============
 
 def get_team_statistics():
-    """チーム統計を取得"""
     players = get_all_players()
     records = get_all_records()
-
-    stats = {
-        'total_players': len(players),
-        'total_records': len(records),
-        'groups': {},
-        'recent_records': [],
-        'event_counts': {}
-    }
-
-    # 所属別人数
+    stats = {'total_players': len(players), 'total_records': len(records),
+             'groups': {}, 'recent_records': [], 'event_counts': {}}
     for player in players:
-        affiliation = player.get('affiliation', '未分類')
+        affiliation = player.get('affiliation') or '未分類'
         stats['groups'][affiliation] = stats['groups'].get(affiliation, 0) + 1
-
-    # 種目別記録数
     for record in records:
-        event = record.get('event', '不明')
+        event = record.get('event') or '不明'
         stats['event_counts'][event] = stats['event_counts'].get(event, 0) + 1
-
-    # 最近の記録（最新10件）
-    sorted_records = sorted(records, key=lambda x: x.get('date', ''), reverse=True)
-    stats['recent_records'] = sorted_records[:10]
-
+    stats['recent_records'] = sorted(records, key=lambda x: str(x.get('date', '')), reverse=True)[:10]
     return stats
 
+
 def get_personal_bests(player_id):
-    """選手の種目別自己ベストを取得"""
-    records = get_records_by_player(player_id)
     pbs = {}
-
-    # タイムを秒に変換する関数
-    def time_to_seconds(time_str):
-        parts = time_str.split(':')
-        if len(parts) == 2:
-            return int(parts[0]) * 60 + int(parts[1])
-        elif len(parts) == 3:
-            return int(parts[0]) * 3600 + int(parts[1]) * 60 + int(parts[2])
-        return float('inf')
-
-    for record in records:
-        event = record.get('event', '')
-        time = record.get('time', '')
-        date = record.get('date', '')
-
-        if event and time:
-            current_seconds = time_to_seconds(time)
-            if event not in pbs or current_seconds < time_to_seconds(pbs[event]['time']):
-                pbs[event] = {'time': time, 'date': date}
-
+    for record in get_records_by_player(player_id):
+        event, t, date = record.get('event', ''), record.get('time', ''), record.get('date', '')
+        sec = time_to_sec(t)
+        if event and sec != '' and sec > 0:
+            if event not in pbs or sec < pbs[event]['_sec']:
+                pbs[event] = {'time': t, 'date': date, '_sec': sec}
+    for v in pbs.values():
+        v.pop('_sec', None)
     return pbs
 
-# ============ Masters (汎用マスタ) ============
+
+# ============ Masters ============
 
 def get_all_masters():
-    """全マスタデータを取得（キャッシュ付き）"""
-    cached = _get_cache('all_masters')
-    if cached is not None:
-        return cached
+    saved = [dict(_blank(MASTERS_EXPECTED_HEADERS), **{k: v for k, v in d.items() if not k.startswith('_')})
+             for d in _live(_snaps['masters']).values()]
+    have = {m.get('type') for m in saved}
+    for t, names in DEFAULT_MASTERS.items():
+        if t not in have:
+            saved += [{'type': t, 'code': n, 'name': n, 'sort_order': i + 1, 'memo': '初めの値'} for i, n in enumerate(names)]
+    return saved
 
-    sh = get_spreadsheet()
-    try:
-        worksheet = sh.worksheet('Masters')
-    except gspread.exceptions.WorksheetNotFound:
-        return []
-
-    # 仕様: 1行目=物理名, 2行目=論理名, 3行目以降=データ
-    all_values = worksheet.get_all_values()
-    if len(all_values) < 3:
-        return []
-
-    headers = all_values[0]
-    records = []
-    for row in all_values[2:]:
-        record = dict(zip(headers, row))
-        records.append(record)
-
-    _set_cache('all_masters', records)
-    return records
 
 def get_masters_by_type(master_type):
-    """種別でマスタを取得"""
-    masters = get_all_masters()
-    filtered = [m for m in masters if m.get('type') == master_type]
-    return sorted(filtered, key=lambda x: int(x.get('sort_order', 0) or 0))
+    filtered = [m for m in get_all_masters() if m.get('type') == master_type]
+
+    def order(x):
+        try:
+            return int(x.get('sort_order', 0) or 0)
+        except ValueError:
+            return 0
+    return sorted(filtered, key=order)
+
 
 def get_master_choices(master_type):
-    """マスタの選択肢リストを取得 (code, name)のタプルリスト"""
-    masters = get_masters_by_type(master_type)
-    return [(m.get('code', ''), m.get('name', '')) for m in masters]
+    return [(m.get('code', ''), m.get('name', '')) for m in get_masters_by_type(master_type)]
+
+
+def _master_id(master_type, code):
+    return f"{master_type}__{code}".replace('/', '_')
+
 
 def add_master(master_type, code, name, sort_order=0, memo=''):
-    """マスタを追加"""
-    sh = get_spreadsheet()
-    try:
-        worksheet = sh.worksheet('Masters')
-    except gspread.exceptions.WorksheetNotFound:
-        worksheet = sh.add_worksheet(title='Masters', rows=500, cols=5)
-        worksheet.append_row(MASTERS_EXPECTED_HEADERS)
-        worksheet.append_row(['マスタ種別', 'コード値', '表示名', '表示順', 'メモ'])
+    snap = _snaps['masters']
+    mid = _master_id(master_type, code)
+    doc = {'type': master_type, 'code': code, 'name': name, 'sort_order': sort_order, 'memo': memo, 'is_deleted': False}
+    if mid in snap.get():
+        _write_update(snap, 'masters', mid, doc)
+    else:
+        # 初めの値を使っていた種別は、初めの値も一緒に入れる（足した途端に他が消えないように）
+        if not any(d.get('type') == master_type for d in _live(snap).values()):
+            for i, n in enumerate(DEFAULT_MASTERS.get(master_type, [])):
+                did = _master_id(master_type, n)
+                if did != mid and did not in snap.get():
+                    _write_new(snap, 'masters', did, {'type': master_type, 'code': n, 'name': n,
+                                                      'sort_order': i + 1, 'memo': '初めの値', 'is_deleted': False})
+        _write_new(snap, 'masters', mid, doc)
 
-    worksheet.append_row([master_type, code, name, sort_order, memo])
-    clear_cache()
 
 def delete_master(master_type, code):
-    """マスタを削除"""
-    sh = get_spreadsheet()
-    try:
-        worksheet = sh.worksheet('Masters')
-    except gspread.exceptions.WorksheetNotFound:
-        return False
+    snap = _snaps['masters']
+    mid = _master_id(master_type, code)
+    if mid not in snap.get():
+        # 初めの値を消す時は、その種別の初めの値を全部入れてから消す印を付ける
+        if code in DEFAULT_MASTERS.get(master_type, []):
+            add_master(master_type, code, code, DEFAULT_MASTERS[master_type].index(code) + 1, '初めの値')
+        else:
+            return False
+    _write_update(snap, 'masters', mid, {'is_deleted': True})
+    return True
 
-    all_values = worksheet.get_all_values()
-    for i, row in enumerate(all_values):
-        if i < 2:  # ヘッダー行をスキップ
-            continue
-        if row[0] == master_type and row[1] == code:
-            worksheet.delete_rows(i + 1)
-            clear_cache()
-            return True
-    return False
 
-# ============ Races (大会マスタ) ============
+# ============ Races ============
 
 def get_all_races():
-    """全大会を取得（キャッシュ付き）"""
-    cached = _get_cache('all_races')
-    if cached is not None:
-        return cached
+    """大会。Firestore の races に無くても、チーム記録が指す race_id は名前を付けて出す。"""
+    races = {}
+    for i, d in _live(_snaps['races']).items():
+        r = dict(_blank(RACES_EXPECTED_HEADERS), **{k: v for k, v in d.items() if not k.startswith('_')})
+        r['race_id'] = d.get('race_id') or i
+        r['row_index'] = r['race_id']
+        races[r['race_id']] = r
+    for d in _live(_snaps['team_records']).values():
+        rid = d.get('race_id')
+        if rid and rid not in races:
+            name = re.sub(r'^第\s*\d+\s*回\s*', '', str(d.get('見出しなし') or '')) or rid
+            races[rid] = dict(_blank(RACES_EXPECTED_HEADERS), race_id=rid, race_name=name, type='駅伝',
+                              memo='チーム記録から', row_index=rid)
+    return sorted(races.values(), key=lambda r: str(r['race_id']))
 
-    sh = get_spreadsheet()
-    try:
-        worksheet = sh.worksheet('Races')
-    except gspread.exceptions.WorksheetNotFound:
-        return []
-
-    all_values = worksheet.get_all_values()
-    if len(all_values) < 3:
-        return []
-
-    headers = all_values[0]
-    records = []
-    for i, row in enumerate(all_values[2:]):
-        record = dict(zip(headers, row))
-        record['row_index'] = i + 3
-        records.append(record)
-
-    _set_cache('all_races', records)
-    return records
 
 def get_races_from_records():
-    """Recordsテーブルから大会別に集計したデータを取得"""
     records = get_all_records()
-
-    # 選手IDから名前を引くための辞書を作成
-    players = get_all_players()
-    player_dict = {str(p.get('id')): p.get('name', '') for p in players}
-
-    # race_nameでグルーピング
     race_dict = {}
     for record in records:
-        race_name = record.get('race_name', '').strip()
+        race_name = str(record.get('race_name', '')).strip()
         if not race_name:
             continue
-
         if race_name not in race_dict:
-            race_dict[race_name] = {
-                'race_name': race_name,
-                'race_type': record.get('race_type', ''),
-                'date': record.get('date', ''),
-                'records': [],
-                'player_names': set()
-            }
-
-        race_dict[race_name]['records'].append(record)
-        # player_nameがなければplayer_idから取得
-        player_name = record.get('player_name', '')
-        if not player_name:
-            player_id = str(record.get('player_id', ''))
-            player_name = player_dict.get(player_id, '')
-        if player_name:
-            race_dict[race_name]['player_names'].add(player_name)
-
-    # リストに変換し、日付でソート（新しい順）
-    races = []
-    for race_name, data in race_dict.items():
-        races.append({
-            'race_name': race_name,
-            'race_type': data['race_type'],
-            'date': data['date'],
-            'record_count': len(data['records']),
-            'player_count': len(data['player_names']),
-            'player_names': list(data['player_names']),
-            'records': data['records']
-        })
-
-    # 日付で降順ソート
-    races.sort(key=lambda x: x['date'], reverse=True)
+            race_dict[race_name] = {'race_name': race_name, 'race_type': record.get('race_type', ''),
+                                    'date': record.get('date', ''), 'records': [], 'player_names': set()}
+        rd = race_dict[race_name]
+        rd['records'].append(record)
+        if str(record.get('date', '')) > str(rd['date']):
+            rd['date'] = record.get('date', '')
+        if record.get('player_name'):
+            rd['player_names'].add(record['player_name'])
+    races = [{'race_name': n, 'race_type': d['race_type'], 'date': d['date'],
+              'record_count': len(d['records']), 'player_count': len(d['player_names']),
+              'player_names': list(d['player_names']), 'records': d['records']} for n, d in race_dict.items()]
+    races.sort(key=lambda x: str(x['date']), reverse=True)
     return races
 
+
 def get_race_by_id(race_id):
-    """IDで大会を取得"""
-    races = get_all_races()
-    for race in races:
+    for race in get_all_races():
         if str(race.get('race_id')) == str(race_id):
             return race
     return None
 
+
 def get_section_results(race_name, section):
-    """特定の大会・区間の全結果を取得"""
-    records = get_all_records()
-
-    # 選手IDから選手情報を引くための辞書
-    players = get_all_players()
-    player_dict = {str(p.get('id')): p for p in players}
-
-    # 該当する記録をフィルタリング
+    players = {p['id']: p for p in get_all_players()}
     section_records = []
-    race_date = ''
-    race_type = ''
-    distance_m = ''
-
-    for record in records:
-        rec_race_name = record.get('race_name', '').strip()
-        rec_section = record.get('section', '').strip()
-
-        if rec_race_name == race_name and rec_section == section:
-            # 選手情報を追加
-            player_id = str(record.get('player_id', ''))
-            player = player_dict.get(player_id, {})
-            record['player'] = player
-            if not record.get('player_name') and player:
-                record['player_name'] = player.get('name', '')
-
+    race_date = race_type = distance_m = ''
+    for record in get_all_records():
+        if str(record.get('race_name', '')).strip() == race_name and str(record.get('section', '')).strip() == section:
+            record['player'] = players.get(str(record.get('player_id', '')), {})
             section_records.append(record)
+            race_date = race_date or record.get('date', '')
+            race_type = race_type or record.get('race_type', '')
+            distance_m = distance_m or record.get('distance_m', '')
 
-            # 大会情報を取得（最初の1件から）
-            if not race_date:
-                race_date = record.get('date', '')
-            if not race_type:
-                race_type = record.get('race_type', '')
-            if not distance_m:
-                distance_m = record.get('distance_m', '')
-
-    # タイムでソート（区間順位がある場合はそれを優先）
     def sort_key(r):
-        rank = r.get('rank_in_section', '')
-        if rank and str(rank).isdigit():
-            return (0, int(rank), r.get('time', 'ZZZ'))
-        return (1, 999, r.get('time', 'ZZZ'))
-
+        rank = str(r.get('rank_in_section', ''))
+        if rank.isdigit():
+            return (0, int(rank), str(r.get('time', 'ZZZ')))
+        return (1, 999, str(r.get('time', 'ZZZ')))
     section_records.sort(key=sort_key)
+    return {'race_name': race_name, 'section': section, 'date': race_date, 'race_type': race_type,
+            'distance_m': distance_m, 'records': section_records, 'record_count': len(section_records)}
 
-    return {
-        'race_name': race_name,
-        'section': section,
-        'date': race_date,
-        'race_type': race_type,
-        'distance_m': distance_m,
-        'records': section_records,
-        'record_count': len(section_records)
-    }
 
 def add_race(race_name, short_name='', location='', race_type='', section_count='', importance='', memo=''):
-    """大会を追加"""
-    sh = get_spreadsheet()
-    try:
-        worksheet = sh.worksheet('Races')
-    except gspread.exceptions.WorksheetNotFound:
-        worksheet = sh.add_worksheet(title='Races', rows=500, cols=10)
-        worksheet.append_row(RACES_EXPECTED_HEADERS)
-        worksheet.append_row(['大会ID', '大会名', '略称', '開催地', '大会タイプ', '区間数', '重要度', '備考', '作成日時', '更新日時'])
+    snap = _snaps['races']
+    existing = list(snap.get().keys()) + [r['race_id'] for r in get_all_races()]
+    new_id = _next_id('RAC', existing)
+    _write_new(snap, 'races', new_id, {'race_id': new_id, 'race_name': race_name, 'short_name': short_name,
+                                       'location': location, 'type': race_type, 'section_count': section_count,
+                                       'importance': importance, 'memo': memo, 'is_deleted': False})
+    return new_id
 
-    all_values = worksheet.get_all_values()
-    new_race_id = f"RAC{len(all_values):03d}"
-    now = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
-
-    worksheet.append_row([
-        new_race_id, race_name, short_name, location,
-        race_type, section_count, importance, memo, now, now
-    ])
-    clear_cache()
-    return new_race_id
 
 def update_race(race_id, race_name, short_name='', location='', race_type='', section_count='', importance='', memo=''):
-    """大会を更新"""
-    sh = get_spreadsheet()
-    try:
-        worksheet = sh.worksheet('Races')
-    except gspread.exceptions.WorksheetNotFound:
-        return False
+    snap = _snaps['races']
+    fields = {'race_id': race_id, 'race_name': race_name, 'short_name': short_name, 'location': location,
+              'type': race_type, 'section_count': section_count, 'importance': importance, 'memo': memo,
+              'is_deleted': False}
+    if str(race_id) in snap.get():
+        _write_update(snap, 'races', race_id, fields)
+    else:
+        _write_new(snap, 'races', race_id, fields)  # チーム記録から作った大会を、初めて保存する
+    return True
 
-    all_values = worksheet.get_all_values()
-    for i, row in enumerate(all_values):
-        if i < 2:
-            continue
-        if str(row[0]) == str(race_id):
-            created_at = row[8] if len(row) > 8 else ''
-            now = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
-            worksheet.update(f'A{i+1}:J{i+1}', [[
-                race_id, race_name, short_name, location,
-                race_type, section_count, importance, memo, created_at, now
-            ]])
-            clear_cache()
-            return True
-    return False
 
 def delete_race(race_id):
-    """大会を削除"""
-    sh = get_spreadsheet()
-    try:
-        worksheet = sh.worksheet('Races')
-    except gspread.exceptions.WorksheetNotFound:
+    snap = _snaps['races']
+    if str(race_id) not in snap.get():
         return False
+    _write_update(snap, 'races', race_id, {'is_deleted': True})
+    return True
 
-    all_values = worksheet.get_all_values()
-    for i, row in enumerate(all_values):
-        if i < 2:
-            continue
-        if str(row[0]) == str(race_id):
-            worksheet.delete_rows(i + 1)
-            clear_cache()
-            return True
-    return False
 
-# ============ TeamRecords (チーム記録) ============
+# ============ TeamRecords ============
+
+def _team_record_out(i, d):
+    r = dict(_blank(TEAM_RECORDS_EXPECTED_HEADERS), **{k: v for k, v in d.items() if not k.startswith('_')})
+    r['team_record_id'] = d.get('team_record_id') or i
+    r['row_index'] = r['team_record_id']
+    if not r.get('total_time_sec') and r.get('total_time'):
+        s = time_to_sec(r['total_time'])
+        r['total_time_sec'] = int(s) if s != '' else ''
+    if not r.get('race_name'):
+        r['race_name'] = d.get('見出しなし') or ''
+    return r
+
 
 def get_all_team_records():
-    """全チーム記録を取得（キャッシュ付き）"""
-    cached = _get_cache('all_team_records')
-    if cached is not None:
-        return cached
+    return [_team_record_out(i, d) for i, d in sorted(_live(_snaps['team_records']).items())]
 
-    sh = get_spreadsheet()
-    try:
-        worksheet = sh.worksheet('TeamRecords')
-    except gspread.exceptions.WorksheetNotFound:
-        return []
-
-    all_values = worksheet.get_all_values()
-    if len(all_values) < 3:
-        return []
-
-    headers = all_values[0]
-    records = []
-    for i, row in enumerate(all_values[2:]):
-        record = dict(zip(headers, row))
-        record['row_index'] = i + 3
-        records.append(record)
-
-    _set_cache('all_team_records', records)
-    return records
 
 def get_team_record_by_id(team_record_id):
-    """IDでチーム記録を取得"""
-    records = get_all_team_records()
-    for record in records:
-        if str(record.get('team_record_id')) == str(team_record_id):
-            return record
+    for r in get_all_team_records():
+        if str(r.get('team_record_id')) == str(team_record_id):
+            return r
     return None
+
 
 def add_team_record(race_id, edition='', date='', total_time='', total_time_sec='', rank='', total_teams='', category='', team_name='', memo=''):
-    """チーム記録を追加"""
-    sh = get_spreadsheet()
-    try:
-        worksheet = sh.worksheet('TeamRecords')
-    except gspread.exceptions.WorksheetNotFound:
-        worksheet = sh.add_worksheet(title='TeamRecords', rows=500, cols=13)
-        worksheet.append_row(TEAM_RECORDS_EXPECTED_HEADERS)
-        worksheet.append_row(['チーム記録ID', '大会ID', '回数', '開催日', '総合タイム', '総合タイム(秒)', '総合順位', '出場チーム数', '出場カテゴリ', 'チーム名', 'メモ', '作成日時', '更新日時'])
-
-    all_values = worksheet.get_all_values()
-    new_id = f"TR{len(all_values):03d}"
-    now = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
-
-    worksheet.append_row([
-        new_id, race_id, edition, date, total_time, total_time_sec,
-        rank, total_teams, category, team_name, memo, now, now
-    ])
-    clear_cache()
+    snap = _snaps['team_records']
+    new_id = _next_id('TR', snap.get().keys())
+    _write_new(snap, 'team_records', new_id, {
+        'team_record_id': new_id, '_id': new_id, 'race_id': race_id, 'edition': edition, 'date': date,
+        'total_time': total_time, 'total_time_sec': total_time_sec, 'rank': rank, 'total_teams': total_teams,
+        'category': category, 'team_name': team_name, 'memo': memo, 'is_deleted': False})
     return new_id
+
 
 def update_team_record(team_record_id, race_id, edition='', date='', total_time='', total_time_sec='', rank='', total_teams='', category='', team_name='', memo=''):
-    """チーム記録を更新"""
-    sh = get_spreadsheet()
-    try:
-        worksheet = sh.worksheet('TeamRecords')
-    except gspread.exceptions.WorksheetNotFound:
+    snap = _snaps['team_records']
+    if str(team_record_id) not in snap.get():
         return False
+    _write_update(snap, 'team_records', team_record_id, {
+        'race_id': race_id, 'edition': edition, 'date': date, 'total_time': total_time,
+        'total_time_sec': total_time_sec, 'rank': rank, 'total_teams': total_teams,
+        'category': category, 'team_name': team_name, 'memo': memo})
+    return True
 
-    all_values = worksheet.get_all_values()
-    for i, row in enumerate(all_values):
-        if i < 2:
-            continue
-        if str(row[0]) == str(team_record_id):
-            created_at = row[11] if len(row) > 11 else ''
-            now = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
-            worksheet.update(f'A{i+1}:M{i+1}', [[
-                team_record_id, race_id, edition, date, total_time, total_time_sec,
-                rank, total_teams, category, team_name, memo, created_at, now
-            ]])
-            clear_cache()
-            return True
-    return False
 
 def delete_team_record(team_record_id):
-    """チーム記録を削除"""
-    sh = get_spreadsheet()
-    try:
-        worksheet = sh.worksheet('TeamRecords')
-    except gspread.exceptions.WorksheetNotFound:
+    snap = _snaps['team_records']
+    if str(team_record_id) not in snap.get():
         return False
+    _write_update(snap, 'team_records', team_record_id, {'is_deleted': True})
+    return True
 
-    all_values = worksheet.get_all_values()
-    for i, row in enumerate(all_values):
-        if i < 2:
-            continue
-        if str(row[0]) == str(team_record_id):
-            worksheet.delete_rows(i + 1)
-            clear_cache()
-            return True
-    return False
 
-# ============ Events (カレンダー予定) ============
-
-EVENTS_EXPECTED_HEADERS = [
-    'event_id', 'date', 'event_type', 'title', 'start_time', 'end_time',
-    'location', 'memo', 'created_at', 'updated_at'
-]
+# ============ Events（カレンダー）============
 
 def get_all_events():
-    """全イベントを取得（キャッシュ付き）"""
-    cached = _get_cache('all_events')
-    if cached is not None:
-        return cached
+    out = []
+    for i, d in _live(_snaps['events']).items():
+        r = dict(_blank(EVENTS_EXPECTED_HEADERS), **{k: v for k, v in d.items() if not k.startswith('_')})
+        r['event_id'] = d.get('event_id') or i
+        r['row_index'] = r['event_id']
+        out.append(r)
+    return sorted(out, key=lambda x: (str(x.get('date', '')), str(x.get('start_time', ''))))
 
-    sh = get_spreadsheet()
-    try:
-        worksheet = sh.worksheet('Events')
-    except gspread.exceptions.WorksheetNotFound:
-        return []
-
-    all_values = worksheet.get_all_values()
-    if len(all_values) < 3:
-        return []
-
-    headers = all_values[0]
-    records = []
-    for i, row in enumerate(all_values[2:]):
-        record = dict(zip(headers, row))
-        record['row_index'] = i + 3
-        records.append(record)
-
-    _set_cache('all_events', records)
-    return records
 
 def get_events_by_month(year, month):
-    """指定月のイベントを取得"""
-    events = get_all_events()
     month_prefix = f"{year}-{month:02d}"
-    return [e for e in events if e.get('date', '').startswith(month_prefix)]
+    return [e for e in get_all_events() if str(e.get('date', '')).startswith(month_prefix)]
+
 
 def get_event_by_id(event_id):
-    """IDでイベントを取得"""
-    events = get_all_events()
-    for event in events:
-        if str(event.get('event_id')) == str(event_id):
-            return event
+    for e in get_all_events():
+        if str(e.get('event_id')) == str(event_id):
+            return e
     return None
 
+
 def add_event(date, event_type, title, start_time='', end_time='', location='', memo=''):
-    """イベントを追加"""
-    sh = get_spreadsheet()
-    try:
-        worksheet = sh.worksheet('Events')
-    except gspread.exceptions.WorksheetNotFound:
-        worksheet = sh.add_worksheet(title='Events', rows=500, cols=10)
-        worksheet.append_row(EVENTS_EXPECTED_HEADERS)
-        worksheet.append_row(['予定ID', '日付', '種別', 'タイトル', '開始時刻', '終了時刻', '場所', 'メモ', '作成日時', '更新日時'])
-
-    all_values = worksheet.get_all_values()
-    new_id = f"EVT{len(all_values):03d}"
-    now = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
-
-    worksheet.append_row([
-        new_id, date, event_type, title, start_time, end_time,
-        location, memo, now, now
-    ])
-    clear_cache()
+    snap = _snaps['events']
+    new_id = _next_id('EVT', snap.get().keys())
+    _write_new(snap, 'events', new_id, {'event_id': new_id, 'date': date, 'event_type': event_type, 'title': title,
+                                        'start_time': start_time, 'end_time': end_time, 'location': location,
+                                        'memo': memo, 'is_deleted': False})
     return new_id
 
-def update_event(event_id, date, event_type, title, start_time='', end_time='', location='', memo=''):
-    """イベントを更新"""
-    sh = get_spreadsheet()
-    try:
-        worksheet = sh.worksheet('Events')
-    except gspread.exceptions.WorksheetNotFound:
-        return False
 
-    all_values = worksheet.get_all_values()
-    for i, row in enumerate(all_values):
-        if i < 2:
-            continue
-        if str(row[0]) == str(event_id):
-            created_at = row[8] if len(row) > 8 else ''
-            now = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
-            worksheet.update(f'A{i+1}:J{i+1}', [[
-                event_id, date, event_type, title, start_time, end_time,
-                location, memo, created_at, now
-            ]])
-            clear_cache()
-            return True
-    return False
+def update_event(event_id, date, event_type, title, start_time='', end_time='', location='', memo=''):
+    snap = _snaps['events']
+    if str(event_id) not in snap.get():
+        return False
+    _write_update(snap, 'events', event_id, {'date': date, 'event_type': event_type, 'title': title,
+                                             'start_time': start_time, 'end_time': end_time,
+                                             'location': location, 'memo': memo})
+    return True
+
 
 def delete_event(event_id):
-    """イベントを削除"""
-    sh = get_spreadsheet()
-    try:
-        worksheet = sh.worksheet('Events')
-    except gspread.exceptions.WorksheetNotFound:
+    snap = _snaps['events']
+    if str(event_id) not in snap.get():
         return False
+    _write_update(snap, 'events', event_id, {'is_deleted': True})
+    return True
 
-    all_values = worksheet.get_all_values()
-    for i, row in enumerate(all_values):
-        if i < 2:
-            continue
-        if str(row[0]) == str(event_id):
-            worksheet.delete_rows(i + 1)
-            clear_cache()
-            return True
-    return False
 
-# ============ PracticeLogs (練習日誌) ============
-
-PRACTICE_LOGS_EXPECTED_HEADERS = [
-    'log_id', 'date', 'title', 'content', 'menu_data', 'weather', 'temperature',
-    'participants', 'memo', 'created_at', 'updated_at'
-]
+# ============ PracticeLogs（練習日誌）============
 
 def get_all_practice_logs():
-    """全練習日誌を取得（キャッシュ付き）"""
-    cached = _get_cache('all_practice_logs')
-    if cached is not None:
-        return cached
+    out = []
+    for i, d in _live(_snaps['practice_logs']).items():
+        r = dict(_blank(PRACTICE_LOGS_EXPECTED_HEADERS), **{k: v for k, v in d.items() if not k.startswith('_')})
+        r['log_id'] = d.get('log_id') or i
+        r['row_index'] = r['log_id']
+        out.append(r)
+    return sorted(out, key=lambda x: str(x.get('date', '')), reverse=True)
 
-    sh = get_spreadsheet()
-    try:
-        worksheet = sh.worksheet('PracticeLogs')
-    except gspread.exceptions.WorksheetNotFound:
-        return []
-
-    all_values = worksheet.get_all_values()
-    if len(all_values) < 3:
-        return []
-
-    headers = all_values[0]
-    records = []
-    for i, row in enumerate(all_values[2:]):
-        record = dict(zip(headers, row))
-        record['row_index'] = i + 3
-        records.append(record)
-
-    # 日付の新しい順にソート
-    records = sorted(records, key=lambda x: x.get('date', ''), reverse=True)
-    _set_cache('all_practice_logs', records)
-    return records
 
 def get_practice_log_by_id(log_id):
-    """IDで練習日誌を取得"""
-    logs = get_all_practice_logs()
-    for log in logs:
+    for log in get_all_practice_logs():
         if str(log.get('log_id')) == str(log_id):
             return log
     return None
 
+
 def get_practice_log_by_date(date):
-    """日付で練習日誌を取得"""
-    logs = get_all_practice_logs()
-    for log in logs:
+    for log in get_all_practice_logs():
         if log.get('date') == date:
             return log
     return None
 
+
 def add_practice_log(date, title, content='', weather='', temperature='', participants='', memo='', menu_data=''):
-    """練習日誌を追加"""
-    sh = get_spreadsheet()
-    try:
-        worksheet = sh.worksheet('PracticeLogs')
-    except gspread.exceptions.WorksheetNotFound:
-        worksheet = sh.add_worksheet(title='PracticeLogs', rows=500, cols=11)
-        worksheet.append_row(PRACTICE_LOGS_EXPECTED_HEADERS)
-        worksheet.append_row(['日誌ID', '日付', 'タイトル', '内容', 'メニューデータ', '天候', '気温', '参加人数', 'メモ', '作成日時', '更新日時'])
-
-    all_values = worksheet.get_all_values()
-    new_id = f"LOG{len(all_values):03d}"
-    now = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
-
-    worksheet.append_row([
-        new_id, date, title, content, menu_data, weather, temperature,
-        participants, memo, now, now
-    ])
-    clear_cache()
+    snap = _snaps['practice_logs']
+    new_id = _next_id('LOG', snap.get().keys())
+    _write_new(snap, 'practice_logs', new_id, {
+        'log_id': new_id, 'date': date, 'title': title, 'content': content, 'menu_data': menu_data,
+        'weather': weather, 'temperature': temperature, 'participants': participants, 'memo': memo,
+        'is_deleted': False})
     return new_id
 
-def update_practice_log(log_id, date, title, content='', weather='', temperature='', participants='', memo='', menu_data=None):
-    """練習日誌を更新"""
-    sh = get_spreadsheet()
-    try:
-        worksheet = sh.worksheet('PracticeLogs')
-    except gspread.exceptions.WorksheetNotFound:
-        return False
 
-    all_values = worksheet.get_all_values()
-    for i, row in enumerate(all_values):
-        if i < 2:
-            continue
-        if str(row[0]) == str(log_id):
-            # 既存のmenu_dataとcreated_atを保持 (menu_data=col4, created_at=col9)
-            existing_menu_data = row[4] if len(row) > 4 else ''
-            created_at = row[9] if len(row) > 9 else ''
-            now = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
-            # menu_dataがNoneの場合は既存値を保持
-            final_menu_data = menu_data if menu_data is not None else existing_menu_data
-            worksheet.update(f'A{i+1}:K{i+1}', [[
-                log_id, date, title, content, final_menu_data, weather, temperature,
-                participants, memo, created_at, now
-            ]])
-            clear_cache()
-            return True
-    return False
+def update_practice_log(log_id, date, title, content='', weather='', temperature='', participants='', memo='', menu_data=None):
+    snap = _snaps['practice_logs']
+    if str(log_id) not in snap.get():
+        return False
+    fields = {'date': date, 'title': title, 'content': content, 'weather': weather,
+              'temperature': temperature, 'participants': participants, 'memo': memo}
+    if menu_data is not None:
+        fields['menu_data'] = menu_data
+    _write_update(snap, 'practice_logs', log_id, fields)
+    return True
+
 
 def delete_practice_log(log_id):
-    """練習日誌を削除"""
-    sh = get_spreadsheet()
-    try:
-        worksheet = sh.worksheet('PracticeLogs')
-    except gspread.exceptions.WorksheetNotFound:
+    snap = _snaps['practice_logs']
+    if str(log_id) not in snap.get():
         return False
+    _write_update(snap, 'practice_logs', log_id, {'is_deleted': True})
+    return True
 
-    all_values = worksheet.get_all_values()
-    for i, row in enumerate(all_values):
-        if i < 2:
-            continue
-        if str(row[0]) == str(log_id):
-            worksheet.delete_rows(i + 1)
-            clear_cache()
-            return True
-    return False
 
-# ============ Attendance (出欠) ============
-
-ATTENDANCE_EXPECTED_HEADERS = [
-    'attendance_id', 'date', 'player_id', 'status', 'memo', 'created_at'
-]
+# ============ Attendance（出欠）============
+# 文書 ID＝{日付}_{選手ID}（同じ日・同じ人は1件＝直す時は上書き。消す＝is_deleted）
 
 def get_all_attendance():
-    """全出欠データを取得（キャッシュ付き）"""
-    cached = _get_cache('all_attendance')
-    if cached is not None:
-        return cached
+    out = []
+    for i, d in _live(_snaps['attendance']).items():
+        r = dict(_blank(ATTENDANCE_EXPECTED_HEADERS), **{k: v for k, v in d.items() if not k.startswith('_')})
+        r['attendance_id'] = i
+        r['row_index'] = i
+        out.append(r)
+    return out
 
-    sh = get_spreadsheet()
-    try:
-        worksheet = sh.worksheet('Attendance')
-    except gspread.exceptions.WorksheetNotFound:
-        return []
-
-    all_values = worksheet.get_all_values()
-    if len(all_values) < 3:
-        return []
-
-    headers = all_values[0]
-    records = []
-    for i, row in enumerate(all_values[2:]):
-        record = dict(zip(headers, row))
-        record['row_index'] = i + 3
-        records.append(record)
-
-    _set_cache('all_attendance', records)
-    return records
 
 def get_attendance_by_date(date):
-    """日付で出欠を取得"""
-    attendance = get_all_attendance()
-    return [a for a in attendance if a.get('date') == date]
+    return [a for a in get_all_attendance() if a.get('date') == date]
+
 
 def get_attendance_by_player(player_id):
-    """選手IDで出欠を取得"""
-    attendance = get_all_attendance()
-    return [a for a in attendance if str(a.get('player_id')) == str(player_id)]
+    return [a for a in get_all_attendance() if str(a.get('player_id')) == str(player_id)]
+
 
 def get_player_attendance_rate(player_id):
-    """選手の出席率を計算"""
     attendance = get_attendance_by_player(player_id)
     if not attendance:
         return None
-    total = len(attendance)
     present = len([a for a in attendance if a.get('status') == '出席'])
-    return round(present / total * 100, 1) if total > 0 else 0
+    return round(present / len(attendance) * 100, 1)
+
 
 def add_attendance(date, player_id, status, memo=''):
-    """出欠を追加"""
-    sh = get_spreadsheet()
-    try:
-        worksheet = sh.worksheet('Attendance')
-    except gspread.exceptions.WorksheetNotFound:
-        worksheet = sh.add_worksheet(title='Attendance', rows=1000, cols=6)
-        worksheet.append_row(ATTENDANCE_EXPECTED_HEADERS)
-        worksheet.append_row(['出欠ID', '日付', '選手ID', '出欠', '備考', '作成日時'])
+    snap = _snaps['attendance']
+    aid = f"{date}_{player_id}"
+    fields = {'date': date, 'player_id': str(player_id), 'status': status, 'memo': memo, 'is_deleted': False}
+    if aid in snap.get():
+        _write_update(snap, 'attendance', aid, fields)
+    else:
+        _write_new(snap, 'attendance', aid, fields)
+    return aid
 
-    all_values = worksheet.get_all_values()
-    new_id = f"ATT{len(all_values):03d}"
-    now = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
-
-    worksheet.append_row([new_id, date, player_id, status, memo, now])
-    clear_cache()
-    return new_id
 
 def add_attendance_bulk(date, attendance_list):
-    """出欠を一括追加 (attendance_list: [{player_id, status, memo}, ...])"""
-    sh = get_spreadsheet()
-    try:
-        worksheet = sh.worksheet('Attendance')
-    except gspread.exceptions.WorksheetNotFound:
-        worksheet = sh.add_worksheet(title='Attendance', rows=1000, cols=6)
-        worksheet.append_row(ATTENDANCE_EXPECTED_HEADERS)
-        worksheet.append_row(['出欠ID', '日付', '選手ID', '出欠', '備考', '作成日時'])
+    for att in attendance_list:
+        add_attendance(date, att['player_id'], att['status'], att.get('memo', ''))
 
-    all_values = worksheet.get_all_values()
-    base_id = len(all_values)
-    now = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
-
-    rows = []
-    for i, att in enumerate(attendance_list):
-        new_id = f"ATT{base_id + i:03d}"
-        rows.append([new_id, date, att['player_id'], att['status'], att.get('memo', ''), now])
-
-    if rows:
-        worksheet.append_rows(rows)
-        clear_cache()
 
 def update_attendance_by_date(date, attendance_list):
-    """指定日付の出欠を更新（既存データを削除して新規追加）"""
-    sh = get_spreadsheet()
-    try:
-        worksheet = sh.worksheet('Attendance')
-    except gspread.exceptions.WorksheetNotFound:
-        add_attendance_bulk(date, attendance_list)
-        return
-
-    # 既存の該当日付のデータを削除
-    all_values = worksheet.get_all_values()
-    rows_to_delete = []
-    for i, row in enumerate(all_values):
-        if i < 2:
-            continue
-        if len(row) > 1 and row[1] == date:
-            rows_to_delete.append(i + 1)
-
-    # 後ろから削除（インデックスがずれないように）
-    for row_num in reversed(rows_to_delete):
-        worksheet.delete_rows(row_num)
-
-    clear_cache()
-    # 新しいデータを追加
+    """その日の出欠を、渡された物に揃える（渡されなかった人は消した印）"""
+    keep = {str(a['player_id']) for a in attendance_list}
+    for a in get_attendance_by_date(date):
+        if str(a.get('player_id')) not in keep:
+            _write_update(_snaps['attendance'], 'attendance', a['attendance_id'], {'is_deleted': True})
     add_attendance_bulk(date, attendance_list)
 
 
-# ============ 県縦断駅伝ペース分析 ============
-
-def get_ekiden_legs():
-    """区間リストを取得"""
-    return [
-        '第１区遊佐～酒田',
-        '第２区酒田～黒森',
-        '第３区黒森～湯野浜',
-        '第４区湯野浜～大山',
-        '第５区大山～鶴岡',
-        '第６区鶴岡～藤島',
-        '第７区藤島～狩川',
-        '第８区狩川～古口',
-        '第９区古口～升形',
-        '第１０区升形～鮭川',
-        '第１１区鮭川～新庄',
-        '第１２区新庄～舟形',
-        '第１３区舟形～尾花沢',
-        '第１４区尾花沢～村山',
-        '第１５区村山～東根',
-        '第１６区東根～天童',
-        '第１７区天童～寒河江',
-        '第１８区寒河江～大江',
-        '第１９区大江～朝日',
-        '第２０区朝日～白鷹',
-        '第２１区白鷹～長井',
-        '第２２区長井～川西',
-        '第２３区川西～米沢',
-        '第２４区米沢～上郷',
-        '第２５区上郷～亀岡',
-        '第２６区亀岡～高畠',
-        '第２７区高畠～南陽',
-        '第２８区南陽～上山',
-        '第２９区上山～山形',
-    ]
-
-
-def _get_ekiden_individual_data():
-    """個人シートからデータを取得（キャッシュ付き）"""
-    cached = _get_cache('ekiden_individual')
-    if cached is not None:
-        return cached
-
-    sh = get_spreadsheet()
-    try:
-        worksheet = sh.worksheet('個人')
-    except gspread.exceptions.WorksheetNotFound:
-        return None, None
-
-    all_values = worksheet.get_all_values()
-    if len(all_values) < 2:
-        return None, None
-
-    header = all_values[0]
-    data = all_values[1:]
-
-    result = (header, data)
-    _set_cache('ekiden_individual', result)
-    return result
-
-
-def _parse_distance_to_km(value):
-    """距離文字列をkm単位の数値に変換（単位付き文字列対応）"""
-    import re
-    if value is None or value == '':
-        return None
-
-    value_str = str(value).strip().lower()
-
-    # 数値部分と単位を抽出
-    match = re.match(r'^([\d.]+)\s*(km|m)?$', value_str)
-    if not match:
-        return None
-
-    try:
-        num = float(match.group(1))
-        unit = match.group(2)
-
-        if unit == 'km':
-            return num
-        elif unit == 'm':
-            return num / 1000
-        else:
-            # 単位なしの場合、100より大きければメートル、それ以下ならkm
-            if num > 100:
-                return num / 1000
-            else:
-                return num
-    except (ValueError, TypeError):
-        return None
-
-
-def _get_section_distance_from_records(leg, edition):
-    """Recordsテーブルから区間距離を取得（m/km混在対応）"""
-    import re
-    records = get_all_records()
-
-    # 区間番号を抽出（例: "第１区遊佐～酒田" → "1"）
-    # 半角数字を試す
-    leg_match = re.search(r'[第]?(\d+)[区]?', str(leg))
-    if leg_match:
-        leg_num = leg_match.group(1)
-    else:
-        # 全角数字を試す
-        zen_match = re.search(r'[第]?([０-９]+)[区]?', str(leg))
-        if zen_match:
-            leg_num = zen_match.group(1).translate(str.maketrans('０１２３４５６７８９', '0123456789'))
-        else:
-            return None
-
-    for record in records:
-        race_name = record.get('race_name', '')
-        section = record.get('section', '')
-        distance_m_str = record.get('distance_m', '')
-
-        if not distance_m_str:
-            continue
-
-        # 駅伝レースかつ大会回数が一致するか確認
-        if '駅伝' not in race_name and '縦断' not in race_name:
-            continue
-        if str(edition) not in race_name:
-            continue
-
-        # 区間番号を抽出（半角・全角両対応）
-        section_num = None
-        section_match = re.search(r'(\d+)', str(section))
-        if section_match:
-            section_num = section_match.group(1)
-        else:
-            # 全角数字を試す
-            zen_section_match = re.search(r'([０-９]+)', str(section))
-            if zen_section_match:
-                section_num = zen_section_match.group(1).translate(str.maketrans('０１２３４５６７８９', '0123456789'))
-
-        if section_num is None:
-            continue
-        if section_num != leg_num:
-            continue
-
-        # 距離を解析（単位付き文字列対応）
-        dist_km = _parse_distance_to_km(distance_m_str)
-        if dist_km is not None:
-            return dist_km
-
-    return None
-
-
-def _get_ekiden_temperature_data():
-    """区間気温シートからデータを取得（キャッシュ付き）"""
-    cached = _get_cache('ekiden_temperature')
-    if cached is not None:
-        return cached
-
-    sh = get_spreadsheet()
-    try:
-        worksheet = sh.worksheet('区間気温')
-    except gspread.exceptions.WorksheetNotFound:
-        return None, None
-
-    all_values = worksheet.get_all_values()
-    if len(all_values) < 2:
-        return None, None
-
-    header = all_values[0]
-    data = all_values[1:]
-
-    result = (header, data)
-    _set_cache('ekiden_temperature', result)
-    return result
-
-
-def _get_ekiden_distance_data():
-    """区間距離シートからデータを取得（キャッシュ付き）"""
-    cached = _get_cache('ekiden_distance')
-    if cached is not None:
-        return cached
-
-    sh = get_spreadsheet()
-    try:
-        worksheet = sh.worksheet('区間距離')
-    except gspread.exceptions.WorksheetNotFound:
-        return None, None
-
-    all_values = worksheet.get_all_values()
-    if len(all_values) < 2:
-        return None, None
-
-    header = all_values[0]
-    data = all_values[1:]
-
-    result = (header, data)
-    _set_cache('ekiden_distance', result)
-    return result
-
-
-def _get_value_for_edition(data, header, leg, edition):
-    """指定された大会回数と区間に対応する値を取得"""
-    try:
-        leg_index = header.index(leg)
-    except ValueError:
-        return 'N/A'
-
-    for row in data:
-        if len(row) > 0 and str(row[0]) == str(edition):
-            if leg_index < len(row):
-                return row[leg_index]
-    return 'N/A'
-
-
-def _convert_time_to_seconds(time_str):
-    """時間（hh:mm:ssまたはmm:ss）を秒に変換"""
-    if not time_str:
-        return 0
-
-    parts = time_str.split(':')
-    try:
-        if len(parts) == 3:
-            return int(parts[0]) * 3600 + int(parts[1]) * 60 + float(parts[2])
-        elif len(parts) == 2:
-            return int(parts[0]) * 60 + float(parts[1])
-    except (ValueError, TypeError):
-        return 0
-    return 0
-
-
-def _calculate_avg_time(time_str, distance):
-    """平均ペース（分:秒/km）を計算"""
-    total_seconds = _convert_time_to_seconds(time_str)
-
-    try:
-        distance_float = float(distance)
-        if distance_float <= 0:
-            return 'N/A'
-    except (ValueError, TypeError):
-        return 'N/A'
-
-    avg_time_per_km = total_seconds / distance_float
-
-    avg_minutes = int(avg_time_per_km // 60)
-    avg_seconds = avg_time_per_km % 60
-
-    # 秒が60に近い場合、分を繰り上げ
-    if avg_seconds >= 59.95:
-        avg_minutes += 1
-        avg_seconds = 0.0
-
-    # 小数点第1位まで表示
-    avg_seconds_str = f"{avg_seconds:.1f}"
-    if avg_seconds < 10:
-        avg_seconds_str = '0' + avg_seconds_str
-
-    return f"{avg_minutes}:{avg_seconds_str}"
-
-
-def filter_ekiden_pace_data(leg, position):
-    """県縦断駅伝のペースデータをフィルタリングして取得"""
-    individual_header, individual_data = _get_ekiden_individual_data()
-    if individual_header is None:
-        return {'error': '個人シートが見つかりません'}
-
-    distance_header, distance_data = _get_ekiden_distance_data()
-    if distance_header is None:
-        distance_header, distance_data = [], []
-
-    temp_header, temp_data = _get_ekiden_temperature_data()
-    if temp_header is None:
-        temp_header, temp_data = [], []
-
-    # 区間のインデックスを取得
-    try:
-        leg_index = individual_header.index(leg)
-    except ValueError:
-        return {'error': f'指定された区間が見つかりません: {leg}'}
-
-    results = []
-    for row in individual_data:
-        if leg_index >= len(row):
-            continue
-
-        cell_value = row[leg_index]
-        if not cell_value:
-            continue
-
-        # データは「名前_年齢_アルファベット名_所属_順位_タイム」形式
-        details = cell_value.split('_')
-        if len(details) < 6:
-            continue
-
-        rank = details[4]
-        if str(rank) != str(position):
-            continue
-
-        # チーム名と大会回数を取得
-        team = row[0] if len(row) > 0 else ''
-        edition = row[1] if len(row) > 1 else ''
-
-        # 距離と気温を取得
-        distance = _get_value_for_edition(distance_data, distance_header, leg, edition)
-        temperature = _get_value_for_edition(temp_data, temp_header, leg, edition)
-
-        # 平均ペースを計算
-        time_str = details[5]
-        avg_time = _calculate_avg_time(time_str, distance)
-
-        results.append({
-            'team': team,
-            'edition': edition,
-            'name': details[0],
-            'year_of_birth': details[1],
-            'name_alphabet': details[2],
-            'affiliation': details[3],
-            'rank': rank,
-            'time': time_str,
-            'distance': distance,
-            'temperature': temperature,
-            'avg_time': avg_time
-        })
-
-    return results
-
-
-def get_ekiden_teams():
-    """チーム一覧を取得"""
-    return [
-        '南陽東置賜',
-        '北村山',
-        '天童東村山',
-        '新庄最上',
-        '山形',
-        '酒田飽海',
-        '鶴岡田川',
-        '米沢',
-        '寒河江西村山',
-        '長井西置賜',
-        '上山',
-    ]
-
-
-def get_ekiden_editions():
-    """大会回数一覧をスプレッドシートから動的に取得"""
-    _, individual_data = _get_ekiden_individual_data()
-    if not individual_data:
-        return list(range(60, 69))  # フォールバック
-
-    editions = set()
-    for row in individual_data:
-        if len(row) > 1 and row[1]:
-            try:
-                editions.add(int(row[1]))
-            except (ValueError, TypeError):
-                continue
-
-    if not editions:
-        return list(range(60, 69))  # フォールバック
-    return sorted(editions, reverse=True)
-
-
-def get_ekiden_section_results(edition, leg):
-    """縦断駅伝の特定大会・区間の全チーム結果を取得"""
-    individual_header, individual_data = _get_ekiden_individual_data()
-    if individual_header is None:
-        return {'error': '個人シートが見つかりません', 'records': []}
-
-    distance_header, distance_data = _get_ekiden_distance_data()
-    if distance_header is None:
-        distance_header, distance_data = [], []
-
-    temp_header, temp_data = _get_ekiden_temperature_data()
-    if temp_header is None:
-        temp_header, temp_data = [], []
-
-    # 区間のインデックスを取得（完全一致または部分一致）
-    leg_index = None
-    actual_leg = leg
-
-    # まず完全一致を試す
-    if leg in individual_header:
-        leg_index = individual_header.index(leg)
-        actual_leg = leg
-    else:
-        # 部分一致で検索（例: "1区" → "第１区遊佐～酒田"）
-        # 区間番号を抽出して検索
-        import re
-        match = re.search(r'(\d+)', str(leg))
-        if match:
-            section_num = match.group(1)
-            # 全角数字にも対応
-            section_num_zen = section_num.translate(str.maketrans('0123456789', '０１２３４５６７８９'))
-            for i, header in enumerate(individual_header):
-                if f'第{section_num}区' in header or f'第{section_num_zen}区' in header:
-                    leg_index = i
-                    actual_leg = header
-                    break
-
-    if leg_index is None:
-        return {'error': f'指定された区間が見つかりません: {leg}', 'records': []}
-
-    # 距離と気温を取得（actual_legを使用）
-    distance = _get_value_for_edition(distance_data, distance_header, actual_leg, edition)
-    temperature = _get_value_for_edition(temp_data, temp_header, actual_leg, edition)
-
-    results = []
-    for row in individual_data:
-        if len(row) < 2:
-            continue
-
-        # 大会回数でフィルタリング
-        if str(row[1]) != str(edition):
-            continue
-
-        if leg_index >= len(row):
-            continue
-
-        cell_value = row[leg_index]
-        if not cell_value:
-            continue
-
-        # データは「名前_生年_アルファベット名_所属_順位_タイム」形式
-        details = cell_value.split('_')
-        if len(details) < 6:
-            continue
-
-        team = row[0] if len(row) > 0 else ''
-        time_str = details[5]
-        avg_time = _calculate_avg_time(time_str, distance)
-
-        results.append({
-            'team': team,
-            'name': details[0],
-            'year_of_birth': details[1],
-            'name_alphabet': details[2],
-            'affiliation': details[3],
-            'rank': details[4],
-            'rank_int': int(details[4]) if details[4].isdigit() else 999,
-            'time': time_str,
-            'avg_time': avg_time
-        })
-
-    # 順位でソート
-    results.sort(key=lambda x: x['rank_int'])
-
-    return {
-        'edition': edition,
-        'leg': actual_leg,
-        'distance': distance,
-        'temperature': temperature,
-        'records': results,
-        'record_count': len(results)
-    }
-
-
-def get_team_edition_sections(team_name, edition):
-    """チーム大会別区間一覧を取得"""
-    individual_header, individual_data = _get_ekiden_individual_data()
-    if individual_header is None:
-        return {'error': '個人シートが見つかりません'}
-
-    results = []
-
-    # 該当チーム・回数の行を検索
-    for row in individual_data:
-        if len(row) < 2:
-            continue
-
-        if row[0] == team_name and str(row[1]) == str(edition):
-            # 3列目以降の各区間データを処理
-            for j in range(2, len(row)):
-                cell = row[j]
-                if not cell:
-                    continue
-
-                parts = cell.split('_')
-                if len(parts) < 6:
-                    continue
-
-                results.append({
-                    'section': individual_header[j] if j < len(individual_header) else '',
-                    'name': parts[0],
-                    'year_of_birth': parts[1],
-                    'name_alphabet': parts[2],
-                    'affiliation': parts[3],
-                    'rank': parts[4],
-                    'time': parts[5]
-                })
-            break
-
-    return results
-
-
-def get_team_section_all_editions(team_name, leg):
-    """チーム区間全大会一覧を取得（距離・気温・平均タイム付き）"""
-    individual_header, individual_data = _get_ekiden_individual_data()
-    if individual_header is None:
-        return {'error': '個人シートが見つかりません'}
-
-    distance_header, distance_data = _get_ekiden_distance_data()
-    if distance_header is None:
-        distance_header, distance_data = [], []
-
-    temp_header, temp_data = _get_ekiden_temperature_data()
-    if temp_header is None:
-        temp_header, temp_data = [], []
-
-    # 区間のインデックスを取得
-    try:
-        leg_index = individual_header.index(leg)
-    except ValueError:
-        return {'error': f'区間が見つかりません: {leg}'}
-
-    results = []
-
-    for row in individual_data:
-        if len(row) < 2:
-            continue
-
-        # チーム名でフィルタリング
-        if row[0] != team_name:
-            continue
-
-        cell = row[leg_index] if leg_index < len(row) else ''
-        if not cell:
-            continue
-
-        parts = cell.split('_')
-        if len(parts) < 6:
-            continue
-
-        edition = row[1]
-
-        # 距離と気温を取得
-        distance = _get_value_for_edition(distance_data, distance_header, leg, edition)
-        temperature = _get_value_for_edition(temp_data, temp_header, leg, edition)
-
-        # 平均タイムを計算
-        time_str = parts[5]
-        avg_time = _calculate_avg_time(time_str, distance) if distance != 'N/A' else 'N/A'
-
-        results.append({
-            'edition': edition,
-            'section': leg,
-            'name': parts[0],
-            'year_of_birth': parts[1],
-            'affiliation': parts[3],
-            'rank': parts[4],
-            'time': time_str,
-            'distance': distance,
-            'temperature': temperature,
-            'avg_time': avg_time
-        })
-
-    if not results:
-        return {'error': '該当データがありません'}
-
-    return results
+# ============ 県縦断駅伝（services/ekiden_data.py）============
+from services.ekiden_data import (  # noqa: E402
+    get_ekiden_legs, filter_ekiden_pace_data, get_ekiden_teams, get_ekiden_editions,
+    get_ekiden_section_results, get_team_edition_sections, get_team_section_all_editions,
+)

@@ -4,11 +4,110 @@ import csv
 import json
 import calendar
 from datetime import datetime, timedelta
-from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, Response
+import hmac
+import time as _time
+from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, Response, session
 from services import sheet_api
 
 app = Flask(__name__)
-app.secret_key = os.environ.get('SECRET_KEY', 'ekiden-app-secret-key')
+
+# ============ ログイン（2026-11-28）============
+# 合言葉は2つ：TEAM_PASSWORD＝見るだけ／ADMIN_PASSWORD＝足す・直す・消す。
+# ★値は環境変数（Cloud Run は Secret Manager）。コードにも画面にも出さない。無ければ起動しない。
+def _required_env(name):
+    v = os.environ.get(name, '')
+    if not v:
+        raise RuntimeError(f'環境変数 {name} が無い（ログインに要る）')
+    return v
+
+app.secret_key = _required_env('SECRET_KEY')
+TEAM_PASSWORD = _required_env('TEAM_PASSWORD')
+ADMIN_PASSWORD = _required_env('ADMIN_PASSWORD')
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE='Lax',
+    SESSION_COOKIE_SECURE=os.environ.get('COOKIE_INSECURE', '') != '1',
+    PERMANENT_SESSION_LIFETIME=timedelta(days=30),
+)
+
+# ログイン無しで開ける所（駅伝ペース分析は公開の結果だけ＝前から公開用に作ってある）
+PUBLIC_ENDPOINTS = {'login', 'logout', 'static', 'pace_analysis', 'api_pace_analysis',
+                    'api_team_sections', 'api_team_section_all_editions', 'healthz'}
+# 見るだけの合言葉では開けない所（入力の画面・書き出し・マスタ）
+ADMIN_ENDPOINTS = {'masters', 'export_players', 'export_records'}
+_fails = {}  # ip -> [失敗した時刻]（Cloud Run は1台で動かす）
+
+
+def _client_ip():
+    return (request.headers.get('X-Forwarded-For', '') or request.remote_addr or '').split(',')[0].strip()
+
+
+def _needs_admin(endpoint):
+    return (request.method not in ('GET', 'HEAD', 'OPTIONS')
+            or endpoint in ADMIN_ENDPOINTS
+            or endpoint.endswith('_add') or endpoint.endswith('_edit'))
+
+
+@app.before_request
+def _login_gate():
+    ep = request.endpoint or ''
+    if ep in PUBLIC_ENDPOINTS:
+        return None
+    role = session.get('role')
+    if role not in ('team', 'admin'):
+        if request.path.startswith('/api/'):
+            return jsonify({'error': 'login required'}), 401
+        return redirect(url_for('login', next=request.full_path if request.query_string else request.path))
+    if _needs_admin(ep) and role != 'admin':
+        flash('この操作には管理者の合言葉が要ります', 'warning')
+        return redirect(url_for('login', next=request.path, admin=1))
+    return None
+
+
+@app.context_processor
+def _inject_role():
+    return {'user_role': session.get('role'), 'is_admin': session.get('role') == 'admin'}
+
+
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    nxt = request.values.get('next', '/')
+    if not nxt.startswith('/') or nxt.startswith('//'):
+        nxt = '/'
+    if request.method == 'POST':
+        ip = _client_ip()
+        now = _time.time()
+        recent = [t for t in _fails.get(ip, []) if now - t < 600]
+        if len(recent) >= 10:
+            flash('間違いが続いたので10分止めています', 'danger')
+            return render_template('login.html', next=nxt), 429
+        pw = request.form.get('password', '')
+        role = None
+        if hmac.compare_digest(pw.encode('utf-8'), ADMIN_PASSWORD.encode('utf-8')):
+            role = 'admin'
+        elif hmac.compare_digest(pw.encode('utf-8'), TEAM_PASSWORD.encode('utf-8')):
+            role = 'team'
+        if role:
+            _fails.pop(ip, None)
+            session.clear()
+            session.permanent = True
+            session['role'] = role
+            return redirect(nxt)
+        recent.append(now)
+        _fails[ip] = recent
+        flash('合言葉が違います', 'danger')
+    return render_template('login.html', next=nxt, want_admin=request.args.get('admin'))
+
+
+@app.route('/logout')
+def logout():
+    session.clear()
+    return redirect(url_for('login'))
+
+
+@app.route('/healthz')
+def healthz():
+    return 'ok'
 
 # ============ カスタムJinja2フィルター ============
 
@@ -307,7 +406,7 @@ def record_add():
 
 # ============ 記録編集 ============
 
-@app.route("/record/<int:row_index>/edit", methods=['GET', 'POST'])
+@app.route("/record/<row_index>/edit", methods=['GET', 'POST'])
 def record_edit(row_index):
     """記録編集画面"""
     record = sheet_api.get_record_by_row(row_index)
@@ -367,7 +466,7 @@ def record_edit(row_index):
 
 # ============ 記録削除 ============
 
-@app.route("/record/<int:row_index>/delete", methods=['POST'])
+@app.route("/record/<row_index>/delete", methods=['POST'])
 def record_delete(row_index):
     """記録を削除"""
     try:
@@ -1340,4 +1439,4 @@ def api_team_section_all_editions():
 # ============ メイン ============
 
 if __name__ == "__main__":
-    app.run(debug=True, host="0.0.0.0", port=int(os.environ.get("PORT", 8080)))
+    app.run(debug=os.environ.get("FLASK_DEBUG") == "1", host="0.0.0.0", port=int(os.environ.get("PORT", 8080)))

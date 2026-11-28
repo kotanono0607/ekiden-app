@@ -1,12 +1,9 @@
-# Pythonの軽量イメージを使用
-FROM python:3.9-slim
+FROM python:3.12-slim
 
-# 作業ディレクトリ設定
 WORKDIR /app
-
-# ファイルをコピーしてインストール
-COPY . .
+COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
+COPY . .
 
-# 起動コマンド
+# ★1台・1プロセス（写しをメモリに持つため）。合言葉と SECRET_KEY は Cloud Run の環境変数（Secret Manager）で渡す
 CMD exec gunicorn --bind :$PORT --workers 1 --threads 8 --timeout 0 main:app
