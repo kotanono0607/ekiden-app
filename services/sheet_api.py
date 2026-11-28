@@ -384,7 +384,7 @@ def get_team_statistics():
             continue
         stats['groups'][affiliation] = stats['groups'].get(affiliation, 0) + 1
     for record in records:
-        event = norm_event(record.get('event')) or ('駅伝の区間' if record.get('section') else '不明')
+        event = norm_event(record.get('event')) or ('駅伝の区間' if _leg(record) else '不明')
         stats['event_counts'][event] = stats['event_counts'].get(event, 0) + 1
     stats['recent_records'] = sorted(records, key=lambda x: str(x.get('date', '')), reverse=True)[:10]
     return stats
@@ -395,6 +395,12 @@ EVENT_ALIASES = {'HF': 'ハーフ', 'ハーフマラソン': 'ハーフ', 'M': '
                  '3000sc': '3000mSC', '3000SC': '3000mSC', '3.0km': '3km', '5.0km': '5km', '6.0km': '6km', '8.0km': '8km',
                  '10.0km': '10km'}
 PB_ORDER = ['800m', '1500m', '3000m', '5000m', '10000m', '3000mSC', '3km', '5km', '10km', 'ハーフ', 'フル']
+
+
+def _leg(r):
+    """駅伝の区間の番号（数字の時だけ）。陸連の結果は section に種目名が入っている＝区間ではない"""
+    s = str(r.get('section') or '').strip()
+    return s if s.isdigit() else ''
 
 
 def norm_event(ev):
@@ -418,7 +424,7 @@ def get_personal_bests(player_id):
     for record in get_records_by_player(player_id):
         event = norm_event(record.get('event'))
         t, date = record.get('time', ''), record.get('date', '')
-        if not event or event in ('その他', 'ロードレース') or record.get('section'):
+        if not event or event in ('その他', 'ロードレース') or _leg(record):
             continue
         sec = time_to_sec(t)
         if sec != '' and sec > 0 and (event not in pbs or sec < pbs[event]['_sec']):
@@ -440,7 +446,7 @@ def get_home_data(today=None):
 
     def ev_of(r):
         ev = norm_event(r.get('event'))
-        if r.get('section') or not ev or ev in ('その他', 'ロードレース'):
+        if _leg(r) or not ev or ev in ('その他', 'ロードレース'):
             return ''
         return ev
 
@@ -471,7 +477,7 @@ def get_home_data(today=None):
     for r in recs:
         name = str(r.get('race_name') or '').strip() or '（大会名なし）'
         g = groups.setdefault((r['date'], name), {'date': r['date'], 'race_name': name, 'entries': []})
-        label = f"{r.get('section')}区" if r.get('section') else (norm_event(r.get('event')) or '')
+        label = f"{_leg(r)}区" if _leg(r) else (norm_event(r.get('event')) or '')
         g['entries'].append({'player_id': r.get('player_id'), 'player_name': r.get('player_name') or '',
                              'label': label, 'time': _short_time(r.get('time')), 'pb': pb_flag(r),
                              'rank': r.get('rank_in_section') or '', '_sec': time_to_sec(r.get('time')) or 0})
