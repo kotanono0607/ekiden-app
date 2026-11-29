@@ -100,7 +100,7 @@ def _build_distance():
     return out
 
 
-_SECTIONS = store.Snapshot('ekiden_sections', _build_sections)
+_SECTIONS = store.Snapshot('ekiden_sections', _build_sections, version='2')  # 2＝第60〜69回に選手名（runner）を足した
 _DISTANCE = store.Snapshot('ekiden_distance', _build_distance)
 
 # 写しから作る索引（プロセスの中だけ。写しが作り直されたら作り直す）

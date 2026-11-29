@@ -66,7 +66,7 @@
     <div class="count-card"><div class="count-value">{{ home.counts.records }}</div><div class="count-label">記録</div></div>
 </div>
 
-<div class="home-section-title"><i class="bi bi-trophy-fill text-warning"></i>自己ベスト更新</div>
+<div class="home-section-title"><i class="bi bi-trophy-fill text-warning"></i>今年のベスト<span style="font-size:0.75rem;font-weight:400;opacity:0.7;margin-left:6px;">同じ種目を今年2本以上走った人の一番速い記録</span></div>
 {% if home.pb_updates %}
     {% for p in home.pb_updates %}
     <a class="pb-row" href="/player/{{ p.player_id }}">
@@ -96,7 +96,7 @@
         {% for e in g.entries %}
         <a class="entry" href="/player/{{ e.player_id }}">
             <span class="entry-label">{{ e.label or '-' }}</span>
-            <span class="entry-name">{{ e.player_name }}{% if e.pb == '更新' %}<span class="badge-pb">PB</span>{% elif e.pb == '初' %}<span class="badge-first">初</span>{% endif %}</span>
+            <span class="entry-name">{{ e.player_name }}{% if e.pb == 'SB' %}<span class="badge-pb">今年ベスト</span>{% endif %}</span>
             <span class="entry-time">{{ e.time }}</span>
         </a>
         {% endfor %}

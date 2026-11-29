@@ -513,28 +513,26 @@ def get_home_data(today=None):
             return ''
         return ev
 
-    # 種目ごとの自己ベストと、その種目を走った日付（更新かどうか＝前にも同じ種目を走っていたか）
-    best, firsts = {}, {}
+    # ★自己ベストは名乗らない＝アプリの記録は陸連の分が 2025 年から（それより前の記録が無い）。
+    # 代わりに「その年の一番」＝同じ年・同じ種目を2本以上走った中で一番速い記録に印を付ける
+    best, runs = {}, {}
     for r in recs:
         ev = ev_of(r)
         sec = time_to_sec(r.get('time'))
         if not ev or sec == '' or sec <= 0:
             continue
-        k = (str(r.get('player_id')), ev)
+        k = (str(r.get('player_id')), ev, r['date'][:4])
         if k not in best or sec < best[k]:
             best[k] = sec
-        if k not in firsts or r['date'] < firsts[k]:
-            firsts[k] = r['date']
+        runs[k] = runs.get(k, 0) + 1
 
     def pb_flag(r):
         ev = ev_of(r)
         sec = time_to_sec(r.get('time'))
         if not ev or sec == '' or sec <= 0:
             return ''
-        k = (str(r.get('player_id')), ev)
-        if sec != best.get(k):
-            return ''
-        return '更新' if firsts.get(k, r['date']) < r['date'] else '初'
+        k = (str(r.get('player_id')), ev, r['date'][:4])
+        return 'SB' if sec == best.get(k) and runs.get(k, 0) >= 2 else ''
 
     groups = {}
     for r in recs:
@@ -550,7 +548,7 @@ def get_home_data(today=None):
 
     pb_updates = []
     for r in sorted(recs, key=lambda r: r['date'], reverse=True):
-        if pb_flag(r) == '更新':
+        if pb_flag(r) == 'SB' and r['date'][:4] == str(today.year):
             pb_updates.append({'date': r['date'], 'player_id': r.get('player_id'), 'player_name': r.get('player_name') or '',
                                'event': ev_of(r), 'time': _short_time(r.get('time')),
                                'race_name': str(r.get('race_name') or '')})
