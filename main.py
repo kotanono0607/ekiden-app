@@ -415,9 +415,9 @@ def index():
 
         # ソートパラメータ
         sort_by = request.args.get('sort', 'name')
-        if sort_by == 'name':
-            active_players = sorted(active_players, key=lambda x: x.get('name', ''))
-            inactive_players = sorted(inactive_players, key=lambda x: x.get('name', ''))
+        if sort_by == 'name':  # 五十音（読み＝kana）
+            active_players = sorted(active_players, key=sheet_api.kana_key)
+            inactive_players = sorted(inactive_players, key=sheet_api.kana_key)
         elif sort_by == 'category':
             active_players = sorted(active_players, key=lambda x: x.get('category', ''))
             inactive_players = sorted(inactive_players, key=lambda x: x.get('category', ''))
@@ -1459,7 +1459,7 @@ def attendance():
         all_players = sheet_api.mark_recent(sheet_api.get_all_players())
         # statusがFALSE（非アクティブ）の選手は非表示
         players = [p for p in all_players if str(p.get('status', 'TRUE')).upper() != 'FALSE']
-        players.sort(key=lambda p: not p['recent'])  # 最近の人が先（ほかは畳む）
+        players.sort(key=lambda p: (not p['recent'], sheet_api.kana_key(p)))  # 最近の人が先（ほかは畳む）・五十音
         attendance_data = sheet_api.get_attendance_by_date(date)
 
         # 選手ごとの出欠をマップ

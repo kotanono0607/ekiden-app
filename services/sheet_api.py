@@ -110,7 +110,7 @@ def _own_records_builder():
     return out
 
 
-_players_snap = store.Snapshot('players', store.collection_builder('players'))
+_players_snap = store.Snapshot('players', store.collection_builder('players'), version='2')  # 2＝読み（kana）を足した
 _records_snap = store.Snapshot('own_records', _own_records_builder, version='2')  # 2＝第70回の登録選手を足した
 _snaps = {name: store.Snapshot(name, store.collection_builder(name))
           for name in ('team_records', 'races', 'masters', 'events', 'practice_logs', 'attendance')}
@@ -203,6 +203,12 @@ def mark_recent(players, years=RECENT_YEARS):
         p['last_seen'] = last.get(pid, '')
         p['recent'] = p['last_seen'] >= cutoff
     return players
+
+
+def kana_key(p):
+    """五十音の並びの鍵（読みの無い人は名前のまま後ろへ）"""
+    k = str(p.get('kana') or '').strip()
+    return (0, k) if k else (1, str(p.get('name') or ''))
 
 
 def get_player_by_id(player_id):
