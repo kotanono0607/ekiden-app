@@ -75,6 +75,14 @@ def _sec(t):
     return v if v != '' else None
 
 
+def _same_leg(a, b):
+    """同じ走りの重複か（同じタイムで、選手IDか空白を除いた名前が同じ＝名簿の二重登録も同じと見る）"""
+    if a['time'] != b['time']:
+        return False
+    nm = lambda x: str(x['player_name']).replace(' ', '').replace('　', '')
+    return (a['player_id'] and a['player_id'] == b['player_id']) or nm(a) == nm(b)
+
+
 def get_ekiden_history(race):
     """[{kai, year, date, total_time, rank, total_teams, days:[{day,time,rank}], legs:[{leg,day,player_id,player_name,time,rank}]}]（新しい回が先）"""
     from services import sheet_api
@@ -83,7 +91,7 @@ def get_ekiden_history(race):
     players = sheet_api._players_snap.get()
     names = {i: sheet_api._player_out(i, d)['name'] for i, d in players.items()}
 
-    eds = defaultdict(lambda: {'legs': {}, 'days': {}, 'date': '', 'year': '', 'total_time': '', 'rank': '',
+    eds = defaultdict(lambda: {'legs': {}, 'extra': defaultdict(list), 'days': {}, 'date': '', 'year': '', 'total_time': '', 'rank': '',
                                'total_teams': '', 'memo': ''})
 
     # 区間の人
@@ -101,8 +109,13 @@ def get_ekiden_history(race):
                'player_name': names.get(pid) or d.get('player_name') or '（名前不明）',
                'time': _short(d.get('mark')), 'rank': _rank(d.get('rank'))}
         old = e['legs'].get(sec)
-        if old is None or (old['player_name'] == '（名前不明）' and leg['player_name'] != '（名前不明）'):
+        if old is None or (old['player_name'] == '（名前不明）' and leg['player_name'] != '（名前不明）'
+                           and old['time'] == leg['time']):
             e['legs'][sec] = leg
+        elif not _same_leg(old, leg):
+            # 同じ回の同じ区に別の人＝2チーム出場か記録の誤り（元の記録にチームの区別が無い）
+            if not any(_same_leg(x, leg) for x in e['extra'][sec]):
+                e['extra'][sec].append(leg)
         if d.get('date') and not e['date']:
             e['date'] = d.get('date')
         if d.get('year') and not e['year']:
@@ -137,16 +150,19 @@ def get_ekiden_history(race):
     out = []
     for kai, e in eds.items():
         legs = sorted(e['legs'].values(), key=lambda x: x['leg'])
+        n_extra = sum(len(v) for v in e['extra'].values())
+        if n_extra:
+            legs = sorted(legs + [x for v in e['extra'].values() for x in v], key=lambda x: (x['leg'], _sec(x['time']) or 1e9))
         year = e['year'] or (e['date'][:4] if e['date'] else '')
         days = [dict(day=k, **v) for k, v in sorted(e['days'].items())]
         # 総合が無い回：区が欠けなく揃っていれば区の和を出す（順位は出せない）
         secs = [_sec(x.get('time')) for x in legs]
         leg_sum = ''
-        if not e['total_time'] and len(legs) == n_sec and all(secs) and [x['leg'] for x in legs] == list(range(1, n_sec + 1)):
+        if not e['total_time'] and not n_extra and len(legs) == n_sec and all(secs) and [x['leg'] for x in legs] == list(range(1, n_sec + 1)):
             s = sum(secs)
             leg_sum = '%d:%02d:%02d' % (s // 3600, s % 3600 // 60, s % 60)
         out.append({'kai': kai, 'year': year, 'date': e['date'], 'total_time': e['total_time'], 'rank': e['rank'],
-                    'total_teams': e['total_teams'], 'days': days, 'legs': legs, 'team_record_id': e.get('team_record_id', ''), 'leg_sum': leg_sum,
+                    'total_teams': e['total_teams'], 'days': days, 'legs': legs, 'team_record_id': e.get('team_record_id', ''), 'leg_sum': leg_sum, 'multi': bool(n_extra),
                     'named': sum(1 for x in legs if x['player_name'] != '（名前不明）')})
     return sorted(out, key=lambda x: x['kai'], reverse=True)
 

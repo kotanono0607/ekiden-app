@@ -296,6 +296,9 @@
                     </div>
                     {% endif %}
                 </div>
+                {% if h.multi %}
+                <div class="record-date">同じ区に2人以上の記録（2チーム出場か記録の誤り・チームの区別は記録に無い）</div>
+                {% endif %}
                 {% if h.days %}
                 <div class="ed-days">
                     {% for d in h.days %}
