@@ -139,6 +139,8 @@ def get_ekiden_history(race):
             e['rank'] = _rank(t.get('rank')) or e['rank']
             e['total_teams'] = _rank(t.get('total_teams')) or e['total_teams']
         e['team_record_id'] = t.get('team_record_id')
+        e.setdefault('trs', []).append({'name': str(t.get('team_name') or '').strip(), 'total_time': _short(t.get('total_time')),
+                                        'rank': _rank(t.get('rank')), 'sec': _sec(t.get('total_time'))})
 
     if kj:
         _fill_kenjudan(eds, players, names)
@@ -153,6 +155,9 @@ def get_ekiden_history(race):
         n_extra = sum(len(v) for v in e['extra'].values())
         if n_extra:
             legs = sorted(legs + [x for v in e['extra'].values() for x in v], key=lambda x: (x['leg'], _sec(x['time']) or 1e9))
+        split = _split_teams(legs, e.get('trs') or []) if n_extra else None
+        if split:
+            legs = sorted(legs, key=lambda x: (x.get('team', ''), x['leg']))
         year = e['year'] or (e['date'][:4] if e['date'] else '')
         days = [dict(day=k, **v) for k, v in sorted(e['days'].items())]
         # 総合が無い回：区が欠けなく揃っていれば区の和を出す（順位は出せない）
@@ -162,9 +167,69 @@ def get_ekiden_history(race):
             s = sum(secs)
             leg_sum = '%d:%02d:%02d' % (s // 3600, s % 3600 // 60, s % 60)
         out.append({'kai': kai, 'year': year, 'date': e['date'], 'total_time': e['total_time'], 'rank': e['rank'],
-                    'total_teams': e['total_teams'], 'days': days, 'legs': legs, 'team_record_id': e.get('team_record_id', ''), 'leg_sum': leg_sum, 'multi': bool(n_extra),
+                    'total_teams': e['total_teams'], 'days': days, 'legs': legs, 'team_record_id': e.get('team_record_id', ''), 'leg_sum': leg_sum, 'multi': bool(n_extra), 'split': split or [], 'n_team_totals': len([t for t in e.get('trs') or [] if t.get('sec')]),
+                    'team_totals': [{'name': (t['name'] + 'チーム' if len(t['name']) == 1 else t['name']), 'total_time': t['total_time'], 'rank': t['rank']}
+                                    for t in e.get('trs') or [] if t.get('sec')],
                     'named': sum(1 for x in legs if x['player_name'] != '（名前不明）')})
     return sorted(out, key=lambda x: x['kai'], reverse=True)
+
+
+def _split_teams(legs, trs):
+    """同じ区に2人以上いる回を、チーム記録（2〜3チーム）の合計タイムでチームに分ける（2026-11-29）。
+    各区の人をどのチームに入れるかを全部試し、各チームの区の和と合計タイムのずれ（最大のチーム）が一番小さい組み合わせを採る。
+    採るのは：ずれが SPLIT_TOL 秒以内で、2番目の組み合わせのずれがそれより はっきり大きい時だけ（紛れたら分けない）。
+    元の表の区のタイムと合計タイムは数秒ずれる回がある（中継の記録の差）＝ぴったりは求めない。"""
+    from itertools import permutations
+    trs = [t for t in trs if t.get('sec')]
+    n = len(trs)
+    if n not in (2, 3) or len(legs) > 18:
+        return None
+    by_leg = defaultdict(list)
+    for x in legs:
+        by_leg[x['leg']].append(x)
+    if any(len(v) > n for v in by_leg.values()) or not all(_sec(x.get('time')) for x in legs):
+        return None
+    groups = list(by_leg.values())
+    opts = [list(permutations(range(n), len(g))) for g in groups]
+    total = 1
+    for o in opts:
+        total *= len(o)
+    if total > 200000:
+        return None
+    scored = []
+
+    def walk(i, side, assign):
+        if i == len(groups):
+            err = max(abs(side[k] - trs[k]['sec']) for k in range(n))
+            scored.append((err, list(assign)))
+            return
+        for perm in opts[i]:
+            for x, t in zip(groups[i], perm):
+                side[t] += _sec(x['time'])
+                assign.append((x, t))
+            walk(i + 1, side, assign)
+            for x, t in zip(groups[i], perm):
+                side[t] -= _sec(x['time'])
+                assign.pop()
+    walk(0, [0.0] * n, [])
+    scored.sort(key=lambda z: z[0])
+    best = scored[0][0]
+    second = scored[1][0] if len(scored) > 1 else 1e9
+    exact = best <= 1 and second > 1                      # ぴったり合うのが1通りだけ
+    clear = best <= SPLIT_TOL and second >= best + SPLIT_MARGIN  # 少しずれるが2番目とははっきり違う
+    if not (exact or clear):
+        return None
+    names = []
+    for k, t in enumerate(trs):
+        nm = t['name'] or 'ABC'[k]
+        names.append(nm + 'チーム' if len(nm) == 1 else nm)
+    for x, t in scored[0][1]:
+        x['team'] = names[t]
+    return [{'name': names[k], 'total_time': trs[k]['total_time'], 'rank': trs[k]['rank'], 'gap': int(round(best))} for k in range(n)]
+
+
+SPLIT_TOL = 12     # 秒：区の和と合計タイムのずれをここまで許す
+SPLIT_MARGIN = 10  # 秒：2番目の組み合わせがこれ以上ずれている時だけ採る
 
 
 def _fill_kenjudan(eds, players=None, names=None):
