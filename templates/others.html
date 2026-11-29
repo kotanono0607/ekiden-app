@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}他チームの今年 - 駅伝アプリ{% endblock %}
+
+{% block extra_css %}
+<style>
+    .back-link { display: inline-flex; align-items: center; gap: 4px; color: #718096; text-decoration: none; font-size: 14px; padding: 8px 0; }
+    .ot-head h4 { margin: 4px 0 2px 0; font-weight: 700; }
+    .ot-head p { font-size: 12px; color: #718096; margin: 0 0 10px 0; }
+    .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px; }
+    .chip { flex-shrink: 0; padding: 5px 12px; border-radius: 16px; font-size: 13px; text-decoration: none; background: #edf2f7; color: #4a5568; }
+    .chip.on { background: #e53e3e; color: #fff; }
+    [data-theme="dark"] .chip { background: rgba(255,255,255,0.08); color: var(--text-color); }
+    [data-theme="dark"] .chip.on { background: #e53e3e; color: #fff; }
+    .ot-filter { display: flex; gap: 8px; margin-bottom: 10px; }
+    .ot-filter select { font-size: 15px; }
+    .ot-row { display: flex; align-items: baseline; gap: 10px; padding: 9px 2px; border-bottom: 1px solid rgba(0,0,0,0.06); }
+    [data-theme="dark"] .ot-row { border-bottom-color: rgba(255,255,255,0.08); }
+    .ot-row.own { background: rgba(229,62,62,0.08); border-radius: 6px; }
+    .ot-pos { width: 28px; text-align: right; color: #718096; font-size: 13px; flex-shrink: 0; }
+    .ot-who { flex: 1; min-width: 0; }
+    .ot-name { font-weight: 600; }
+    .ot-sub { font-size: 11px; color: #718096; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ot-mark { font-family: 'SF Mono', 'Consolas', monospace; font-weight: 700; flex-shrink: 0; text-align: right; }
+    .ot-mark small { display: block; font-family: inherit; font-weight: 400; font-size: 11px; color: #718096; }
+    [data-theme="dark"] .ot-pos, [data-theme="dark"] .ot-sub, [data-theme="dark"] .ot-mark small, [data-theme="dark"] .ot-head p { color: var(--text-muted); }
+    .ot-note { font-size: 11px; color: #a0aec0; margin-top: 14px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<a href="/ekiden" class="back-link"><i class="bi bi-chevron-left"></i> 駅伝メニュー</a>
+
+<div class="ot-head">
+    <h4>他チームの今年</h4>
+    <p>県縦断11チーム（第70回の登録）の陸連の公認記録・1人いちばん良い記録 ／ {{ season }}年度・{{ rows|length }}人・{{ last }} まで</p>
+</div>
+
+<form method="get" class="ot-filter">
+    <input type="hidden" name="event" value="{{ event }}">
+    <select name="season" class="form-select form-select-sm" onchange="this.form.submit()">
+        {% for s in seasons %}<option value="{{ s }}" {% if s == season %}selected{% endif %}>{{ s }}年度</option>{% endfor %}
+    </select>
+    <select name="team" class="form-select form-select-sm" onchange="this.form.submit()">
+        <option value="">11チーム全部</option>
+        {% for t in teams %}<option value="{{ t }}" {% if t == team %}selected{% endif %}>{{ t }}{% if summary.get(t) %}（{{ summary[t].people }}人）{% endif %}</option>{% endfor %}
+    </select>
+</form>
+
+<div class="chips">
+    {% for e in events %}
+    <a class="chip {% if e == event %}on{% endif %}" href="?season={{ season }}&team={{ team|urlencode }}&event={{ e|urlencode }}">{{ e }}</a>
+    {% endfor %}
+</div>
+
+{% for r in rows %}
+<div class="ot-row {% if r.team == own_team %}own{% endif %}">
+    <span class="ot-pos">{{ r.pos }}</span>
+    <div class="ot-who">
+        <div class="ot-name">{{ r.name }}</div>
+        <div class="ot-sub">{{ r.team }}{% if r.affil %} ・ {{ r.affil }}{% endif %}</div>
+    </div>
+    <div class="ot-mark">{{ r.mark }}<small>{{ r.date[5:]|replace('-', '/') }} {{ r.meet|truncate(14, True, '…') }}{% if r.runs > 1 %}（{{ r.runs }}本）{% endif %}</small></div>
+</div>
+{% else %}
+<div class="text-center text-muted py-5">この条件の記録はありません</div>
+{% endfor %}
+
+<div class="ot-note">出どころ＝陸連の大会結果を、第70回の登録の名簿に名前・所属・登録陸協で当てた物のうち「確定」だけ（同姓同名の他人の恐れがある行は入れていない）。駅伝・ロードの大会の多くと、第70回より後に入った人は入っていない。</div>
+{% endblock %}

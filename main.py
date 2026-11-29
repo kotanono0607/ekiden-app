@@ -916,6 +916,21 @@ def race_delete(race_id):
 # 山形県縦断駅伝の親race_name（１日目〜３日目をまとめる）
 KENJUDAN_PARENT = '山形県縦断駅伝競走大会'
 
+@app.route("/others")
+def others():
+    """県縦断11チームの今年の記録（陸連の結果・1人いちばん良い記録）"""
+    from services import other_results as O
+    ss = O.seasons()
+    season = request.args.get('season') or (ss[0] if ss else '')
+    evs = O.events(season) if season else []
+    event = request.args.get('event') or (evs[0] if evs else '')
+    team = request.args.get('team', '')
+    rows = O.ranking(season, event, team) if season and event else []
+    return render_template('others.html', seasons=ss, season=season, events=evs, event=event, team=team,
+                           teams=O.teams(), summary=O.team_summary(season) if season else {}, rows=rows,
+                           last=O.last_date(), own_team='南陽・東置賜')
+
+
 @app.route("/ekiden")
 def ekiden_menu():
     """駅伝メニュー画面"""
