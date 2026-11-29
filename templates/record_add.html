@@ -8,7 +8,7 @@
         background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
         color: white;
         padding: 20px 16px;
-        margin: -1rem -12px 0 -12px;
+        margin: 0 -12px 0 -12px;
         text-align: center;
     }
     .form-header h5 {
@@ -226,9 +226,9 @@
         gap: 4px;
     }
     .time-field {
-        width: 70px;
+        width: 62px;
         text-align: center;
-        font-size: 28px;
+        font-size: 24px;
         font-weight: 600;
         font-family: 'SF Mono', 'Consolas', monospace;
         padding: 12px 8px;
@@ -514,6 +514,11 @@
                     <input type="number" class="time-field" id="time_s" min="0" max="59" placeholder="00">
                     <span class="time-label">秒</span>
                 </div>
+                <span class="time-separator">.</span>
+                <div class="time-field-wrapper">
+                    <input type="number" class="time-field" id="time_cs" min="0" max="99" placeholder="00">
+                    <span class="time-label">1/100</span>
+                </div>
             </div>
             <div class="pace-display" id="pace-display">
                 <div class="pace-value" id="pace-value">--:--</div>
@@ -654,7 +659,7 @@ document.getElementById('distance_km').addEventListener('input', function() {
 });
 
 // タイム入力フィールドの処理
-const timeFields = ['time_h', 'time_m', 'time_s'];
+const timeFields = ['time_h', 'time_m', 'time_s', 'time_cs'];
 timeFields.forEach((fieldId, index) => {
     const field = document.getElementById(fieldId);
 
@@ -715,6 +720,8 @@ function updateTimeValue() {
     const h = parseInt(document.getElementById('time_h').value) || 0;
     const m = parseInt(document.getElementById('time_m').value) || 0;
     const s = parseInt(document.getElementById('time_s').value) || 0;
+    const csRaw = String(document.getElementById('time_cs').value || '').replace(/\D/g, '').slice(0, 2);
+    const cs = csRaw ? csRaw.padEnd(2, '0') : '';  // 1/100 秒（空なら付けない・1桁は 1/10 として読む）
 
     let timeStr = '';
     if (h > 0) {
@@ -722,6 +729,7 @@ function updateTimeValue() {
     } else {
         timeStr = `${m}:${s.toString().padStart(2, '0')}`;
     }
+    if (cs) timeStr += `.${cs}`;
     document.getElementById('time').value = timeStr;
 }
 
@@ -731,8 +739,10 @@ function calculatePace() {
     const h = parseInt(document.getElementById('time_h').value) || 0;
     const m = parseInt(document.getElementById('time_m').value) || 0;
     const s = parseInt(document.getElementById('time_s').value) || 0;
+    const csRaw = String(document.getElementById('time_cs').value || '').replace(/\D/g, '').slice(0, 2);
+    const cs = csRaw ? csRaw.padEnd(2, '0') : '';  // 1/100 秒（空なら付けない・1桁は 1/10 として読む）
 
-    const totalSeconds = h * 3600 + m * 60 + s;
+    const totalSeconds = h * 3600 + m * 60 + s + (cs ? parseInt(cs) / 100 : 0);
     const distanceKm = distanceM / 1000;
 
     if (distanceKm > 0 && totalSeconds > 0) {

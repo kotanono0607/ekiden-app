@@ -179,6 +179,32 @@ def get_all_players_including_inactive():
     return [_player_out(i, d) for i, d in sorted(_players_snap.get().items(), key=_pid_order) if _is_own(d)]
 
 
+RECENT_YEARS = 2  # 名簿・出欠で「最近の人」とみなす年数（最後の記録か出欠か登録がこの年数の内）
+
+
+def mark_recent(players, years=RECENT_YEARS):
+    """各選手に last_seen（最後の記録・出欠・登録の日）と recent（years 年以内か）を付ける"""
+    from datetime import date, timedelta
+    cutoff = (date.today() - timedelta(days=365 * years)).isoformat()
+    last = {}
+
+    def see(pid, day):
+        day = str(day or '')[:10]
+        if len(day) == 10 and day > last.get(pid, ''):
+            last[pid] = day
+    for d in _records_snap.get().values():
+        if _visible(d):
+            see(str(d.get('pid') or ''), d.get('date'))
+    for a in get_all_attendance():
+        see(str(a.get('player_id') or ''), a.get('date'))
+    for p in players:
+        pid = str(p.get('id'))
+        see(pid, p.get('created_at'))
+        p['last_seen'] = last.get(pid, '')
+        p['recent'] = p['last_seen'] >= cutoff
+    return players
+
+
 def get_player_by_id(player_id):
     d = _players_snap.get().get(str(player_id))
     return _player_out(str(player_id), d) if d else None
@@ -262,7 +288,8 @@ def _record_out(rid, d, names=None):
         'rank_in_section': d.get('rank_in_section') or _rank_text(d.get('rank')),
         'memo': d.get('note') or '', 'created_at': d.get('created_at') or '', 'updated_at': d.get('updated_at') or '',
         'player_name': d.get('player_name') or ((names or {}).get(pid, '')),
-        'race_name': d.get('meet') or '', 'race_type': d.get('race_type') or '',
+        'race_name': d.get('meet') or '', 'race_type': d.get('race_type') or guess_race_type(d),
+        'event_label': norm_event(d.get('event') or d.get('section')),
         'team_record_id': d.get('team_record_id') or '',
         'year': d.get('year') or '', 'src': d.get('src') or '',
     })
@@ -297,7 +324,29 @@ def get_records_by_player(player_id):
         docs = [(i, d) for i, d in _records_snap.get().items() if str(d.get('pid')) == pid]
     else:
         docs = store.where_eq('records', 'pid', pid)  # ほかのチームの選手＝その人の分だけ読む
-    return [_record_out(i, d, names) for i, d in docs if _visible(d)]
+    out = [_record_out(i, d, names) for i, d in docs if _visible(d)]
+    # 『年別ベスト（大会・日付なし）』の行は、同じ種目・同じタイムで日付の在る行が在れば出さない（二重に見える）
+    dated = {(r['event_label'], _short_time(r['time'])) for r in out if r['date']}
+    out = [r for r in out if r['date'] or r['race_name'] or (r['event_label'], _short_time(r['time'])) not in dated]
+    # 新しい順・日付の無い行は後ろ
+    out.sort(key=lambda r: str(r['date'] or ''), reverse=True)
+    # 同じ種目・同じタイムが2日以内に2行（前の表と陸連で日付が1日ずれた写し）＝陸連の方を残す
+    keep = []
+    for r in out:
+        twin = next((k for k in keep if k['event_label'] == r['event_label'] and r['time'] and k['time'] == r['time']
+                     and r['date'] and k['date'] and _days_apart(k['date'], r['date']) <= 2), None)
+        if twin is None:
+            keep.append(r)
+        elif r.get('src') == 'jaaf' and twin.get('src') != 'jaaf':
+            keep[keep.index(twin)] = r
+    return keep
+
+
+def _days_apart(a, b):
+    try:
+        return abs((datetime.strptime(str(a)[:10], '%Y-%m-%d') - datetime.strptime(str(b)[:10], '%Y-%m-%d')).days)
+    except ValueError:
+        return 99
 
 
 def get_records_by_team_record(team_record_id):
@@ -384,7 +433,7 @@ def get_team_statistics():
             continue
         stats['groups'][affiliation] = stats['groups'].get(affiliation, 0) + 1
     for record in records:
-        event = norm_event(record.get('event')) or ('駅伝の区間' if _leg(record) else '不明')
+        event = norm_event(record.get('event')) or ('駅伝' if record.get('race_type') == '駅伝' else '不明')
         stats['event_counts'][event] = stats['event_counts'].get(event, 0) + 1
     stats['recent_records'] = sorted(records, key=lambda x: str(x.get('date', '')), reverse=True)[:10]
     return stats
@@ -406,6 +455,20 @@ def _leg(r):
 def norm_event(ev):
     ev = str(ev or '').strip()
     return EVENT_ALIASES.get(ev, ev)
+
+
+def guess_race_type(d):
+    """race_type が空の記録の種類を、区・種目・大会名から読む（書き換えない＝出す時だけ）"""
+    sec = str(d.get('section') or '').strip()
+    meet = str(d.get('meet') or '')
+    ev = norm_event(d.get('event') or sec)
+    if sec.isdigit() or '駅伝' in meet:
+        return '駅伝'
+    if ev in ('ハーフ', 'フル', 'ロードレース') or ev.endswith('km') or 'マラソン' in meet or 'ロード' in meet:
+        return 'ロード'
+    if re.fullmatch(r'\d+m(SC|H)?', ev):
+        return 'トラック'
+    return ''
 
 
 def _short_time(t):
@@ -679,8 +742,14 @@ def _team_record_out(i, d):
     return r
 
 
+def _is_heading_row(d):
+    """前の表の見出しが1行 記録として入っている（日付の欄が『開催日』など）＝出さない"""
+    day = str(d.get('date') or '').strip()
+    return bool(day) and not day[:1].isdigit()
+
+
 def get_all_team_records():
-    return [_team_record_out(i, d) for i, d in sorted(_live(_snaps['team_records']).items())]
+    return [_team_record_out(i, d) for i, d in sorted(_live(_snaps['team_records']).items()) if not _is_heading_row(d)]
 
 
 def get_team_record_by_id(team_record_id):

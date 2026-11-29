@@ -168,7 +168,7 @@
                 {% for category in categories %}
                 <option value="{{ category }}">{{ category }}</option>
                 {% endfor %}
-                {% if inactive_players %}<option value="---">---</option>{% endif %}
+                {% if inactive_players %}<option value="---">しばらく記録の無い人（{{ inactive_players|length }}名）</option>{% endif %}
             </select>
         </div>
     </div>

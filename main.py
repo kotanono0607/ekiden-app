@@ -404,11 +404,11 @@ def home():
 def index():
     """選手一覧画面"""
     try:
-        all_players = sheet_api.get_all_players()
+        all_players = sheet_api.mark_recent(sheet_api.get_all_players())
 
-        # 現役選手と非現役選手を分離
-        active_players = [p for p in all_players if p.get('status', '現役') == '現役' or not p.get('status')]
-        inactive_players = [p for p in all_players if p.get('status') and p.get('status') != '現役']
+        # 最近の人（現役で、最後の記録・出欠・登録が2年以内）とほかに分ける＝ほかは「区分」の選びで出す
+        active_players = [p for p in all_players if (p.get('status', '現役') == '現役' or not p.get('status')) and p['recent']]
+        inactive_players = [p for p in all_players if p not in active_players]
 
         # カテゴリ一覧（現役選手のみから取得）
         categories = list(set(p.get('category', '') for p in active_players if p.get('category')))
@@ -984,13 +984,17 @@ def ekiden_race_detail(race_id):
 def team_records():
     """チーム記録一覧画面"""
     try:
-        records = sheet_api.get_all_team_records()
+        all_records = sheet_api.get_all_team_records()
+        # タイムも順位も無い行（県縦断の日ごとの見出しだけ）はカードにしない＝駅伝の頁へまとめて案内
+        records = [r for r in all_records if r.get('total_time') or r.get('rank')]
+        hidden = [r for r in all_records if r not in records]
+        records.sort(key=lambda r: str(r.get('date') or ''), reverse=True)  # 新しい順
         race_list = sheet_api.get_all_races()
         race_dict = {r.get('race_id'): r for r in race_list}
-        return render_template('team_records.html', records=records, race_dict=race_dict)
+        return render_template('team_records.html', records=records, race_dict=race_dict, hidden_count=len(hidden))
     except Exception as e:
         flash(f'エラーが発生しました: {str(e)}', 'danger')
-        return render_template('team_records.html', records=[], race_dict={})
+        return render_template('team_records.html', records=[], race_dict={}, hidden_count=0)
 
 @app.route("/team_record/add", methods=['GET', 'POST'])
 def team_record_add():
@@ -1452,9 +1456,10 @@ def attendance():
     """出欠管理画面"""
     try:
         date = request.args.get('date', datetime.now().strftime('%Y-%m-%d'))
-        all_players = sheet_api.get_all_players()
+        all_players = sheet_api.mark_recent(sheet_api.get_all_players())
         # statusがFALSE（非アクティブ）の選手は非表示
         players = [p for p in all_players if str(p.get('status', 'TRUE')).upper() != 'FALSE']
+        players.sort(key=lambda p: not p['recent'])  # 最近の人が先（ほかは畳む）
         attendance_data = sheet_api.get_attendance_by_date(date)
 
         # 選手ごとの出欠をマップ

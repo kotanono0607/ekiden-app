@@ -37,8 +37,10 @@
         display: flex;
         justify-content: space-between;
         align-items: flex-start;
+        gap: 8px;
         margin-bottom: 8px;
     }
+    .record-header > div:first-child { min-width: 0; overflow-wrap: anywhere; }
     .record-race {
         font-weight: 600;
         font-size: 15px;
@@ -53,6 +55,8 @@
         font-weight: 700;
         color: #3182ce;
         font-family: 'SF Mono', 'Consolas', monospace;
+        white-space: nowrap;
+        flex-shrink: 0;
     }
     .record-meta {
         display: flex;
@@ -115,13 +119,25 @@
 </div>
 
 <div class="card">
+    {% if hidden_count %}
+    <a href="/ekiden" class="record-card">
+        <div class="record-header">
+            <div>
+                <div class="record-race">山形県縦断駅伝の日ごとの記録</div>
+                <div class="record-date">区間ごとの記録は「駅伝」の頁にまとめています</div>
+            </div>
+        </div>
+        <div class="d-flex justify-content-end"><i class="bi bi-chevron-right record-arrow"></i></div>
+    </a>
+    {% endif %}
     {% for record in records %}
     {% set race = race_dict.get(record.race_id) %}
     <a href="/team_record/{{ record.team_record_id }}" class="record-card">
         <div class="record-header">
             <div>
                 <div class="record-race">
-                    {% if record.edition %}第{{ record.edition }}回 {% endif %}{% if race %}{{ race.race_name }}{% else %}{{ record.race_id }}{% endif %}
+                    {% set rname = race.race_name if race else (record.race_name or record.race_id) %}
+                    {% if record.edition and not rname.startswith('第') %}第{{ record.edition }}回 {% endif %}{{ rname }}
                 </div>
                 <div class="record-date">
                     {{ record.date }}{% if record.category %} / {{ record.category }}{% endif %}

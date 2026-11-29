@@ -160,6 +160,7 @@
             margin-bottom: 4px;
         }
     }
+    .hide-old .old-player { display: none !important; }
 </style>
 {% endblock %}
 
@@ -204,10 +205,10 @@
 <form method="POST" action="{{ url_for('attendance_save') }}">
     <input type="hidden" name="date" value="{{ date }}">
 
-    <div class="card mb-3">
+    <div class="card mb-3 hide-old" id="attCard">
         {% for player in players %}
         {% set att = attendance_by_player.get(player.id|string, {}) %}
-        <div class="player-row">
+        <div class="player-row{% if not player.recent and not att %} old-player{% endif %}">
             {% if player.category %}<span class="player-category">{{ player.category }}</span>{% endif %}
             <div class="player-name">{{ player.name }}</div>
             <div class="status-btns">
@@ -225,6 +226,8 @@
             選手が登録されていません
         </div>
         {% endfor %}
+        {% set n_old = players|rejectattr('recent')|list|length %}
+        {% if n_old %}<button type="button" class="btn btn-link w-100" onclick="document.getElementById('attCard').classList.remove('hide-old'); this.remove();">ほかの人も出す（しばらく記録・出欠の無い人 {{ n_old }}名）</button>{% endif %}
 
         <!-- ゲストセクション -->
         <div class="guest-section" id="guestSection">
@@ -285,16 +288,14 @@ function selectGuestStatus(btn, index, status) {
 }
 
 function setAllStatus(status) {
-    document.querySelectorAll('.player-row .status-btns').forEach(btns => {
-        btns.querySelectorAll('.status-btn').forEach(btn => {
-            btn.classList.remove('active');
-            if (btn.textContent.trim() === status) {
-                btn.classList.add('active');
-            }
+    // 見えている人だけ（畳んだ「しばらく記録・出欠の無い人」は出席にしない）
+    document.querySelectorAll('#attCard .player-row').forEach(row => {
+        if (row.offsetParent === null) return;
+        row.querySelectorAll('.status-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.textContent.trim() === status);
         });
-    });
-    document.querySelectorAll('input[id^="status_"]:not([id^="guest_status_"])').forEach(input => {
-        input.value = status;
+        const input = row.querySelector('input[id^="status_"]');
+        if (input) input.value = status;
     });
     updateSummary();
 }
