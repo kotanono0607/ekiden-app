@@ -31,7 +31,16 @@ LOCAL_DIR = os.environ.get("STORE_LOCAL", "")
 SNAPSHOT_TTL = int(os.environ.get("SNAPSHOT_TTL", str(24 * 3600)))
 CHUNK = 700_000  # 1文書 1MiB の上限より小さく
 
-NOT_IN_HASH = {"_hash", "_imported_at", "updated_at"}
+NOT_IN_HASH = {"_hash", "_imported_at", "updated_at", "updated_by"}
+# 書いた人（main.py が入れる＝選手ID／admin-pw／login-off）。無ければ空
+WHO = lambda: ""
+
+
+def _who():
+    try:
+        return WHO() or ""
+    except Exception:
+        return ""
 
 # 読んだ文書の数（試験で「全件を読まない」を確かめる）
 READS = {"n": 0}
@@ -231,6 +240,9 @@ def create(col, doc_id, data):
         data = dict(data)
         data.setdefault("created_at", now_iso())
         data["updated_at"] = now_iso()
+        if _who():
+            data.setdefault("created_by", _who())
+            data["updated_by"] = _who()
         data["_hash"] = doc_hash(data)
         backend().set(col, doc_id, data)
         return _clean(data)
@@ -247,12 +259,14 @@ def update(col, doc_id, fields, before=None):
         after.update(fields)
         after.pop("_imported_at", None)
         after["updated_at"] = now_iso()
+        if _who():
+            after["updated_by"] = _who()
         after["_hash"] = doc_hash(after)
         if after.get("_hash") == before.get("_hash"):
             return _clean(before)
         backend().add("_changes", {
             "col": _name(col), "id": str(doc_id), "before": json.dumps(before, ensure_ascii=False, default=str),
-            "after_hash": after["_hash"], "at": now_iso(), "by": "ekiden-app",
+            "after_hash": after["_hash"], "at": now_iso(), "by": "ekiden-app" + (":" + _who() if _who() else ""),
         })
         backend().set(col, doc_id, after)
         return _clean(after)

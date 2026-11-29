@@ -6,13 +6,16 @@ import calendar
 from datetime import datetime, timedelta
 import hmac
 import time as _time
-from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, Response, session
+from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, Response, session, g, make_response
 from services import sheet_api
 
 app = Flask(__name__)
 
-# ============ ログイン（2026-11-28）============
-# パスワードは2つ：TEAM_PASSWORD＝見るだけ／ADMIN_PASSWORD＝足す・直す・消す。
+# ============ ログイン（2026-11-28・11-29 選手ごとの4桁）============
+# 入り方は2段：
+#   門＝チームのパスワード（TEAM_PASSWORD）か招待リンク（/join/<合言葉>）＝見るだけ（role=team）
+#   その内側で、名簿から自分を選んで4桁の数字（services/pins.py）＝足す・直す（role=player）
+#   管理者＝ADMIN_PASSWORD（非常口）か、kota さんが管理者に指名した選手＝全部（消す・選手の追加・数字の発行）
 # ★値は環境変数（Cloud Run は Secret Manager）。コードにも画面にも出さない。無ければ起動しない。
 def _required_env(name):
     v = os.environ.get(name, '')
@@ -23,8 +26,11 @@ def _required_env(name):
 app.secret_key = _required_env('SECRET_KEY')
 TEAM_PASSWORD = _required_env('TEAM_PASSWORD')
 ADMIN_PASSWORD = _required_env('ADMIN_PASSWORD')
+from services import pins, store as _store
+pins.init(app.secret_key)
 # LOGIN_OFF=1 の間はパスワード無しで誰でも全部できる（kota 11-28「いったんからにして」）。
 # ★session には書かない＝戻した時に、その間に開いた人が管理者のまま残らない。
+# ★ただし数字の発行（pins_*）は LOGIN_OFF でも本物の管理者だけ。
 LOGIN_OFF = os.environ.get('LOGIN_OFF', '') == '1'
 app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
@@ -35,10 +41,17 @@ app.config.update(
 
 # ログイン無しで開ける所。★駅伝ペース分析（pace_analysis と api_*）も今はログインの内側
 # （第70回の選手名・所属が出るため）。公開に戻すなら、その4つをここへ足すだけ。
-PUBLIC_ENDPOINTS = {'login', 'logout', 'static', 'health'}
-# 見るだけのパスワードでは開けない所（入力の画面・書き出し・マスタ）
-ADMIN_ENDPOINTS = {'masters', 'export_players', 'export_records'}
-_fails = []  # 失敗した時刻（全体で数える＝送り元の名乗りは偽れるため。Cloud Run は1台で動かす）
+PUBLIC_ENDPOINTS = {'login', 'logout', 'static', 'health', 'join'}
+# 門の内側なら（見るだけでも）開ける所＝自分の名前で入る画面
+GATE_ENDPOINTS = {'login_me'}
+# 管理者だけの所（GET でも）
+ADMIN_ENDPOINTS = {'masters', 'export_players', 'export_records', 'pins_admin'}
+# 選手（4桁で入った人）が書ける所。★ここに無い書き込みは管理者だけ（消す・選手の追加・マスタ・数字の発行）
+PLAYER_WRITE = {'record_add', 'record_edit', 'race_add', 'race_edit', 'team_record_add', 'team_record_section_add',
+                'event_add', 'event_edit', 'practice_log_add', 'practice_log_edit', 'attendance_save',
+                'player_edit'}  # player_edit は自分の頁だけ
+REAL_ADMIN_ONLY = {'pins_admin', 'pins_issue', 'pins_revoke', 'pins_set_admin'}
+_fails = []  # 門のパスワードの失敗（全体で数える＝送り元の名乗りは偽れるため。Cloud Run は1台で動かす）
 MAX_FAILS = 20  # 10分に20回まちがえたら、10分 だれも入れない（入っている人はそのまま）
 
 
@@ -48,36 +61,107 @@ def _pw_mark(role):
     return hmac.new(app.secret_key.encode('utf-8'), (role + ':' + pw).encode('utf-8'), 'sha256').hexdigest()[:16]
 
 
-def _needs_admin(endpoint):
+def _invite_token():
+    """招待リンクの合言葉。TEAM_PASSWORD を替えると変わる。"""
+    return hmac.new(app.secret_key.encode('utf-8'), ('invite:' + TEAM_PASSWORD).encode('utf-8'), 'sha256').hexdigest()[:24]
+
+
+def _who():
+    """今の人（session を確かめた後の値）＝(role, pid, is_admin)。role は None/team/player/admin"""
+    role = session.get('role')
+    if role in ('team', 'admin'):
+        if session.get('pw') != _pw_mark(role):
+            return None, '', False
+        return role, '', role == 'admin'
+    if role == 'player':
+        pid = session.get('pid', '')
+        v = pins.version(pid)
+        if not v or session.get('pv') != v:
+            return None, '', False
+        return 'player', pid, pins.is_admin(pid)
+    return None, '', False
+
+
+def _writer_label():
+    """書いた人として記録に残す名前（選手ID／admin-pw／login-off）"""
+    from flask import has_request_context
+    if not has_request_context():
+        return ''
+    role, pid, _adm = _who()
+    if role == 'player':
+        return pid
+    if role == 'admin':
+        return 'admin-pw'
+    return 'login-off' if LOGIN_OFF else (role or '')
+
+
+_store.WHO = _writer_label
+
+
+def _is_write(endpoint):
     return (request.method not in ('GET', 'HEAD', 'OPTIONS')
             or endpoint in ADMIN_ENDPOINTS
             or endpoint.endswith('_add') or endpoint.endswith('_edit'))
 
 
+def _player_may(endpoint, pid):
+    if endpoint not in PLAYER_WRITE:
+        return False
+    if endpoint == 'player_edit':
+        return (request.view_args or {}).get('player_id') == pid
+    return True
+
+
+def _back():
+    ref = request.referrer or ''
+    return redirect(ref if ref.startswith(request.host_url) else '/')
+
+
 @app.before_request
 def _login_gate():
     ep = request.endpoint or ''
-    if ep in PUBLIC_ENDPOINTS or LOGIN_OFF:
+    if ep in PUBLIC_ENDPOINTS:
         return None
-    role = session.get('role')
-    if role in ('team', 'admin') and session.get('pw') != _pw_mark(role):
+    role, pid, adm = _who()
+    if role is None and session.get('role'):
         session.clear()
-        role = None
-    if role not in ('team', 'admin'):
+    g.role, g.pid, g.is_admin = role, pid, adm
+    if ep in REAL_ADMIN_ONLY:
+        if adm:
+            return None
+        flash('数字の発行は管理者だけです', 'warning')
+        return redirect(url_for('login', next=request.path, admin=1))
+    if LOGIN_OFF:
+        return None
+    if role is None:
         if request.path.startswith('/api/'):
             return jsonify({'error': 'login required'}), 401
         return redirect(url_for('login', next=request.full_path if request.query_string else request.path))
-    if _needs_admin(ep) and role != 'admin':
-        flash('この操作には管理者のパスワードが要ります', 'warning')
-        return redirect(url_for('login', next=request.path, admin=1))
-    return None
+    if ep in GATE_ENDPOINTS or not _is_write(ep) or adm:
+        return None
+    if role == 'player':
+        if _player_may(ep, pid):
+            return None
+        flash('この操作は管理者だけです', 'warning')
+        return _back()
+    # 見るだけの人が書こうとした
+    if ep in PLAYER_WRITE:
+        flash('書くには、自分の名前と4桁の数字で入ってください', 'info')
+        return redirect(url_for('login_me', next=request.path))
+    flash('この操作には管理者のパスワードが要ります', 'warning')
+    return redirect(url_for('login', next=request.path, admin=1))
 
 
 @app.context_processor
 def _inject_role():
+    role, pid, adm = getattr(g, 'role', None), getattr(g, 'pid', ''), getattr(g, 'is_admin', False)
+    me = ''
+    if pid:
+        me = (sheet_api.get_player_by_id(pid) or {}).get('name', '') or pid
+    label = {'admin': '管理者', 'team': '見るだけ', 'player': me + ('（管理者）' if adm else '')}.get(role, '')
     if LOGIN_OFF:
-        return {'user_role': 'admin', 'is_admin': True, 'login_off': True}
-    return {'user_role': session.get('role'), 'is_admin': session.get('role') == 'admin', 'login_off': False}
+        return {'user_role': 'admin', 'is_admin': True, 'login_off': True, 'me_pid': pid, 'me_label': label, 'real_admin': adm}
+    return {'user_role': role, 'is_admin': adm, 'login_off': False, 'me_pid': pid, 'me_label': label, 'real_admin': adm}
 
 
 def _norm_pw(s):
@@ -85,11 +169,15 @@ def _norm_pw(s):
     return unicodedata.normalize('NFKC', s or '').strip()
 
 
+def _safe_next(nxt):
+    if not nxt or not nxt.startswith('/') or nxt.startswith('//') or chr(92) in nxt:
+        return '/'
+    return nxt
+
+
 @app.route('/login', methods=['GET', 'POST'])
 def login():
-    nxt = request.values.get('next', '/')
-    if not nxt.startswith('/') or nxt.startswith('//') or chr(92) in nxt:
-        nxt = '/'
+    nxt = _safe_next(request.values.get('next', '/'))
     if request.method == 'POST':
         now = _time.time()
         _fails[:] = [t for t in _fails if now - t < 600]
@@ -114,10 +202,100 @@ def login():
     return render_template('login.html', next=nxt, want_admin=request.args.get('admin'))
 
 
+@app.route('/join/<token>')
+def join(token):
+    """招待リンク＝チームのパスワードの代わり（見るだけ）。★合言葉が違えば何も言わずログインへ"""
+    if hmac.compare_digest(str(token).encode('utf-8'), _invite_token().encode('utf-8')):
+        if _who()[0] is None:
+            session.clear()
+            session.permanent = True
+            session['role'] = 'team'
+            session['pw'] = _pw_mark('team')
+        return redirect(url_for('login_me'))
+    return redirect(url_for('login'))
+
+
+def _roster_with_pin():
+    docs = pins.all_docs()
+    ok = {i for i, d in docs.items() if d.get('h') and not d.get('revoked')}
+    return [p for p in sheet_api.get_all_players() if p.get('id') in ok]
+
+
+@app.route('/login/me', methods=['GET', 'POST'])
+def login_me():
+    """名簿から自分を選んで4桁の数字（門の内側だけ＝名簿は門の外に出さない。LOGIN_OFF の間は門が無い）"""
+    nxt = _safe_next(request.values.get('next', '/'))
+    if request.method == 'POST':
+        pid = request.form.get('player_id', '')
+        pin = _norm_pw(request.form.get('pin', ''))
+        lk = pins.locked(pid)
+        if lk:
+            flash('間違いが続いたので、しばらく止めています' + ('（この名前）' if lk == 'one' else ''), 'danger')
+            return render_template('login_me.html', players=_roster_with_pin(), next=nxt, sel=pid), 429
+        d = pins.check(pid, pin) if (len(pin) == 4 and pin.isdigit()) else None
+        if d:
+            pins.clear_fails(pid)
+            session.clear()
+            session.permanent = True
+            session['role'] = 'player'
+            session['pid'] = pid
+            session['pv'] = d.get('v')
+            return redirect(nxt)
+        pins.fail(pid)
+        flash('名前か数字が違います', 'danger')
+        return render_template('login_me.html', players=_roster_with_pin(), next=nxt, sel=pid)
+    return render_template('login_me.html', players=_roster_with_pin(), next=nxt, sel=getattr(g, 'pid', ''))
+
+
 @app.route('/logout')
 def logout():
     session.clear()
     return redirect(url_for('login'))
+
+
+# ============ 4桁の数字の発行（管理者だけ）============
+
+def _render_pins(new_pin=None, new_pid=''):
+    docs = pins.all_docs()
+    rows = []
+    for p in sheet_api.get_all_players():
+        d = docs.get(p.get('id')) or {}
+        rows.append({'id': p.get('id'), 'name': p.get('name'), 'status': p.get('status', ''),
+                     'has_pin': bool(d.get('h')) and not d.get('revoked'), 'set_at': d.get('set_at', ''),
+                     'admin': bool(d.get('admin'))})
+    invite = request.host_url.rstrip('/') + url_for('join', token=_invite_token())
+    resp = make_response(render_template('pins.html', rows=rows, invite=invite, new_pin=new_pin, new_pid=new_pid,
+                                         new_name=next((r['name'] for r in rows if r['id'] == new_pid), '')))
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp
+
+
+@app.route('/pins')
+def pins_admin():
+    return _render_pins()
+
+
+@app.route('/pins/<player_id>/issue', methods=['POST'])
+def pins_issue(player_id):
+    if not sheet_api.get_player_by_id(player_id):
+        flash('選手が見つかりません', 'warning')
+        return redirect(url_for('pins_admin'))
+    pin = pins.issue(player_id, _writer_label())
+    return _render_pins(new_pin=pin, new_pid=player_id)
+
+
+@app.route('/pins/<player_id>/revoke', methods=['POST'])
+def pins_revoke(player_id):
+    pins.revoke(player_id, _writer_label())
+    flash('数字を取り消しました（その人の端末は外れます）', 'success')
+    return redirect(url_for('pins_admin'))
+
+
+@app.route('/pins/<player_id>/admin', methods=['POST'])
+def pins_set_admin(player_id):
+    pins.set_admin(player_id, request.form.get('on') == '1', _writer_label())
+    flash('管理者の指名を変えました', 'success')
+    return redirect(url_for('pins_admin'))
 
 
 @app.route('/health')  # ★/healthz は Cloud Run が横取りする
