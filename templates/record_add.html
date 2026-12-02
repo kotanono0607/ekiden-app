@@ -386,15 +386,7 @@
             <input type="text" class="form-control" id="race_name" name="race_name"
                    placeholder="例: 第68回山形県縦断駅伝" list="race_suggestions">
             <datalist id="race_suggestions">
-                <option value="第68回山形県縦断駅伝">
-                <option value="第67回山形県縦断駅伝">
-                <option value="第66回山形県縦断駅伝">
-                <option value="山形県高校駅伝">
-                <option value="東北高校駅伝">
-                <option value="全国高校駅伝">
-                <option value="山形県選手権">
-                <option value="東北選手権">
-                <option value="インターハイ">
+                {% for n in race_names or [] %}<option value="{{ n }}">{% endfor %}
             </datalist>
         </div>
     </div>
@@ -499,6 +491,8 @@
         </div>
         <div class="section-body">
             <input type="hidden" id="time" name="time" value="">
+            <input type="text" class="form-control mb-2" id="time_quick" inputmode="decimal" autocomplete="off"
+                   placeholder="まとめて打つ：14:32.50 ／ 1:05:57（下の枠に入ります）">
             <div class="time-input-group">
                 <div class="time-field-wrapper">
                     <input type="number" class="time-field" id="time_h" min="0" max="23" placeholder="0">
@@ -713,6 +707,20 @@ timeFields.forEach((fieldId, index) => {
             }
         }
     });
+});
+
+// まとめて打つ：「14:32.50」「1:05:57」「32:10」を下の4つの枠へ入れる
+document.getElementById('time_quick').addEventListener('input', function() {
+    const v = this.value.trim().replace(/[：]/g, ':').replace(/[．。]/g, '.').replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+    const m = v.match(/^(?:(\d{1,2}):)?(\d{1,2}):(\d{1,2})(?:\.(\d{1,2}))?$/);
+    this.classList.toggle('is-invalid', !!v && !m);
+    if (!m) return;
+    document.getElementById('time_h').value = m[1] ? parseInt(m[1]) : '';
+    document.getElementById('time_m').value = parseInt(m[2]);
+    document.getElementById('time_s').value = m[3].padStart(2, '0');
+    document.getElementById('time_cs').value = m[4] || '';
+    updateTimeValue();
+    calculatePace();
 });
 
 // タイム値を統合フィールドに反映

@@ -276,7 +276,7 @@
             </div>
         </div>
         <div class="record-time">
-            {{ record.time }}
+            {{ record.time|st }}
             {% if record.avg_time %}
             <div class="record-avg">{{ record.avg_time }}/km</div>
             {% endif %}

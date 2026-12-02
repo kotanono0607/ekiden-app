@@ -60,7 +60,7 @@
         <div class="ot-name">{{ r.name }}</div>
         <div class="ot-sub">{{ r.team }}{% if r.affil %} ・ {{ r.affil }}{% endif %}</div>
     </div>
-    <div class="ot-mark">{{ r.mark }}<small>{{ r.date[5:]|replace('-', '/') }} {{ r.meet|truncate(14, True, '…') }}{% if r.runs > 1 %}（{{ r.runs }}本）{% endif %}</small></div>
+    <div class="ot-mark">{{ r.mark|st }}<small>{{ r.date[5:]|replace('-', '/') }} {{ r.meet|truncate(14, True, '…') }}{% if r.runs > 1 %}（{{ r.runs }}本）{% endif %}</small></div>
 </div>
 {% else %}
 <div class="text-center text-muted py-5">この条件の記録はありません</div>

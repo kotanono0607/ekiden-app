@@ -135,7 +135,18 @@
 {% block content %}
 <div class="page-header">
     <h5><i class="bi bi-trophy-fill text-warning"></i> レース一覧</h5>
-    <span class="race-count">{{ races|length }}件</span>
+    <span class="race-count" id="raceCount">{{ races|length }}件</span>
+</div>
+
+<!-- 探す・年度（12-02：657件を下まで送らないと探せなかった） -->
+{% set fys = [] %}
+{% for race in races %}{% set y = (race.date or '')[:4]|int %}{% set mo = (race.date or '')[5:7]|int %}{% if y %}{% set fy = y if mo >= 4 else y - 1 %}{% if fy not in fys %}{% set _ = fys.append(fy) %}{% endif %}{% endif %}{% endfor %}
+<div class="d-flex gap-2 mb-2">
+    <input type="search" class="form-control" id="raceSearch" placeholder="大会名・選手名で探す" autocomplete="off">
+    <select class="form-select" id="raceFy" style="max-width: 9.5rem;">
+        <option value="">すべての年度</option>
+        {% for fy in fys|sort(reverse=true) %}<option value="{{ fy }}">{{ fy }}年度</option>{% endfor %}
+    </select>
 </div>
 
 <!-- フィルタータブ -->
@@ -156,7 +167,9 @@
 
 <div class="card">
     {% for race in races %}
-    <a href="/race/detail/{{ race.race_name|urlencode }}" class="race-card" data-type="{{ race.race_type }}">
+    {% set y = (race.date or '')[:4]|int %}{% set mo = (race.date or '')[5:7]|int %}
+    <a href="/race/detail/{{ race.race_name|urlencode }}" class="race-card" data-type="{{ race.race_type }}"
+       data-fy="{{ (y if mo >= 4 else y - 1) if y else '' }}" data-q="{{ race.race_name }} {{ (race.player_names or [])|join(' ') }}">
         <div class="race-header">
             <div class="race-name">{{ race.race_name }}</div>
             <div class="race-badges">
@@ -196,24 +209,30 @@
 
 {% block extra_js %}
 <script>
-// フィルター機能
+// 絞り込み＝種類のタブ・探す語・年度 を全部かけ合わせる
+let typeFilter = 'all';
+function applyRaceFilter() {
+    const q = document.getElementById('raceSearch').value.replace(/\s/g, '').toLowerCase();
+    const fy = document.getElementById('raceFy').value;
+    let n = 0;
+    document.querySelectorAll('.race-card').forEach(card => {
+        const ok = (typeFilter === 'all' || card.dataset.type === typeFilter)
+            && (!fy || card.dataset.fy === fy)
+            && (!q || (card.dataset.q || '').replace(/\s/g, '').toLowerCase().includes(q));
+        card.style.display = ok ? 'block' : 'none';
+        if (ok) n++;
+    });
+    document.getElementById('raceCount').textContent = n + '件';
+}
 document.querySelectorAll('.filter-tab').forEach(tab => {
     tab.addEventListener('click', function() {
-        const filter = this.dataset.filter;
-
-        // タブのアクティブ状態を切り替え
+        typeFilter = this.dataset.filter;
         document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
         this.classList.add('active');
-
-        // カードのフィルタリング
-        document.querySelectorAll('.race-card').forEach(card => {
-            if (filter === 'all' || card.dataset.type === filter) {
-                card.style.display = 'block';
-            } else {
-                card.style.display = 'none';
-            }
-        });
+        applyRaceFilter();
     });
 });
+document.getElementById('raceSearch').addEventListener('input', applyRaceFilter);
+document.getElementById('raceFy').addEventListener('change', applyRaceFilter);
 </script>
 {% endblock %}

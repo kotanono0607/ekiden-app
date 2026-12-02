@@ -76,7 +76,7 @@
             <div class="pb-sub">{{ p.date }}　{{ p.race_name }}</div>
         </div>
         <div>
-            <div class="pb-val">{{ p.time }}</div>
+            <div class="pb-val">{{ p.time|st }}</div>
             <div class="pb-ev">{{ p.event }}</div>
         </div>
     </a>
@@ -97,7 +97,7 @@
         <a class="entry" href="/player/{{ e.player_id }}">
             <span class="entry-label">{{ e.label or '-' }}</span>
             <span class="entry-name">{{ e.player_name }}{% if e.pb == 'SB' %}<span class="badge-pb">今年ベスト</span>{% endif %}</span>
-            <span class="entry-time">{{ e.time }}</span>
+            <span class="entry-time">{{ e.time|st }}</span>
         </a>
         {% endfor %}
     </div>

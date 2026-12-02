@@ -156,12 +156,48 @@ def _player_out(pid, d):
     p['name'] = f"{p['name_sei']} {p['name_mei']}".strip()
     if not p['name']:
         p['name'] = f"（名前不明 {pid}）"  # 名前の無い選手（データの直しはチーム基盤）
+    elif not p['name_mei'] and p['name'] in _dup_names():
+        p['name'] = f"{p['name']}（姓だけ・{pid}）"  # 姓しか分からない人が2人＝見分けが付くように
     p['status'] = d.get('status') or '現役'
-    if not p.get('grade') and not p.get('birth_date') and d.get('birth_or_grade'):
-        p['grade'] = d.get('birth_or_grade')
+    _birth_or_grade(p, d)
+    # 所属：12-02 に記録から入れた物は「NDソフト（2026年の大会）」＝大会の時の所属。今の所属と分けて見せる
+    # ★affiliation は書き換えない（編集の画面がそのまま保存するため）。見せる側は aff_now / aff_then を使う
+    aff = str(p.get('affiliation') or '').strip()
+    m = re.fullmatch(r'(.+?)（(\d{4})年の大会(?:・同じ名前から)?）', aff)
+    p['aff_now'], p['aff_then'] = ('', f"{m.group(1)}（{m.group(2)}年の大会の時）") if m else (aff, '')
     p['is_deleted'] = 'TRUE' if _is_true(d.get('is_deleted')) else 'FALSE'
     p['is_own'] = _is_own(d)
     return p
+
+
+_dup_cache = {'key': None, 'names': set()}
+
+
+def _dup_names():
+    """同じ名前（空白を除いて）の選手が2人以上いる名前"""
+    data = _players_snap.get()
+    if _dup_cache['key'] != id(data):
+        from collections import Counter
+        c = Counter(str(d.get('name') or '').replace('　', ' ').strip() for d in data.values()
+                    if not _is_true(d.get('is_deleted')))
+        _dup_cache.update(key=id(data), names={n for n, k in c.items() if n and k > 1})
+    return _dup_cache['names']
+
+
+def _birth_or_grade(p, d):
+    """名簿の「年」の欄（birth_or_grade）は3通りが混ざる＝生年月日（2003/11/01）・生まれ年の下2桁（92・00）・学年（1〜6）。
+    ★下2桁を学年として出していた（社会人に「学年 00」）＝生まれ年（birth_year）として出す。"""
+    v = str(d.get('birth_or_grade') or '').strip()
+    if not v or p.get('grade') or p.get('birth_date'):
+        return
+    m = re.fullmatch(r'(\d{4})[/-](\d{1,2})[/-](\d{1,2})', v)
+    if m:
+        p['birth_date'] = '%s-%02d-%02d' % (m.group(1), int(m.group(2)), int(m.group(3)))
+    elif re.fullmatch(r'\d{2}', v):
+        n = int(v)
+        p['birth_year'] = str(1900 + n if n >= 30 else 2000 + n)
+    elif re.fullmatch(r'[1-6]', v):
+        p['grade'] = v + '年（名簿の時点）'
 
 
 def _pid_order(item):
@@ -186,6 +222,8 @@ def mark_recent(players, years=RECENT_YEARS):
     """各選手に last_seen（最後の記録・出欠・登録の日）と recent（years 年以内か）を付ける"""
     from datetime import date, timedelta
     cutoff = (date.today() - timedelta(days=365 * years)).isoformat()
+    t = date.today()
+    fy_start = date(t.year if t.month >= 4 else t.year - 1, 4, 1).isoformat()
     last = {}
 
     def see(pid, day):
@@ -202,6 +240,7 @@ def mark_recent(players, years=RECENT_YEARS):
         see(pid, p.get('created_at'))
         p['last_seen'] = last.get(pid, '')
         p['recent'] = p['last_seen'] >= cutoff
+        p['this_year'] = p['last_seen'] >= fy_start  # 今年度（4月から）に記録か出欠がある
     return players
 
 

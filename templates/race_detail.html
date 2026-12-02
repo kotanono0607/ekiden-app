@@ -248,12 +248,12 @@
             </div>
             <div class="record-detail">
                 {% if record.event %}{{ record.event }}{% endif %}
-                {% if record.section %}{{ record.section }}{% endif %}
+                {% if record.section %}{{ record.section|ku }}{% endif %}
                 {% if player and player.affiliation %} / {{ player.affiliation }}{% endif %}
                 {% if record.memo %} / {{ record.memo }}{% endif %}
             </div>
         </div>
-        <div class="record-time">{{ record.time }}</div>
+        <div class="record-time">{{ record.time|st }}</div>
     </div>
     {% endfor %}
     {% else %}

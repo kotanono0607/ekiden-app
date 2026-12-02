@@ -140,10 +140,10 @@
                     {% if record.edition and not rname.startswith('第') %}第{{ record.edition }}回 {% endif %}{{ rname }}
                 </div>
                 <div class="record-date">
-                    {{ record.date }}{% if record.category %} / {{ record.category }}{% endif %}
+                    {{ record.date }}{% if record.category %} / {{ record.category }}{% endif %}{% if record.team_name %} <span class="badge bg-secondary">{{ record.team_name }}{% if record.team_name|length == 1 %}チーム{% endif %}</span>{% endif %}
                 </div>
             </div>
-            <div class="record-time">{{ record.total_time }}</div>
+            <div class="record-time">{{ record.total_time|st }}</div>
         </div>
         <div class="d-flex justify-content-between align-items-center">
             <div class="record-meta">

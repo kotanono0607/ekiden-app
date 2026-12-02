@@ -200,7 +200,7 @@
             text-decoration: none;
             color: #718096;
             font-size: 10px;
-            padding: 4px 12px;
+            padding: 4px 8px;
             border-radius: 8px;
             transition: all 0.15s;
         }
@@ -699,6 +699,10 @@
             </button>
         </div>
         <div class="mobile-menu-list">
+            <a href="/attendance" class="mobile-menu-item"><i class="bi bi-person-check"></i> 出欠</a>
+            <a href="/practice_logs" class="mobile-menu-item"><i class="bi bi-journal-text"></i> 練習日誌</a>
+            <a href="/calendar" class="mobile-menu-item"><i class="bi bi-calendar3"></i> カレンダー</a>
+            <div class="mobile-menu-divider"></div>
             <a href="/" class="mobile-menu-item"><i class="bi bi-house-fill"></i> ホーム（チームの最近）</a>
             <a href="/players" class="mobile-menu-item"><i class="bi bi-people-fill"></i> 選手一覧</a>
             <a href="/player/add" class="mobile-menu-item"><i class="bi bi-person-plus"></i> 選手追加</a>
@@ -710,10 +714,7 @@
             <a href="/team_records" class="mobile-menu-item"><i class="bi bi-clock-history"></i> 全記録一覧</a>
             <a href="/record/add" class="mobile-menu-item"><i class="bi bi-stopwatch"></i> 記録登録</a>
             <div class="mobile-menu-divider"></div>
-            <a href="/calendar" class="mobile-menu-item"><i class="bi bi-calendar3"></i> カレンダー</a>
             <a href="/analysis" class="mobile-menu-item"><i class="bi bi-graph-up"></i> 分析</a>
-            <a href="/practice_logs" class="mobile-menu-item"><i class="bi bi-journal-text"></i> 練習日誌</a>
-            <a href="/attendance" class="mobile-menu-item"><i class="bi bi-person-check"></i> 出欠管理</a>
             <a href="/statistics" class="mobile-menu-item"><i class="bi bi-bar-chart-line"></i> 統計</a>
             <div class="mobile-menu-divider"></div>
             <a href="/masters" class="mobile-menu-item"><i class="bi bi-list-ul"></i> マスタ管理</a>
@@ -779,6 +780,10 @@
         <a href="/analysis" class="bottom-nav-item">
             <i class="bi bi-graph-up"></i>
             <span>分析</span>
+        </a>
+        <a href="#" class="bottom-nav-item" onclick="toggleMobileMenu(); return false;" aria-label="その他（出欠・練習日誌・カレンダーなど）">
+            <i class="bi bi-grid-3x3-gap"></i>
+            <span>その他</span>
         </a>
     </nav>
 

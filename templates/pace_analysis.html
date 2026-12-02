@@ -167,6 +167,8 @@
     [data-theme="dark"] .result-card-avg {
         background: #333;
     }
+    .muted-note { color: var(--text-muted, #888); font-weight: normal; font-size: 0.85em; }
+    .pace-note { font-size: 0.85rem; color: var(--text-color); margin: 8px 2px 16px; line-height: 1.5; }
     .result-card.fastest .result-card-avg {
         background: #ffdd1a;
         color: #333;
@@ -290,6 +292,7 @@
     <div id="paceError" class="error-message" style="display: none;"></div>
 
     <div id="paceResults" class="result-cards" style="display: none;"></div>
+    <div id="paceNote" class="pace-note"></div>
 </div>
 
 <!-- チーム別区間一覧タブ -->
@@ -308,7 +311,7 @@
                 <label for="editionSelect">大会回数</label>
                 <select id="editionSelect" class="form-select">
                     {% for edition in editions %}
-                    <option value="{{ edition }}">第{{ edition }}回</option>
+                    <option value="{{ edition }}">第{{ edition }}回（{{ edition + 1956 }}年）</option>
                     {% endfor %}
                 </select>
             </div>
@@ -360,6 +363,7 @@
     <div id="sectionError" class="error-message" style="display: none;"></div>
 
     <div id="sectionResults" class="result-cards" style="display: none;"></div>
+    <div id="sectionNote" class="pace-note"></div>
 </div>
 {% endblock %}
 
@@ -435,6 +439,7 @@ document.addEventListener('DOMContentLoaded', function() {
         paceLoading.style.display = 'none';
         paceError.style.display = 'block';
         paceError.textContent = message;
+        document.getElementById('paceNote').textContent = '';
         paceResults.style.display = 'none';
         avgPaceInfo.style.display = 'none';
     }
@@ -490,17 +495,17 @@ document.addEventListener('DOMContentLoaded', function() {
             card.innerHTML = `
                 <div class="result-card-header">
                     <span class="result-card-team ${teamClass}">${item.team}</span>
-                    <span class="result-card-edition">第${item.edition}回</span>
+                    <span class="result-card-edition">${edLabel(item.edition)}</span>
                 </div>
                 <div class="result-card-main">
-                    <span class="result-card-name">${item.name}</span>
+                    <span class="result-card-name">${item.name || '<span class="muted-note">名前の記録なし</span>'}</span>
                     <span class="result-card-time">${item.time}</span>
                 </div>
                 <div class="result-card-details">
                     ${(item.year_of_birth && item.year_of_birth !== 'N/A') ? `<span>${item.year_of_birth}生</span>` : ''}
                     <span>${item.affiliation}</span>
                     <span>${item.rank}位</span>
-                    ${(item.distance && item.distance !== 'N/A') ? `<span>${item.distance}km</span>` : ''}
+                    ${(item.distance && item.distance !== 'N/A') ? `<span>${item.distance}km</span>` : '<span class="muted-note">距離不明</span>'}
                     ${(item.temperature && item.temperature !== 'N/A') ? `<span class="${getTemperatureClass(item.temperature)}" style="padding:1px 4px;border-radius:3px;">${item.temperature}℃</span>` : ''}
                     ${(item.avg_time && item.avg_time !== 'N/A') ? `<span class="result-card-avg">${item.avg_time}/km</span>` : ''}
                 </div>
@@ -509,6 +514,9 @@ document.addEventListener('DOMContentLoaded', function() {
         });
 
         paceResults.style.display = 'flex';
+        const miss = missingEditions(data);
+        document.getElementById('paceNote').textContent = [fastestNote(data, fastestIndex),
+            miss.length ? 'この区・この順位の記録が無い回＝' + miss.join('・') : ''].filter(Boolean).join('　／　');
     }
 
     // ========== チーム別区間一覧 ==========
@@ -574,7 +582,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     <span class="result-card-edition">${item.rank}位</span>
                 </div>
                 <div class="result-card-main">
-                    <span class="result-card-name">${item.name}</span>
+                    <span class="result-card-name">${item.name || '<span class="muted-note">名前の記録なし</span>'}</span>
                     <span class="result-card-time">${item.time}</span>
                 </div>
                 <div class="result-card-details">
@@ -624,6 +632,7 @@ document.addEventListener('DOMContentLoaded', function() {
         sectionLoading.style.display = 'none';
         sectionError.style.display = 'block';
         sectionError.textContent = message;
+        document.getElementById('sectionNote').textContent = '';
         sectionResults.style.display = 'none';
     }
 
@@ -655,17 +664,17 @@ document.addEventListener('DOMContentLoaded', function() {
             card.className = 'result-card' + (isFastest ? ' fastest' : '');
             card.innerHTML = `
                 <div class="result-card-header">
-                    <span class="result-card-edition" style="font-size:0.9rem;color:var(--text-color);font-weight:600;">第${item.edition}回</span>
+                    <span class="result-card-edition" style="font-size:0.9rem;color:var(--text-color);font-weight:600;">${edLabel(item.edition)}</span>
                     <span class="result-card-edition">${item.rank}位</span>
                 </div>
                 <div class="result-card-main">
-                    <span class="result-card-name">${item.name}</span>
+                    <span class="result-card-name">${item.name || '<span class="muted-note">名前の記録なし</span>'}</span>
                     <span class="result-card-time">${item.time}</span>
                 </div>
                 <div class="result-card-details">
                     ${(item.year_of_birth && item.year_of_birth !== 'N/A') ? `<span>${item.year_of_birth}生</span>` : ''}
                     <span>${item.affiliation}</span>
-                    ${(item.distance && item.distance !== 'N/A') ? `<span>${item.distance}km</span>` : ''}
+                    ${(item.distance && item.distance !== 'N/A') ? `<span>${item.distance}km</span>` : '<span class="muted-note">距離不明</span>'}
                     ${(item.temperature && item.temperature !== 'N/A') ? `<span class="${getTemperatureClass(item.temperature)}" style="padding:1px 4px;border-radius:3px;">${item.temperature}℃</span>` : ''}
                     ${(item.avg_time && item.avg_time !== 'N/A') ? `<span class="result-card-avg">${item.avg_time}/km</span>` : ''}
                 </div>
@@ -674,9 +683,29 @@ document.addEventListener('DOMContentLoaded', function() {
         });
 
         sectionResults.style.display = 'flex';
+        document.getElementById('sectionNote').textContent = fastestNote(data, fastestIndex);
     }
 
     // ========== ユーティリティ関数 ==========
+    // 回 → 「第70回（2026年）」（第1回＝1957年）
+    function edLabel(ed) {
+        const n = parseInt(ed, 10);
+        return isNaN(n) ? `第${ed}回` : `第${n}回（${n + 1956}年）`;
+    }
+    // 速さの印は1kmあたりで比べる＝距離の分からない回は比べられない。比べた範囲を添える
+    function fastestNote(data, fastestIndex) {
+        const noDist = data.filter(x => !x.avg_time || x.avg_time === 'N/A').map(x => edLabel(x.edition));
+        if (fastestIndex < 0) return '';
+        let t = '色付きの枠＝1kmあたりが一番速い回';
+        if (noDist.length) t += `（距離の分からない ${[...new Set(noDist)].join('・')} は比べていない）`;
+        return t;
+    }
+    // その区・その順位の記録が無い回（回の選択肢のうち、出てこなかった回）
+    function missingEditions(data) {
+        const have = new Set(data.map(x => String(x.edition)));
+        return [...document.querySelectorAll('#editionSelect option')].map(o => o.value)
+            .filter(v => v && !have.has(String(v))).map(edLabel);
+    }
     function convertTimeToSeconds(timeStr) {
         if (!timeStr || timeStr === 'N/A') return 0;
         const parts = timeStr.split(':').map(Number);

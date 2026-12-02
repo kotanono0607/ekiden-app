@@ -97,11 +97,16 @@ def _build_distance():
         sec = _s(d.get('section'))
         if kai and km and sec.isdigit():
             out.setdefault(f'{kai.group(1)}_{int(sec)}', {'km': km.group(1)})
+    # 区間記録の km（第70回＝YBC のコース表から入れた）。自チームの記録に距離が無い回を埋める
+    for _, d in store.backend().all_docs('ekiden_sections'):
+        km, kai, sec = _s(d.get('km')), _s(d.get('kai')), _s(d.get('kukan'))
+        if km and kai and sec.isdigit() and not d.get('is_deleted'):
+            out.setdefault(f'{kai}_{int(sec)}', {'km': km})
     return out
 
 
 _SECTIONS = store.Snapshot('ekiden_sections', _build_sections, version='2')  # 2＝第60〜69回に選手名（runner）を足した
-_DISTANCE = store.Snapshot('ekiden_distance', _build_distance)
+_DISTANCE = store.Snapshot('ekiden_distance', _build_distance, version='2')  # 2＝ekiden_sections の km も読む（第70回）
 
 # 写しから作る索引（プロセスの中だけ。写しが作り直されたら作り直す）
 _index_cache = {'stamp': None, 'rows': []}

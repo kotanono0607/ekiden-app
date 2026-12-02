@@ -212,7 +212,7 @@
 <!-- ヘッダー -->
 <div class="record-header">
     <h5>{% if record.edition %}第{{ record.edition }}回 {% endif %}{% if race %}{{ race.race_name }}{% else %}{{ record.race_id }}{% endif %}</h5>
-    <div class="record-time">{{ record.total_time }}</div>
+    <div class="record-time">{{ record.total_time|st }}</div>
     {% if record.rank %}
     <div class="record-rank">
         <i class="bi bi-trophy"></i> {{ record.rank }}位
@@ -280,7 +280,7 @@
                     {% endif %}
                 </div>
                 <div class="section-meta">
-                    {{ rec.section }}区
+                    {{ rec.section|ku }}
                     {% if rec.distance_m %}
                         {% set dist_km = rec.distance_m|parse_distance_km %}
                         {% if dist_km %}({{ dist_km }}km){% endif %}
@@ -290,7 +290,7 @@
             </div>
             <div class="section-time-box">
                 {% if rec.time %}
-                <div class="section-time">{{ rec.time }}</div>
+                <div class="section-time">{{ rec.time|st }}</div>
                 {% if rec.rank_in_section %}<div class="section-rank">区間{{ rec.rank_in_section }}位</div>{% endif %}
                 {% if rec.distance_m and rec.time %}
                     {% set pace = rec.time|calc_pace(rec.distance_m) %}

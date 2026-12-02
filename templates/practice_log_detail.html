@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}{{ log.title }} - 練習日誌 - 南陽東置賜{% endblock %}
+{% block title %}{% set t = (log.title or '')|trim %}{% if not t or t.isdigit() %}練習（題なし）{% else %}{{ t }}{% endif %} - 練習日誌 - 南陽東置賜{% endblock %}
 
 {% block extra_css %}
 <style>
@@ -308,7 +308,7 @@
 
 <div class="log-header">
     <div class="log-date">{{ log.date }}</div>
-    <div class="log-title">{{ log.title }}</div>
+    <div class="log-title">{% set t = (log.title or '')|trim %}{% if not t or t.isdigit() %}練習（題なし）{% else %}{{ t }}{% endif %}</div>
 </div>
 
 <div class="info-grid">

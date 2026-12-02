@@ -282,7 +282,7 @@
                 {% if h.n_team_totals >= 2 %}
                 {# 2チーム以上＝各チームの合計は下の行に並べる（1つだけ大きく出すと、どちらのチームか分からない） #}
                 {% elif h.total_time %}
-                <div class="record-time">{{ h.total_time }}</div>
+                <div class="record-time">{{ h.total_time|st }}</div>
                 {% elif h.leg_sum %}
                 <div class="record-time">{{ h.leg_sum }}</div>
                 <div class="record-date" style="margin:-4px 0 6px 0;">区の合計（総合の記録なし）</div>
@@ -299,9 +299,9 @@
                     {% endif %}
                 </div>
                 {% if h.split %}
-                <div class="record-date">2チーム出場：{% for t in h.split %}{{ t.name }} {{ t.total_time }}{% if t.rank %} {{ t.rank }}位{% endif %}{% if not loop.last %}／{% endif %}{% endfor %}（区の人は合計タイムから分けた{% if h.split[0].gap > 1 %}・区の和と最大{{ h.split[0].gap }}秒ずれ{% endif %}）</div>
+                <div class="record-date">2チーム出場：{% for t in h.split %}{{ t.name }} {{ t.total_time|st }}{% if t.rank %} {{ t.rank }}位{% endif %}{% if not loop.last %}／{% endif %}{% endfor %}（区の人は合計タイムから分けた{% if h.split[0].gap > 1 %}・区の和と最大{{ h.split[0].gap }}秒ずれ{% endif %}）</div>
                 {% elif h.multi and h.n_team_totals >= 2 %}
-                <div class="record-date">{{ h.n_team_totals }}チーム出場：{% for t in h.team_totals %}{{ t.name }} {{ t.total_time }}{% if t.rank %} {{ t.rank }}位{% endif %}{% if not loop.last %}／{% endif %}{% endfor %}（どの区の人がどのチームかは元の表に無い・区が欠けているか組み合わせが紛れるので分けられない）</div>
+                <div class="record-date">{{ h.n_team_totals }}チーム出場：{% for t in h.team_totals %}{{ t.name }} {{ t.total_time|st }}{% if t.rank %} {{ t.rank }}位{% endif %}{% if not loop.last %}／{% endif %}{% endfor %}（どの区の人がどのチームかは元の表に無い・区が欠けているか組み合わせが紛れるので分けられない）</div>
                 {% elif h.multi %}
                 <div class="record-date">同じ区に2人以上＝2チーム出場の回か元の表の誤り（どちらのチームかが元の表に無く、合計タイムからも分けられない）</div>
                 {% endif %}

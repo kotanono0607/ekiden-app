@@ -79,6 +79,14 @@
     .status-btn.absent.active { background: #ef4444; border-color: #ef4444; }
     .status-btn.clear { color: var(--text-muted); }
     .status-btn.clear:hover { border-color: #9ca3af; }
+    /* 「未定」は選んだ色にしない（12-02：クリアが選ばれて見えた） */
+    .status-btn.clear.active { background: transparent; color: var(--text-muted); border-style: dashed; border-color: #cbd5e0; }
+    .att-search { margin-bottom: 10px; }
+    .save-bar { position: sticky; bottom: calc(64px + var(--safe-area-bottom, 0px)); z-index: 20; padding: 8px 0;
+                background: linear-gradient(to top, var(--bg-color, #f5f7fa) 70%, transparent); }
+    @media (min-width: 992px) { .save-bar { bottom: 0; } }
+    .searching .old-player { display: flex !important; }
+    .player-row.no-hit { display: none !important; }
     .quick-actions {
         display: flex;
         gap: 8px;
@@ -198,17 +206,19 @@
         <i class="bi bi-check-all"></i> 全員出席
     </button>
     <button type="button" class="btn btn-outline-secondary btn-sm" onclick="clearAllStatus()">
-        <i class="bi bi-x-lg"></i> クリア
+        <i class="bi bi-x-lg"></i> 全員を未定に
     </button>
 </div>
 
 <form method="POST" action="{{ url_for('attendance_save') }}">
     <input type="hidden" name="date" value="{{ date }}">
+    <input type="search" class="form-control att-search" id="attSearch" placeholder="名前で探す（よみ・漢字）"
+           oninput="filterPlayers(this.value)" autocomplete="off">
 
     <div class="card mb-3 hide-old" id="attCard">
         {% for player in players %}
         {% set att = attendance_by_player.get(player.id|string, {}) %}
-        <div class="player-row{% if not player.recent and not att %} old-player{% endif %}">
+        <div class="player-row{% if not player.recent and not att %} old-player{% endif %}" data-name="{{ player.name }} {{ player.kana or '' }}">
             {% if player.category %}<span class="player-category">{{ player.category }}</span>{% endif %}
             <div class="player-name">{{ player.name }}</div>
             <div class="status-btns">
@@ -217,7 +227,7 @@
                 <button type="button" class="status-btn absent {% if att.status == '欠席' %}active{% endif %}"
                         onclick="selectStatus(this, '{{ player.id }}', '欠席')">欠席</button>
                 <button type="button" class="status-btn clear {% if not att.status %}active{% endif %}"
-                        onclick="selectStatus(this, '{{ player.id }}', '')">クリア</button>
+                        onclick="selectStatus(this, '{{ player.id }}', '')">未定</button>
             </div>
             <input type="hidden" name="status_{{ player.id }}" id="status_{{ player.id }}" value="{{ att.status or '' }}">
         </div>
@@ -248,7 +258,7 @@
                         <button type="button" class="status-btn absent {% if guest.status == '欠席' %}active{% endif %}"
                                 onclick="selectGuestStatus(this, {{ loop.index0 }}, '欠席')">欠席</button>
                         <button type="button" class="status-btn clear {% if not guest.status %}active{% endif %}"
-                                onclick="selectGuestStatus(this, {{ loop.index0 }}, '')">クリア</button>
+                                onclick="selectGuestStatus(this, {{ loop.index0 }}, '')">未定</button>
                     </div>
                     <input type="hidden" name="guest_status_{{ loop.index0 }}" id="guest_status_{{ loop.index0 }}" value="{{ guest.status or '出席' }}">
                     <button type="button" class="btn btn-outline-danger btn-remove-guest" onclick="removeGuest(this)">
@@ -261,7 +271,7 @@
         <input type="hidden" name="guest_count" id="guestCount" value="{{ guests|length }}">
     </div>
 
-    <div class="d-grid">
+    <div class="d-grid save-bar">
         <button type="submit" class="btn btn-primary">
             <i class="bi bi-check-lg"></i> 保存
         </button>
@@ -271,6 +281,16 @@
 
 {% block extra_js %}
 <script>
+// 名前で探す：探している間は「しばらく記録の無い人」も含めて探す
+function filterPlayers(q) {
+    const card = document.getElementById('attCard');
+    const v = (q || '').replace(/\s/g, '').toLowerCase();
+    card.classList.toggle('searching', !!v);
+    card.querySelectorAll('.player-row').forEach(r => {
+        const n = (r.dataset.name || '').replace(/\s/g, '').toLowerCase();
+        r.classList.toggle('no-hit', !!v && !n.includes(v));
+    });
+}
 let guestIndex = {{ guests|length }};
 
 function selectStatus(btn, playerId, status) {
@@ -303,6 +323,7 @@ function setAllStatus(status) {
 function clearAllStatus() {
     document.querySelectorAll('.player-row .status-btn').forEach(btn => btn.classList.remove('active'));
     document.querySelectorAll('input[id^="status_"]:not([id^="guest_status_"])').forEach(input => input.value = '');
+    document.querySelectorAll('.player-row .status-btn.clear').forEach(btn => btn.classList.add('active'));
     updateSummary();
 }
 
@@ -338,7 +359,7 @@ function addGuest() {
                 <button type="button" class="status-btn absent"
                         onclick="selectGuestStatus(this, ${guestIndex}, '欠席')">欠席</button>
                 <button type="button" class="status-btn clear"
-                        onclick="selectGuestStatus(this, ${guestIndex}, '')">クリア</button>
+                        onclick="selectGuestStatus(this, ${guestIndex}, '')">未定</button>
             </div>
             <input type="hidden" name="guest_status_${guestIndex}" id="guest_status_${guestIndex}" value="出席">
             <button type="button" class="btn btn-outline-danger btn-remove-guest" onclick="removeGuest(this)">

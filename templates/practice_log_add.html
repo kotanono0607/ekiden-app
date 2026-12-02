@@ -517,7 +517,7 @@
 
             <div class="mb-3">
                 <label class="form-label">タイトル <span class="text-danger">*</span></label>
-                <input type="text" class="form-control" name="title" value="練習会" required>
+                <input type="text" class="form-control" name="title" value="練習会" required pattern=".*[^0-9０-９\s].*" title="題は文字で入れてください（数字だけは不可）">
             </div>
 
             <div class="row">

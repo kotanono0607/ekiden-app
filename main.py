@@ -306,6 +306,21 @@ def health():
 
 import re
 
+@app.template_filter('st')
+def short_time_filter(t):
+    """タイムの見せ方を揃える：00:23:17→23:17／01:05:57→1:05:57（14:32.50 などはそのまま）"""
+    return sheet_api._short_time(t)
+
+
+@app.template_filter('ku')
+def section_label_filter(s):
+    """区の見せ方を揃える：4→4区／４区→4区（数字でない物はそのまま）"""
+    import unicodedata
+    v = unicodedata.normalize('NFKC', str(s or '')).strip()
+    m = re.fullmatch(r'第?(\d+)区?', v)
+    return f"{int(m.group(1))}区" if m else v
+
+
 @app.template_filter('parse_distance_km')
 def parse_distance_km(value):
     """距離文字列をkm単位の数値に変換するフィルター
@@ -424,6 +439,9 @@ def index():
         elif sort_by == 'pb_5000m':
             active_players = sorted(active_players, key=lambda x: x.get('pb_5000m', '') or 'ZZZ')
             inactive_players = sorted(inactive_players, key=lambda x: x.get('pb_5000m', '') or 'ZZZ')
+
+        # 今年度（4月から）に記録・出欠のある人を先に（並びの中の順は保つ）
+        active_players = sorted(active_players, key=lambda x: not x.get('this_year'))
 
         # 表示モード
         view_mode = request.args.get('view', 'card')
@@ -602,10 +620,26 @@ def record_add():
     players = sheet_api.get_all_players()
     selected_player_id = request.args.get('player_id', '')
     today = datetime.now().strftime('%Y-%m-%d')
+    # 大会名の候補＝登録済みの大会＋チームの記録に出てくる大会名（新しい順・同じ名前は1つ）
+    race_names = []
+    try:
+        seen = set()
+        for r in sheet_api.get_all_races():
+            n = str(r.get('race_name') or '').strip()
+            if n and n not in seen:
+                seen.add(n); race_names.append(n)
+        for r in sorted(sheet_api.get_all_records(), key=lambda r: str(r.get('date') or ''), reverse=True):
+            n = str(r.get('race_name') or '').strip()
+            if n and n not in seen:
+                seen.add(n); race_names.append(n)
+            if len(race_names) >= 150:
+                break
+    except Exception:
+        pass
     return render_template('record_add.html',
                            players=players,
                            selected_player_id=selected_player_id,
-                           today=today)
+                           today=today, race_names=race_names)
 
 # ============ 記録編集 ============
 

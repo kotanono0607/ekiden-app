@@ -494,7 +494,7 @@
     <div class="profile-reg-no">No. {{ player.registration_number }}</div>
     {% endif %}
     <div class="profile-tags">
-        {% if player.affiliation %}<span class="profile-tag">{{ player.affiliation }}</span>{% endif %}
+        {% if player.aff_now %}<span class="profile-tag">{{ player.aff_now }}</span>{% elif player.aff_then %}<span class="profile-tag" title="今の所属は分かっていません">{{ player.aff_then }}</span>{% endif %}
         {% if player.grade %}<span class="profile-tag">{{ player.grade }}</span>{% endif %}
         {% if player.category %}<span class="profile-tag">{{ player.category }}</span>{% endif %}
         {% if player.status and player.status != '現役' %}
@@ -504,16 +504,20 @@
 </div>
 
 <!-- 基本情報（空の欄は出さない・全部空ならこの札ごと出さない） -->
-{% if player.affiliation or player.grade or player.category or player.birth_date %}
+{% if player.affiliation or player.grade or player.category or player.birth_date or player.birth_year %}
 <div class="section-card">
     <div class="section-header">
         <i class="bi bi-person text-primary"></i> 基本情報
     </div>
     <div class="section-body">
         <div class="info-grid">
-            {% if player.affiliation %}<div class="info-item">
+            {% if player.aff_now %}<div class="info-item">
                 <div class="info-label">所属</div>
-                <div class="info-value">{{ player.affiliation }}</div>
+                <div class="info-value">{{ player.aff_now }}</div>
+            </div>{% endif %}
+            {% if player.aff_then %}<div class="info-item">
+                <div class="info-label">大会の時の所属</div>
+                <div class="info-value">{{ player.aff_then }}</div>
             </div>{% endif %}
             {% if player.grade %}<div class="info-item">
                 <div class="info-label">学年</div>
@@ -522,6 +526,10 @@
             {% if player.category %}<div class="info-item">
                 <div class="info-label">カテゴリ</div>
                 <div class="info-value">{{ player.category }}</div>
+            </div>{% endif %}
+            {% if player.birth_year and not player.birth_date %}<div class="info-item">
+                <div class="info-label">生まれ年</div>
+                <div class="info-value">{{ player.birth_year }}年</div>
             </div>{% endif %}
             {% if player.birth_date %}<div class="info-item">
                 <div class="info-label">生年月日</div>
@@ -543,7 +551,7 @@
             {% for ev, pb in personal_bests.items() %}
             <div class="pb-item">
                 <div class="pb-event">{{ ev }}</div>
-                <div class="pb-time">{{ pb.time }}</div>
+                <div class="pb-time">{{ pb.time|st }}</div>
                 <div class="pb-event" style="margin-top:2px">{{ pb.date }}</div>
             </div>
             {% endfor %}
@@ -650,7 +658,7 @@
                 </div>
                 {% endif %}
                 <div class="record-time{% if record.time and ':' in record.time and record.time.count(':') > 1 %} long{% endif %}">
-                    {{ record.time }}
+                    {{ record.time|st }}
                     {% if record.distance_m and record.time %}
                     {% set pace = record.time|calc_pace(record.distance_m) %}
                     {% if pace %}<div class="record-pace">({{ pace }}/km)</div>{% endif %}
@@ -685,7 +693,7 @@
                 <div class="record-main">
                 {% endif %}
                     <div class="record-main-row">
-                        {% if record.section %}<span class="record-section">{{ record.section }}</span>{% endif %}
+                        {% if record.section %}<span class="record-section">{{ record.section|ku }}</span>{% endif %}
                         {% if record.distance_m %}<span style="font-size: 10px; color: var(--text-muted);">{{ record.distance_m|parse_distance_km }}km</span>{% endif %}
                         {% if record.rank_in_section %}<span class="record-rank">区間{{ record.rank_in_section }}位</span>{% endif %}
                     </div>
@@ -698,7 +706,7 @@
                 </div>
                 {% endif %}
                 <div class="record-time{% if record.time and ':' in record.time and record.time.count(':') > 1 %} long{% endif %}">
-                    {{ record.time }}
+                    {{ record.time|st }}
                     {% if record.distance_m and record.time %}
                     {% set pace = record.time|calc_pace(record.distance_m) %}
                     {% if pace %}<div class="record-pace">({{ pace }}/km)</div>{% endif %}
@@ -734,7 +742,7 @@
                     {% endif %}
                 </div>
                 <div class="record-time{% if record.time and ':' in record.time and record.time.count(':') > 1 %} long{% endif %}">
-                    {{ record.time }}
+                    {{ record.time|st }}
                     {% if record.distance_m and record.time %}
                     {% set pace = record.time|calc_pace(record.distance_m) %}
                     {% if pace %}<div class="record-pace">({{ pace }}/km)</div>{% endif %}
@@ -770,7 +778,7 @@
                     {% endif %}
                 </div>
                 <div class="record-time{% if record.time and ':' in record.time and record.time.count(':') > 1 %} long{% endif %}">
-                    {{ record.time }}
+                    {{ record.time|st }}
                     {% if record.distance_m and record.time %}
                     {% set pace = record.time|calc_pace(record.distance_m) %}
                     {% if pace %}<div class="record-pace">({{ pace }}/km)</div>{% endif %}
