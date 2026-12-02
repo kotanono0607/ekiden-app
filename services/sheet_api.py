@@ -545,6 +545,37 @@ def get_personal_bests(player_id):
     return out
 
 
+
+def get_season_form(player_id, today=None):
+    """今の調子：今年度（4月から）の種目ごとの一番と、直近3本（駅伝の区間も入れる）。"""
+    today = today or datetime.now()
+    fy = today.year if today.month >= 4 else today.year - 1
+    fy_start = f"{fy}-04-01"
+    recs = [r for r in get_records_by_player(player_id) if re.match(r'\d{4}-\d{2}-\d{2}', str(r.get('date', '')))]
+    bests = {}
+    for r in recs:
+        if r['date'] < fy_start or _leg(r):
+            continue
+        ev = norm_event(r.get('event'))
+        sec = time_to_sec(r.get('time'))
+        if not ev or ev in ('その他', 'ロードレース') or sec == '' or sec <= 0:
+            continue
+        if ev not in bests or sec < bests[ev]['_sec']:
+            bests[ev] = {'time': _short_time(r.get('time')), 'date': r['date'], '_sec': sec}
+    order = {e: i for i, e in enumerate(PB_ORDER)}
+    season = {ev: {'time': bests[ev]['time'], 'date': bests[ev]['date']}
+              for ev in sorted(bests, key=lambda e: (order.get(e, 99), e))}
+    recent = []
+    for r in sorted(recs, key=lambda r: r['date'], reverse=True):
+        if time_to_sec(r.get('time')) in ('', 0):
+            continue
+        label = f"{_leg(r)}区" if _leg(r) else (norm_event(r.get('event')) or '')
+        recent.append({'date': r['date'], 'race_name': str(r.get('race_name') or ''), 'label': label,
+                       'time': _short_time(r.get('time'))})
+        if len(recent) >= 3:
+            break
+    return {'fy': fy, 'season': season, 'recent': recent}
+
 # ============ ホーム（チームの最近）============
 
 def get_home_data(today=None):
@@ -996,4 +1027,5 @@ def update_attendance_by_date(date, attendance_list):
 from services.ekiden_data import (  # noqa: E402
     get_ekiden_legs, filter_ekiden_pace_data, get_ekiden_teams, get_ekiden_editions,
     get_ekiden_section_results, get_team_edition_sections, get_team_section_all_editions,
+    get_section_history,
 )

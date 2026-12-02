@@ -258,6 +258,7 @@
 <div class="section-card">
     <div class="section-card-header">
         <i class="bi bi-list-ol text-primary"></i> 区間結果（全チーム）
+        {% if result.kukan %}<a href="/ekiden/leg/{{ result.kukan }}" style="float:right;font-size:13px;font-weight:600;">この区の歴代 <i class="bi bi-chevron-right"></i></a>{% endif %}
     </div>
     {% if result.records %}
     {% for record in result.records %}

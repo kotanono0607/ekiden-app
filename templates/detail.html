@@ -50,7 +50,7 @@
         border-radius: 4px;
         font-size: 12px;
         white-space: nowrap;
-        opacity: 0;
+        opacity: 1;
         pointer-events: none;
         transition: opacity 0.2s;
     }
@@ -250,6 +250,13 @@
         color: var(--text-muted);
         font-weight: 400;
     }
+    .header-note { font-size: 12px; font-weight: 400; color: var(--text-muted); margin-left: 6px; }
+    .recent-title { font-size: 12px; font-weight: 600; color: var(--text-muted); margin: 10px 0 4px; }
+    .recent-row { display: flex; gap: 8px; align-items: baseline; padding: 4px 0; border-top: 1px solid var(--border-color); font-size: 13px; }
+    .recent-date { color: var(--text-muted); font-size: 12px; flex-shrink: 0; }
+    .recent-race { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .recent-time { font-weight: 700; flex-shrink: 0; }
+    .record-edit-label { font-size: 10px; display: block; line-height: 1; text-align: center; }
     .record-edit {
         color: var(--text-muted);
         padding: 4px;
@@ -540,10 +547,42 @@
 </div>
 {% endif %}
 
+<!-- 今の調子（今年度のベスト・直近3本）-->
+<div class="section-card">
+    <div class="section-header">
+        <i class="bi bi-activity text-info"></i> 今の調子<span class="header-note">{{ form.fy }}年度（4月から）</span>
+    </div>
+    <div class="section-body">
+        {% if form.season %}
+        <div class="pb-grid">
+            {% for ev, pb in form.season.items() %}
+            <div class="pb-item">
+                <div class="pb-event">{{ ev }}</div>
+                <div class="pb-time">{{ pb.time|st }}</div>
+                <div class="pb-event" style="margin-top:2px">{{ pb.date }}</div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-muted text-center py-1">今年度の記録はまだありません</div>
+        {% endif %}
+        {% if form.recent %}
+        <div class="recent-title">直近3本</div>
+        {% for r in form.recent %}
+        <div class="recent-row">
+            <span class="recent-date">{{ r.date }}</span>
+            <span class="recent-race">{{ r.race_name or '（大会名なし）' }} {{ r.label }}</span>
+            <span class="recent-time">{{ r.time|st }}</span>
+        </div>
+        {% endfor %}
+        {% endif %}
+    </div>
+</div>
+
 <!-- 自己ベスト -->
 <div class="section-card">
     <div class="section-header">
-        <i class="bi bi-trophy text-warning"></i> ベスト記録<span style="font-size:11px;font-weight:400;color:var(--text-muted);margin-left:6px;">アプリに在る記録の中で一番（陸連の記録は2025年から）</span>
+        <i class="bi bi-trophy text-warning"></i> ベスト記録<span class="header-note">アプリに在る記録の中で一番（陸連の記録は2025年から）</span>
     </div>
     <div class="section-body">
         {% if personal_bests %}
@@ -664,7 +703,7 @@
                     {% if pace %}<div class="record-pace">({{ pace }}/km)</div>{% endif %}
                     {% endif %}
                 </div>
-                <a href="/record/{{ record.row_index }}/edit" class="record-edit"><i class="bi bi-pencil"></i></a>
+                <a href="/record/{{ record.row_index }}/edit" class="record-edit" title="この記録を直す"><i class="bi bi-pencil"></i><span class="record-edit-label">直す</span></a>
             </div>
             {% endfor %}
         </div>
@@ -712,7 +751,7 @@
                     {% if pace %}<div class="record-pace">({{ pace }}/km)</div>{% endif %}
                     {% endif %}
                 </div>
-                <a href="/record/{{ record.row_index }}/edit" class="record-edit"><i class="bi bi-pencil"></i></a>
+                <a href="/record/{{ record.row_index }}/edit" class="record-edit" title="この記録を直す"><i class="bi bi-pencil"></i><span class="record-edit-label">直す</span></a>
             </div>
             {% endfor %}
             {% else %}
@@ -748,7 +787,7 @@
                     {% if pace %}<div class="record-pace">({{ pace }}/km)</div>{% endif %}
                     {% endif %}
                 </div>
-                <a href="/record/{{ record.row_index }}/edit" class="record-edit"><i class="bi bi-pencil"></i></a>
+                <a href="/record/{{ record.row_index }}/edit" class="record-edit" title="この記録を直す"><i class="bi bi-pencil"></i><span class="record-edit-label">直す</span></a>
             </div>
             {% endfor %}
             {% else %}
@@ -784,7 +823,7 @@
                     {% if pace %}<div class="record-pace">({{ pace }}/km)</div>{% endif %}
                     {% endif %}
                 </div>
-                <a href="/record/{{ record.row_index }}/edit" class="record-edit"><i class="bi bi-pencil"></i></a>
+                <a href="/record/{{ record.row_index }}/edit" class="record-edit" title="この記録を直す"><i class="bi bi-pencil"></i><span class="record-edit-label">直す</span></a>
             </div>
             {% endfor %}
             {% else %}

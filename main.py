@@ -470,8 +470,10 @@ def player_detail(player_id):
         records = sheet_api.get_records_by_player(player_id)
         records_json = json.dumps(records, ensure_ascii=False)
         personal_bests = sheet_api.get_personal_bests(player_id)
+        form = sheet_api.get_season_form(player_id)
 
         return render_template('detail.html',
+                               form=form,
                                player=player,
                                records=records,
                                records_json=records_json,
@@ -883,6 +885,15 @@ def ekiden_section_result(edition, leg):
     except Exception as e:
         flash(f'エラーが発生しました: {str(e)}', 'danger')
         return redirect(url_for('analysis_menu'))
+
+@app.route("/ekiden/leg/<int:kukan>")
+def ekiden_leg_history(kukan):
+    """県縦断の区間別の歴代（回ごとの区間1位と自チーム）"""
+    h = sheet_api.get_section_history(kukan)
+    if h.get('error'):
+        flash(h['error'], 'warning')
+        return redirect(url_for('ekiden_menu'))
+    return render_template('ekiden_leg_history.html', h=h)
 
 @app.route("/race/add", methods=['GET', 'POST'])
 def race_add():

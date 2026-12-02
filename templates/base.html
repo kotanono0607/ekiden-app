@@ -25,7 +25,7 @@
             --bg-color: #f5f7fa;
             --card-bg: #ffffff;
             --text-color: #1e293b;
-            --text-muted: #64748b;
+            --text-muted: #475569;
             --border-color: #e2e8f0;
             --input-bg: #ffffff;
             --nav-bg: #ffffff;
@@ -36,7 +36,7 @@
             --bg-color: #0f172a;
             --card-bg: #1e293b;
             --text-color: #e2e8f0;
-            --text-muted: #94a3b8;
+            --text-muted: #b6c2d1;
             --border-color: #334155;
             --input-bg: #1e293b;
             --nav-bg: #1e293b;
@@ -634,6 +634,9 @@
         @keyframes pageLoadSpin {
             to { transform: rotate(360deg); }
         }
+        /* ＋ボタンに文字を添える（押した先が分かるように）*/
+        a.fab-cap-btn.fab-cap-btn { width: auto; padding: 0 18px 0 14px; border-radius: 28px; gap: 6px; text-decoration: none; }
+        .fab-cap { font-size: 14px; font-weight: 700; white-space: nowrap; }
     </style>
     {% block extra_css %}{% endblock %}
 </head>

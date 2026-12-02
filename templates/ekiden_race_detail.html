@@ -330,7 +330,7 @@
             <div class="ed-day-head">{{ l.day }}日目</div>
             {% endif %}
             <div class="leg-row">
-                <span class="leg-no">{{ l.leg }}区</span>
+                <span class="leg-no">{% if race.race_name == '山形県縦断駅伝競走大会' and (l.leg|string).isdigit() %}<a href="/ekiden/leg/{{ l.leg }}" title="この区の歴代">{{ l.leg }}区</a>{% else %}{{ l.leg }}区{% endif %}</span>
                 <span class="leg-name">
                     {% if l.player_id %}<a href="/player/{{ l.player_id }}">{{ l.player_name }}</a>
                     {% elif l.player_name == '（名前不明）' %}<span class="unknown">{{ l.player_name }}</span>
@@ -402,7 +402,7 @@
     </div>
 {% endif %}
 
-<a href="/team_record/add" class="add-record-btn">
-    <i class="bi bi-plus-lg"></i>
+<a href="/team_record/add" class="add-record-btn fab-cap-btn" title="駅伝の記録を追加">
+    <i class="bi bi-plus-lg"></i><span class="fab-cap">記録を追加</span>
 </a>
 {% endblock %}

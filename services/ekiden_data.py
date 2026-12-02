@@ -297,6 +297,7 @@ def get_ekiden_section_results(edition, leg):
 
     return {
         'edition': edition,
+        'kukan': kukan,
         'leg': actual_leg,
         'distance': '' if distance == 'N/A' else distance,  # 画面は空なら出さない
         'temperature': _temperature(edition, kukan),
@@ -354,3 +355,32 @@ def get_team_section_all_editions(team_name, leg):
     if not results:
         return {'error': '該当データがありません'}
     return results
+
+
+def get_section_history(kukan, own='南陽東置賜'):
+    """区間別の歴代（県縦断）：回ごとに 区間1位 と 自チーム の走者・タイム・順位。新しい回から。"""
+    rows = _rows()
+    if not rows:
+        return {'error': _NO_DATA, 'editions': []}
+    if not (1 <= int(kukan) <= len(_LEGS)):
+        return {'error': f'区間が見つかりません: {kukan}', 'editions': []}
+    by = {}
+    for r in rows:
+        if r['kukan'] == int(kukan):
+            by.setdefault(r['kai'], []).append(r)
+    eds = []
+    for kai in sorted(by, key=lambda k: -_int_or(k, 0)):
+        lst = sorted(by[kai], key=lambda r: r['sec'])
+        top = lst[0]
+        mine = next((r for r in lst if r['team'] == own), None)
+        km = _distance(kai, kukan)
+        eds.append({
+            'kai': kai, 'km': '' if km == 'N/A' else km, 'teams': len(lst),
+            'top': {'team': top['team'], 'name': top['name'], 'time': top['time']},
+            'own': mine and {'name': mine['name'], 'time': mine['time'], 'rank': mine['rank'],
+                             'gap': int(mine['sec'] - top['sec'])},
+        })
+    best = min((r for lst in by.values() for r in lst), key=lambda r: r['sec'], default=None)
+    return {'kukan': int(kukan), 'leg': _LEGS[int(kukan) - 1], 'editions': eds, 'own': own,
+            'legs': [(i + 1, l) for i, l in enumerate(_LEGS)],
+            'best': best and {'kai': best['kai'], 'team': best['team'], 'name': best['name'], 'time': best['time']}}
