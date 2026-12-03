@@ -31,6 +31,13 @@
 {% endblock %}
 
 {% block content %}
+<style>
+    .ot-cmp { background: var(--card-bg); border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+    .ot-cmp-title { font-weight: 700; font-size: 14px; margin-bottom: 6px; }
+    .ot-cmp table { font-size: 13px; font-variant-numeric: tabular-nums; }
+    .ot-cmp tr.own td { background: rgba(229,62,62,0.10); }
+    .ot-cmp-note { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+</style>
 <a href="/ekiden" class="back-link"><i class="bi bi-chevron-left"></i> 駅伝メニュー</a>
 
 <div class="ot-head">
@@ -41,6 +48,10 @@
 
 <form method="get" class="ot-filter">
     <input type="hidden" name="event" value="{{ event }}">
+    <select name="grade" class="form-select form-select-sm" onchange="this.form.submit()">
+        <option value="">一般・高校・中学 全部</option>
+        {% for g in grades %}<option value="{{ g }}" {% if g == grade %}selected{% endif %}>{{ g }}だけ</option>{% endfor %}
+    </select>
     <select name="season" class="form-select form-select-sm" onchange="this.form.submit()">
         {% for s in seasons %}<option value="{{ s }}" {% if s == season %}selected{% endif %}>{{ s }}年度</option>{% endfor %}
     </select>
@@ -52,10 +63,27 @@
 
 <div class="chips">
     {% for e in events %}
-    <a class="chip {% if e == event %}on{% endif %}" href="?season={{ season }}&team={{ team|urlencode }}&event={{ e|urlencode }}">{{ e }}</a>
+    <a class="chip {% if e == event %}on{% endif %}" href="?season={{ season }}&team={{ team|urlencode }}&grade={{ grade|urlencode }}&event={{ e|urlencode }}">{{ e }}</a>
     {% endfor %}
 </div>
 
+{% if compare %}
+<div class="ot-cmp">
+    <div class="ot-cmp-title">チームの比べ（{{ event }}{% if grade %}・{{ grade }}{% endif %}）＝上位5人・10人の平均</div>
+    <table class="table table-sm mb-0">
+        <thead><tr><th></th><th>チーム</th><th class="text-end">人</th><th class="text-end">上位5人</th><th class="text-end">上位10人</th><th class="text-end">一番</th></tr></thead>
+        <tbody>
+        {% for c in compare %}
+        <tr class="{% if c.team == own_team %}own{% endif %}"><td>{{ loop.index }}</td><td>{{ c.team }}</td><td class="text-end">{{ c.n }}</td>
+            <td class="text-end">{{ c.top5 or '-' }}</td><td class="text-end">{{ c.top10 or '-' }}</td><td class="text-end">{{ c.best }}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    <div class="ot-cmp-note">5人に足りないチームは下に並べる（『-』＝人が足りない）</div>
+</div>
+{% endif %}
+
+<div class="ot-cmp-title mt-2">1人ずつ{% if team %}（{{ team }}）{% endif %}</div>
 {% for r in rows %}
 <div class="ot-row {% if r.team == own_team %}own{% endif %}">
     <span class="ot-pos">{{ r.pos }}</span>

@@ -38,8 +38,11 @@ def teams():
     return [t for t in TEAM_ORDER if t in have] + sorted(t for t in have if t and t not in TEAM_ORDER)
 
 
-def ranking(season, event, team=''):
-    """その年度・その種目の、1人1行（いちばん良い記録）。速い順。"""
+GRADES = ['一般', '高校', '中学']
+
+
+def ranking(season, event, team='', grade=''):
+    """その年度・その種目の、1人1行（いちばん良い記録）。速い順。grade＝名簿の区分（一般・高校・中学）で絞る"""
     roster = _ROSTER.get()
     best = {}
     n_runs = defaultdict(int)
@@ -47,6 +50,8 @@ def ranking(season, event, team=''):
         if str(d.get('season')) != season or d.get('event') != event:
             continue
         if team and d.get('team') != team:
+            continue
+        if grade and (roster.get(d.get('no')) or {}).get('grade') != grade:
             continue
         s = _f(d.get('mark_sec'))
         if s is None or s <= 0:
@@ -60,10 +65,34 @@ def ranking(season, event, team=''):
         p = roster.get(no) or {}
         out.append({'no': no, 'name': p.get('name') or no, 'team': d.get('team') or p.get('team', ''),
                     'affil': d.get('affil_res') or p.get('affil', ''), 'mark': d.get('mark'), 'sec': s,
+                    'grade': p.get('grade', ''),
                     'date': d.get('date', ''), 'meet': d.get('meet', ''), 'runs': n_runs[no]})
     out.sort(key=lambda x: x['sec'])
     for i, r in enumerate(out, 1):
         r['pos'] = i
+    return out
+
+
+def _fmt(sec):
+    m, s = divmod(sec, 60)
+    if m >= 60:
+        return f"{int(m // 60)}:{int(m % 60):02d}:{s:04.1f}"
+    return f"{int(m)}:{s:04.1f}"
+
+
+def team_compare(rows):
+    """チームの力の比べ＝その種目の上位5人・10人の平均（人が足りないチームは出せる所まで）。上位5人の平均の速い順（12-03 D19）"""
+    by = defaultdict(list)
+    for r in rows:
+        by[r['team']].append(r['sec'])
+    out = []
+    for t, secs in by.items():
+        secs.sort()
+        out.append({'team': t, 'n': len(secs), 'best': _fmt(secs[0]),
+                    'top5': _fmt(sum(secs[:5]) / 5) if len(secs) >= 5 else '',
+                    'top10': _fmt(sum(secs[:10]) / 10) if len(secs) >= 10 else '',
+                    '_k': (len(secs) < 5, sum(secs[:5]) / min(5, len(secs)))})
+    out.sort(key=lambda x: x['_k'])
     return out
 
 

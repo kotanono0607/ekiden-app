@@ -997,8 +997,14 @@ def others():
     evs = O.events(season) if season else []
     event = request.args.get('event') or (evs[0] if evs else '')
     team = request.args.get('team', '')
-    rows = O.ranking(season, event, team) if season and event else []
+    grade = request.args.get('grade', '')
+    grade = grade if grade in O.GRADES else ''
+    rows_all = O.ranking(season, event, '', grade) if season and event else []
+    rows = [r for r in rows_all if r['team'] == team] if team else rows_all
+    for i, r in enumerate(rows, 1):
+        r['pos'] = i
     return render_template('others.html', seasons=ss, season=season, events=evs, event=event, team=team,
+                           grade=grade, grades=O.GRADES, compare=O.team_compare(rows_all),
                            teams=O.teams(), summary=O.team_summary(season) if season else {}, rows=rows,
                            last=O.last_date(), own_team='南陽・東置賜')
 
