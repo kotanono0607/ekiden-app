@@ -590,6 +590,7 @@
                 <div class="pb-event">{{ ev }}</div>
                 <div class="pb-time">{{ pb.time|st }}</div>
                 <div class="pb-event" style="margin-top:2px">{{ pb.date }}</div>
+                {% if pb.race %}<div class="pb-event" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="{{ pb.race }}">{{ pb.race }}</div>{% endif %}
             </div>
             {% endfor %}
         </div>

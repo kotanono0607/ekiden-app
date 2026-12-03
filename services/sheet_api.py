@@ -618,12 +618,12 @@ def get_personal_bests(player_id):
             continue
         sec = time_to_sec(t)
         if sec != '' and sec > 0 and (event not in pbs or sec < pbs[event]['_sec']):
-            pbs[event] = {'time': t, 'date': date, '_sec': sec}
+            pbs[event] = {'time': t, 'date': date, '_sec': sec, 'race': str(record.get('race_name') or '')}
     order = {e: i for i, e in enumerate(PB_ORDER)}
     out = {}
     for ev in sorted(pbs, key=lambda e: (order.get(e, 99), e)):
         v = pbs[ev]
-        out[ev] = {'time': _short_time(v['time']), 'date': v['date']}
+        out[ev] = {'time': _short_time(v['time']), 'date': v['date'], 'race': v['race']}  # 大会名＝どこで出した記録か（穴のまとめ7回目 9）
     return out
 
 

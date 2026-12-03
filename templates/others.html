@@ -20,7 +20,8 @@
     .ot-pos { width: 28px; text-align: right; color: var(--text-muted); font-size: 13px; flex-shrink: 0; }
     .ot-who { flex: 1; min-width: 0; }
     .ot-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .ot-mark small { max-width: 11em; white-space: normal; text-align: right; }
+    .ot-mark small { max-width: 11em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; cursor: pointer; }  /* 長い大会名は1行に畳む・押すと全部（穴のまとめ7回目 12） */
+    .ot-mark small.open { white-space: normal; }
     .ot-own { display: inline-block; font-size: 13px; padding: 2px 8px; border-radius: 6px; background: rgba(229,62,62,0.12); margin-bottom: 8px; }
     .ot-sub { font-size: 13px; color: var(--text-muted); }
     .ot-mark { font-family: 'SF Mono', 'Consolas', monospace; font-weight: 700; flex-shrink: 0; text-align: right; }
@@ -100,7 +101,7 @@
         <div class="ot-name">{{ r.name }}</div>
         <div class="ot-sub">{{ r.team }}{% if r.affil %} ・ {{ r.affil }}{% endif %}</div>
     </div>
-    <div class="ot-mark">{{ r.mark|st }}<small>{{ r.date[5:]|replace('-', '/') }} {{ r.meet }}{% if r.runs > 1 %}（{{ r.runs }}本）{% endif %}</small></div>
+    <div class="ot-mark">{{ r.mark|st }}<small title="{{ r.meet }}" onclick="this.classList.toggle('open')">{{ r.date[5:]|replace('-', '/') }} {{ r.meet }}{% if r.runs > 1 %}（{{ r.runs }}本）{% endif %}</small></div>
 </div>
 {% else %}
 <div class="text-center text-muted py-5">この条件の記録はありません</div>

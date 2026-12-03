@@ -95,6 +95,9 @@
         <option value="">すべての月</option>
         {% for m in [4,5,6,7,8,9,10,11,12,1,2,3] %}<option value="{{ m }}">{{ m }}月</option>{% endfor %}
     </select>
+    <select id="fD" class="form-select form-select-sm" style="width:auto;" onchange="filterLogs()">
+        <option value="">下書きも</option><option value="1">下書きだけ</option><option value="0">下書きを除く</option>
+    </select>
     <input id="fQ" type="search" class="form-control form-control-sm" style="flex:1;min-width:140px;" placeholder="語で探す（題・本文・メニュー）" oninput="filterLogs()">
 </div>
 <div id="fCount" style="font-size:13px;color:var(--text-muted);margin-bottom:6px;"></div>
@@ -103,6 +106,7 @@
     {% for log in logs %}{% set d = (log.date or '')|string %}
     <a href="{{ url_for('practice_log_detail', log_id=log.log_id) }}" class="log-card"
        data-fy="{% if d[:4].isdigit() and d[5:7].isdigit() %}{{ d[:4]|int - (1 if d[5:7]|int < 4 else 0) }}{% endif %}" data-m="{{ d[5:7]|int if d[5:7].isdigit() else '' }}"
+       data-draft="{{ 1 if (not (log.content or '')|trim and not (log.memo or '')|trim and (log.menu_data or '{"menus":[]}')|replace(' ', '') in ('', '{"menus":[]}')) else 0 }}"
        data-q="{{ ((log.title or '') ~ ' ' ~ (log.content or '') ~ ' ' ~ (log.memo or '') ~ ' ' ~ (log.menu_data or ''))|lower }}">
         <div class="log-date">{{ log.date }}</div>
         <div class="log-title">{% set t = (log.title or '')|trim %}{% if not t or t.isdigit() %}練習（題なし）{% else %}{{ t }}{% endif %}
@@ -136,16 +140,16 @@
 <script>
 // 練習日誌を年度・月・語で探す（穴のまとめ3回目 17）
 function filterLogs() {
-    const fy = document.getElementById('fFy').value, m = document.getElementById('fM').value;
+    const fy = document.getElementById('fFy').value, m = document.getElementById('fM').value, dr = document.getElementById('fD').value;  // 下書きを絞る（穴のまとめ7回目 11）
     const q = document.getElementById('fQ').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
     let n = 0, all = 0;
     document.querySelectorAll('a.log-card').forEach(a => {
         all++;
-        const ok = (!fy || a.dataset.fy === fy) && (!m || a.dataset.m === m) && q.every(w => (a.dataset.q || '').includes(w));
+        const ok = (!fy || a.dataset.fy === fy) && (!m || a.dataset.m === m) && (!dr || a.dataset.draft === dr) && q.every(w => (a.dataset.q || '').includes(w));
         a.style.display = ok ? '' : 'none';
         if (ok) n++;
     });
-    const on = fy || m || q.length;
+    const on = fy || m || dr || q.length;
     document.getElementById('fCount').textContent = on ? all + '件のうち ' + n + '件' : '';
     document.getElementById('fNone').style.display = on && !n ? '' : 'none';
 }
