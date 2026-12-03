@@ -330,7 +330,9 @@ def ekiden_leg_filter(record):
     evn = unicodedata.normalize('NFKC', ev)
     if re.fullmatch(r'第?\d+区?', evn):
         sec, ev = sec or section_label_filter(ev), ''
-    if re.fullmatch(r'[\d.]+\s*(k?m)?', evn) or ev in ('駅伝', sec):
+    if re.fullmatch(r'[\d.]+\s*(k?m)?', evn) and record.get('distance_m'):
+        ev = ''  # 距離は横に別に出る
+    if ev in ('駅伝', sec):
         ev = ''
     return ' '.join(x for x in (sec, ev) if x) or '区は不明'
 

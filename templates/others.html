@@ -20,7 +20,7 @@
     .ot-pos { width: 28px; text-align: right; color: var(--text-muted); font-size: 13px; flex-shrink: 0; }
     .ot-who { flex: 1; min-width: 0; }
     .ot-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .ot-mark small { max-width: 11em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ot-mark small { max-width: 11em; white-space: normal; text-align: right; }
     .ot-own { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 6px; background: rgba(229,62,62,0.12); margin-bottom: 8px; }
     .ot-sub { font-size: 12px; color: var(--text-muted); }
     .ot-mark { font-family: 'SF Mono', 'Consolas', monospace; font-weight: 700; flex-shrink: 0; text-align: right; }
@@ -49,7 +49,7 @@
 <form method="get" class="ot-filter">
     <input type="hidden" name="event" value="{{ event }}">
     <select name="grade" class="form-select form-select-sm" onchange="this.form.submit()">
-        <option value="">一般・高校・中学 全部</option>
+        <option value="">全部の区分</option>
         {% for g in grades %}<option value="{{ g }}" {% if g == grade %}selected{% endif %}>{{ g }}だけ</option>{% endfor %}
     </select>
     <select name="season" class="form-select form-select-sm" onchange="this.form.submit()">

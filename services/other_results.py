@@ -74,7 +74,7 @@ def ranking(season, event, team='', grade=''):
 
 
 def _fmt(sec):
-    m, s = divmod(sec, 60)
+    m, s = divmod(round(sec, 1), 60)  # 先に丸める（14:60.0 にしない）
     if m >= 60:
         return f"{int(m // 60)}:{int(m % 60):02d}:{s:04.1f}"
     return f"{int(m)}:{s:04.1f}"
