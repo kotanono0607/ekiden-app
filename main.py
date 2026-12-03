@@ -321,6 +321,35 @@ def section_label_filter(s):
     return f"{int(m.group(1))}区" if m else v
 
 
+@app.template_filter('aff_at')
+def aff_at_filter(player, date):
+    """その回の所属だけを返す（穴のまとめ6回目 7）。
+    記録から入れた『NDソフト（2019年の大会）』は 2019 年の回にだけ出す。今の所属（aff_now）は今年の回にだけ出す。
+    ★どの回の所属か分からない時は出さない（別の年の所属を過去の回に出さない）"""
+    if not player:
+        return ''
+    m = re.match(r'(\d{4})', str(date or ''))
+    if not m:
+        return ''
+    year = m.group(1)
+    aff = str(player.get('affiliation') or '').strip()
+    t = re.fullmatch(r'(.+?)（(\d{4})年の大会(?:・同じ名前から)?）', aff)
+    if t:
+        return t.group(1) if t.group(2) == year else ''
+    import datetime as _dt
+    return aff if aff and year == str(_dt.date.today().year) else ''
+
+
+@app.template_filter('aff_pick')
+def aff_pick_filter(player):
+    """選ぶ欄に添える短い所属：今の所属／分からなければ『米沢工高・2015年』"""
+    if not player:
+        return ''
+    aff = str(player.get('affiliation') or '').strip()
+    t = re.fullmatch(r'(.+?)（(\d{4})年の大会(?:・同じ名前から)?）', aff)
+    return f"{t.group(1)}・{t.group(2)}年" if t else aff
+
+
 @app.template_filter('memo_parts')
 def memo_parts_filter(memo):
     """記録のメモを（字, 出典の URL の並び）に分ける＝長い URL は『出典』の入口に畳む（穴のまとめ3回目 12）。

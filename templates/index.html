@@ -264,7 +264,8 @@ function filterPlayers() {
             matchCategory = (status === 'inactive');
         } else if (categoryFilter === '') {
             // 区分未選択の場合は現役選手のみ（『ほかの n名も出す』を押した時は全員）
-            matchCategory = (status === 'active') || showOld;
+            // ★名前を打った時は畳んだ人も探す（穴のまとめ6回目 10＝畳んだ人が検索に出なかった）
+            matchCategory = (status === 'active') || showOld || searchText !== '';
         } else {
             // 特定カテゴリを選択した場合は現役選手のみ
             matchCategory = (status === 'active') && (category === categoryFilter);

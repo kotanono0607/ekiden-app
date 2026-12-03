@@ -353,7 +353,7 @@
                 <option value="">選手を選択してください</option>
                 {% for player in players %}
                 <option value="{{ player.id }}" {% if record.player_id|string == player.id|string %}selected{% endif %}>
-                    {{ player.name }}{% if player.name_unsure %}（下の名前 確認中）{% endif %}{% if player.affiliation %} ({{ player.affiliation }}){% endif %}
+                    {{ player.name }}{% if player.name_unsure %}（下の名前 確認中）{% endif %}{% if player|aff_pick %}（{{ player|aff_pick }}）{% endif %}
                 </option>
                 {% endfor %}
             </select>

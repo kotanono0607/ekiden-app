@@ -288,7 +288,7 @@
                         {% set dist_km = rec.distance_m|parse_distance_km %}
                         {% if dist_km %}({{ dist_km }}km){% endif %}
                     {% endif %}
-                    {% if player and player.affiliation %} / {{ player.affiliation }}{% endif %}
+                    {% set aff = player|aff_at(record.date) %}{% if aff %} / {{ aff }}{% endif %}
                 </div>
             </div>
             <div class="section-time-box">
@@ -339,7 +339,7 @@
                             <select class="form-select" name="player_id" required>
                                 <option value="">選択してください</option>
                                 {% for p in players %}
-                                <option value="{{ p.id }}">{{ p.name }}{% if p.name_unsure %}（下の名前 確認中）{% endif %}{% if p.affiliation %} ({{ p.affiliation }}){% endif %}</option>
+                                <option value="{{ p.id }}">{{ p.name }}{% if p.name_unsure %}（下の名前 確認中）{% endif %}{% if p|aff_pick %}（{{ p|aff_pick }}）{% endif %}</option>
                                 {% endfor %}
                             </select>
                         </div>

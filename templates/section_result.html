@@ -253,7 +253,7 @@
                 {% endif %}
             </div>
             <div class="record-detail">
-                {% if record.player and record.player.affiliation %}{{ record.player.affiliation }}{% endif %}
+                {{ record.player|aff_at(result.date) }}
                 {% if record.memo %} / {{ record.memo }}{% endif %}
             </div>
         </div>
