@@ -1129,6 +1129,16 @@ def player_stats():
     return render_template('player_stats.html', players=players, player=player, stats=stats)
 
 
+def _kj_date_spans(team_records, kj_ids):
+    """県縦断の回→『2026-04-27〜04-29』（日ごとのチーム記録の日付から・穴のまとめ4回目 16）"""
+    days = {}
+    for r in team_records:
+        d = str(r.get('date') or '')[:10]
+        if r.get('race_id') in kj_ids and re.fullmatch(r'\d{4}-\d{2}-\d{2}', d):
+            days.setdefault(str(r.get('edition') or ''), set()).add(d)
+    return {k: f"{min(v)}〜{max(v)[5:]}" for k, v in days.items() if len(v) >= 2}
+
+
 @app.route("/ekiden")
 def ekiden_menu():
     """駅伝メニュー画面"""
@@ -1179,6 +1189,10 @@ def ekiden_race_detail(race_id):
         history = get_ekiden_history(race)
         from services.ekiden_history import latest_leg_count
         leg_kai, leg_n = latest_leg_count(history)
+        if race.get('race_name') == KENJUDAN_PARENT:  # 3日間の回は期間で（チーム記録の一覧と同じ）
+            spans = _kj_date_spans(all_records, set(related_race_ids))
+            for h in history or []:
+                h['date_span'] = spans.get(str(h.get('kai')), '')
         return render_template('ekiden_race_detail.html', race=race, records=records, history=history, leg_kai=leg_kai, leg_n=leg_n)
     except Exception as e:
         flash(f'エラーが発生しました: {str(e)}', 'danger')
@@ -1199,18 +1213,12 @@ def team_records():
         records = [r for r in all_records if r.get('race_id') not in kj_ids and (r.get('total_time') or r.get('rank'))]
         parent = next((r for r in race_list if r.get('race_name') == KENJUDAN_PARENT), None)
         # 3日間の大会は『2026-04-27〜04-29』と期間で（日ごとのチーム記録の日付から・穴のまとめ4回目 16）
-        kj_days = {}
-        for r in all_records:
-            d = str(r.get('date') or '')[:10]
-            if r.get('race_id') in kj_ids and re.fullmatch(r'\d{4}-\d{2}-\d{2}', d):
-                kj_days.setdefault(str(r.get('edition') or ''), set()).add(d)
+        spans = _kj_date_spans(all_records, kj_ids)
         if parent:
             from services.ekiden_history import get_ekiden_history
             for h in get_ekiden_history(parent):
                 if h.get('total_time') or h.get('days'):
-                    ds = sorted(kj_days.get(str(h['kai']), ()))
-                    span = f"{ds[0]}〜{ds[-1][5:]}" if len(ds) >= 2 else ''
-                    records.append({'kj': True, 'race_id': parent.get('race_id'), 'edition': h['kai'], 'date_span': span,
+                    records.append({'kj': True, 'race_id': parent.get('race_id'), 'edition': h['kai'], 'date_span': spans.get(str(h['kai']), ''),
                                     'date': h.get('date') or h.get('year') or '', 'total_time': h.get('total_time'),
                                     'rank': h.get('rank'), 'total_teams': h.get('total_teams'), 'days': h.get('days') or [], 'note': h.get('note')})
         records.sort(key=lambda r: str(r.get('date') or ''), reverse=True)  # 新しい順

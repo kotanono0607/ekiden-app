@@ -277,7 +277,7 @@
             </div>
             <div class="record-main">
                 <div class="record-top-row">
-                    <div class="record-date">{{ h.date or h.year }}</div>
+                    <div class="record-date">{{ h.date_span or h.date or h.year }}</div>
                     <span class="record-team-name">{% if h.legs %}{% set nk = h.legs|map(attribute='leg')|unique|list|length %}{{ h.leg_label }}{% if h.legs|length > nk %}・{{ h.legs|length }}人{% endif %}{% else %}区の記録なし{% endif %}</span>
                 </div>
                 {% if h.n_team_totals >= 2 %}
