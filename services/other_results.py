@@ -91,6 +91,8 @@ def team_compare(rows):
         out.append({'team': t, 'n': len(secs), 'best': _fmt(secs[0]),
                     'top5': _fmt(sum(secs[:5]) / 5) if len(secs) >= 5 else '',
                     'top10': _fmt(sum(secs[:10]) / 10) if len(secs) >= 10 else '',
+                    'top5_s': round(sum(secs[:5]) / 5, 1) if len(secs) >= 5 else None,
+                    'top10_s': round(sum(secs[:10]) / 10, 1) if len(secs) >= 10 else None,
                     '_k': (len(secs) < 5, sum(secs[:5]) / min(5, len(secs)))})
     out.sort(key=lambda x: x['_k'])
     return out

@@ -34,7 +34,9 @@
 <style>
     .ot-cmp { background: var(--card-bg); border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
     .ot-cmp-title { font-weight: 700; font-size: 14px; margin-bottom: 6px; }
-    .ot-cmp table { font-size: 13px; font-variant-numeric: tabular-nums; }
+    .ot-cmp table { font-size: 15px; font-variant-numeric: tabular-nums; }
+    .ot-cmp .gap { display: block; font-size: 13px; color: var(--text-muted); }
+    .ot-cmp .gap.fast { color: #c53030; }
     .ot-cmp tr.own td { background: rgba(229,62,62,0.10); }
     .ot-cmp-note { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
 </style>
@@ -73,13 +75,16 @@
     <table class="table table-sm mb-0">
         <thead><tr><th></th><th>チーム</th><th class="text-end">人</th><th class="text-end">上位5人</th><th class="text-end">上位10人</th><th class="text-end">一番</th></tr></thead>
         <tbody>
+        {% set own = (compare|selectattr('team', 'equalto', own_team)|list or [none])[0] %}
         {% for c in compare %}
         <tr class="{% if c.team == own_team %}own{% endif %}"><td>{{ loop.index }}</td><td>{{ c.team }}</td><td class="text-end">{{ c.n }}</td>
-            <td class="text-end">{{ c.top5 or '-' }}</td><td class="text-end">{{ c.top10 or '-' }}</td><td class="text-end">{{ c.best }}</td></tr>
+            {% for k in ('top5', 'top10') %}{% set a, b = c[k ~ '_s'], (own[k ~ '_s'] if own else none) %}
+            <td class="text-end">{{ c[k] or '-' }}{% if a is not none and b is not none and c.team != own_team %}{% set d = a - b %}<span class="gap{% if d < 0 %} fast{% endif %}">{{ '%+.1f'|format(d) }}秒</span>{% endif %}</td>{% endfor %}
+            <td class="text-end">{{ c.best }}</td></tr>
         {% endfor %}
         </tbody>
     </table>
-    <div class="ot-cmp-note">5人に足りないチームは下に並べる（『-』＝人が足りない）</div>
+    <div class="ot-cmp-note">5人に足りないチームは下に並べる（『-』＝人が足りない）。小さい数＝自チームとの差（＋は自チームより遅い・赤の－は自チームより速い）</div>
 </div>
 {% endif %}
 
