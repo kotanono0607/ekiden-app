@@ -307,7 +307,7 @@
                     {% endif %}
                 </div>
                 {% if h.split %}
-                <div class="record-date">2チーム出場：{% for t in h.split %}{{ t.name }} {{ t.total_time|st }}{% if t.rank %} {{ t.rank }}位{% endif %}{% if not loop.last %}／{% endif %}{% endfor %}（区の人は合計タイムから分けた{% if h.split[0].gap > 1 %}・区の和と最大{{ h.split[0].gap }}秒ずれ{% endif %}）</div>
+                <div class="record-date">{{ h.split|length }}チーム出場：{% for t in h.split %}{{ t.name }} {{ t.total_time|st }}{% if t.rank %} {{ t.rank }}位{% endif %}{% if not loop.last %}／{% endif %}{% endfor %}</div>
                 {% elif h.multi and h.n_team_totals >= 2 %}
                 <div class="record-date">{{ h.n_team_totals }}チーム出場：{% for t in h.team_totals %}{{ t.name }} {{ t.total_time|st }}{% if t.rank %} {{ t.rank }}位{% endif %}{% if not loop.last %}／{% endif %}{% endfor %}</div>
                 {% endif %}

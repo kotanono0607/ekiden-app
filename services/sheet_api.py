@@ -421,12 +421,11 @@ def _race_base(race_name):
 
 
 def get_team_record_legs(record, race=None):
-    """チーム記録の詳細の区間の記録（穴のまとめ4回目 1・2）。
-    記録にチーム記録の番号が付いていない（今は84件どれも付いていない）＝ここで補う：
+    """チーム記録の詳細の区間の記録。
+      チーム記録の番号（team_record_id）が付いた記録＝そのまま（番号は根拠つきで台本が書く＝team_link_basis・12-03 穴のまとめ5回目）
       県縦断＝公式の区間の表（自チーム・その回・その日）
-      ほか　＝その日のチーム記録が1件で、同じ日・同じ大会の自チームの区間の記録が区ごとに1本・合計がチームの時間ちょうどの時だけ。
-              A・B など2チーム以上の日は推し量らない（12-03 版00056 の合計で分ける推し量りは 2023 山新杯 A を誤った）。
-    返り値＝{'legs': [...], 'how': 'link'|'kenjudan'|'day'|'', 'sum_sec': int|None, 'total_sec': int|None}"""
+    その場で推し量らない（12-03 版00056 の合計で分ける推し量りは 2023 山新杯 A を誤った）。
+    返り値＝{'legs': [...], 'how': 'link'|'kenjudan'|'', 'sum_sec': int|None, 'total_sec': int|None}"""
     from services import ekiden_data
     tid = str(record.get('team_record_id') or '')
     race_name = (race or {}).get('race_name') or ''
@@ -436,7 +435,10 @@ def get_team_record_legs(record, race=None):
 
     linked = get_records_by_team_record(tid)
     if linked:
-        out.update(legs=linked, how='link')
+        def _s(v):
+            s = time_to_sec(v) if v else None
+            return int(s) if s else None
+        out.update(legs=[dict(r, sec=_s(r.get('time'))) for r in linked], how='link')
     elif '県縦断' in race_name and record.get('edition'):
         ids = {}
         for p in get_all_players():
@@ -454,41 +456,8 @@ def get_team_record_legs(record, race=None):
             })
         if legs:
             out.update(legs=legs, how='kenjudan')
-    elif record.get('date'):
-        day = str(record.get('date'))[:10]
-        base = _race_base(race_name)
-        ed = str(record.get('edition') or '').strip()
-
-        def same_race(meet):
-            import unicodedata
-            m = unicodedata.normalize('NFKC', str(meet or ''))
-            if base and base not in m:
-                return False
-            em = re.match(r'第(\d+)回', m)
-            return not (ed and em and em.group(1) != ed)
-
-        pool = []
-        for r in get_all_records():
-            if str(r.get('date') or '')[:10] != day or not same_race(r.get('race_name')):
-                continue
-            n = _sec_num(r.get('section'))
-            sec = time_to_sec(r.get('time')) if r.get('time') else None
-            if n is None or not sec:
-                continue
-            pool.append(dict(r, section_num=n, sec=int(sec)))
-        if pool:
-            # その日のチーム記録が1件・区が重ならない・（時間が在れば）区間の合計がチームの時間ちょうど＝その1チームの分。
-            # A・B など2チーム以上の日は、ここで推し量らない（区間の記録にチーム記録の番号を付けて繋ぐ）
-            sibs = [t for t in get_all_team_records()
-                    if str(t.get('date') or '')[:10] == day and str(t.get('race_id')) == str(record.get('race_id'))]
-            nums = [r['section_num'] for r in pool]
-            if len(sibs) <= 1 and len(nums) == len(set(nums)) and (not total_sec or abs(sum(r['sec'] for r in pool) - total_sec) <= 15):  # 公表の区間タイムの和は総合と数秒ずれる（2025 男鹿＝7秒）
-                out.update(legs=pool, how='day')
-        for r in out['legs']:
-            r['section'] = str(r['section_num'])
-
     out['legs'] = sorted(out['legs'], key=lambda x: (_sec_num(x.get('section')) or 999, x.get('sec') or 0))
-    if out['how'] in ('kenjudan', 'day') and out['legs']:
+    if out['how'] in ('kenjudan', 'link') and out['legs']:
         secs = [x.get('sec') for x in out['legs']]
         if all(secs):
             out['sum_sec'] = int(sum(secs))

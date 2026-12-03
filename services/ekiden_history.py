@@ -52,10 +52,15 @@ def _build_legs():
     for rid, d in store.backend().where_eq('records', 'src', 'sheet'):
         if str(d.get('section') or '').strip().isdigit():
             out[rid] = store._clean(d)
+    # インスタ・写真・アプリで足した記録は、チーム記録の番号が付いた物だけ（ほかのチームで走った人の記録も在る）
+    for src in ('instagram', 'photo', 'app'):
+        for rid, d in store.backend().where_eq('records', 'src', src):
+            if d.get('team_record_id') and str(d.get('section') or '').strip().isdigit():
+                out[rid] = store._clean(d)
     return out
 
 
-_LEGS = store.Snapshot('ekiden_legs', _build_legs)
+_LEGS = store.Snapshot('ekiden_legs', _build_legs, version='2')  # 2＝チーム記録の番号が付いた記録（インスタ・写真も）を読む
 # 県縦断の公式の区間記録（全チーム・日・通算・走った人も持つ。ekiden_data の写しは欄を絞っているので別に持つ）
 _KJ = store.Snapshot('kj_sections_full', store.collection_builder('ekiden_sections'))
 
@@ -127,13 +132,15 @@ def get_ekiden_history(race):
         sec = int(str(d.get('section')).strip())
         e = eds[kai]
         pid = str(d.get('pid') or '')
+        tr = '' if kj else str(d.get('team_record_id') or '')
         leg = {'leg': sec, 'day': day, 'player_id': pid if pid in players else '',
                'player_name': names.get(pid) or d.get('player_name') or '（名前不明）',
-               'time': _short(d.get('mark')), 'rank': _rank(d.get('rank'))}
-        old = e['legs'].get(sec)
+               'time': _short(d.get('mark')), 'rank': _rank(d.get('rank')), 'tr': tr}
+        key = (tr, sec) if tr else sec  # チーム記録の番号が付いた記録＝そのチームの区（A・B が同じ区に居ても重ならない）
+        old = e['legs'].get(key)
         if old is None or (old['player_name'] == '（名前不明）' and leg['player_name'] != '（名前不明）'
                            and old['time'] == leg['time']):
-            e['legs'][sec] = leg
+            e['legs'][key] = leg
         elif not _same_leg(old, leg):
             # 同じ回の同じ区に別の人＝2チーム出場か記録の誤り（元の記録にチームの区別が無い）
             if not any(_same_leg(x, leg) for x in e['extra'][sec]):
@@ -163,7 +170,7 @@ def get_ekiden_history(race):
         e['team_record_id'] = t.get('team_record_id')
         if kj:
             continue  # 県縦断のチーム記録は日ごと（1〜3日目）の行＝チームの数ではない（数えると総合が隠れる・12-03）
-        e.setdefault('trs', []).append({'name': str(t.get('team_name') or '').strip(), 'total_time': _short(t.get('total_time')),
+        e.setdefault('trs', []).append({'id': str(t.get('team_record_id') or ''), 'name': str(t.get('team_name') or '').strip(), 'total_time': _short(t.get('total_time')),
                                         'rank': _rank(t.get('rank')), 'sec': _sec(t.get('total_time'))})
 
     if kj:
@@ -179,9 +186,19 @@ def get_ekiden_history(race):
         n_extra = sum(len(v) for v in e['extra'].values())
         if n_extra:
             legs = sorted(legs + [x for v in e['extra'].values() for x in v], key=lambda x: (x['leg'], _sec(x['time']) or 1e9))
-        split = None  # 合計タイムで区の人をチームに分ける推し量りはやめた（12-03・2023 山新杯 A を誤った）。チーム記録の番号で繋ぐ
-        if split:
-            legs = sorted(legs, key=lambda x: (x.get('team', ''), x['leg']))
+        # 2チーム以上の回＝区間の記録に付いたチーム記録の番号で分ける（合計タイムで推し量らない・12-03）
+        split = None
+        trs = e.get('trs') or []
+        lab = lambda t: (t['name'] + 'チーム' if len(t['name']) == 1 else t['name']) or t['id']
+        linked = {x['tr'] for x in legs if x.get('tr')}
+        if len(linked) >= 2:  # 番号の付いた区間の記録が2チーム以上に在る回だけ（日付の無いチーム記録 TR072〜074 は数えない）
+            order = {t['id']: i for i, t in enumerate(sorted(trs, key=lambda t: t['name']))}
+            name_of = {t['id']: lab(t) for t in trs}
+            for x in legs:
+                x['team'] = name_of.get(x.get('tr'), '') or 'チーム不明'
+            legs = sorted(legs, key=lambda x: (order.get(x.get('tr'), 99), x['leg'], _sec(x['time']) or 1e9))
+            split = [{'name': lab(t), 'total_time': t['total_time'], 'rank': t['rank']} for t in sorted(trs, key=lambda t: t['name']) if t['id'] in linked]
+            n_extra = sum(1 for x in legs if not x.get('tr'))
         year = e['year'] or (e['date'][:4] if e['date'] else '')
         days = [dict(day=k, **v) for k, v in sorted(e['days'].items())]
         # 総合が無い回：区が欠けなく揃っていれば区の和を出す（順位は出せない）
