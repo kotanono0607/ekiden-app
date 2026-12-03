@@ -474,6 +474,30 @@ def index():
 
 # ============ 選手詳細 ============
 
+def _fill_kenjudan_legs(records):
+    """県縦断の記録で区間名・距離が空の物を、同じ回の区間の表から補う（穴のまとめ3回目 9）。元の記録は書き換えない"""
+    import unicodedata
+    from services import ekiden_data
+    out = []
+    for r in records:
+        name = unicodedata.normalize('NFKC', str(r.get('race_name') or ''))
+        sec = unicodedata.normalize('NFKC', str(r.get('section') or '')).strip()
+        m = re.search(r'第(\d+)回', name)
+        if '縦断' in name and m and sec.isdigit() and (not str(r.get('event') or '').strip() or not r.get('distance_m')):
+            info = ekiden_data.leg_info(m.group(1), sec)
+            if info:
+                r = dict(r)
+                if not str(r.get('event') or '').strip() and info.get('route'):
+                    r['event'] = info['route']
+                if not r.get('distance_m') and info.get('km'):
+                    try:
+                        r['distance_m'] = str(int(round(float(info['km']) * 1000)))
+                    except ValueError:
+                        pass
+        out.append(r)
+    return out
+
+
 @app.route("/player/<player_id>")
 def player_detail(player_id):
     """選手詳細画面"""
@@ -483,7 +507,7 @@ def player_detail(player_id):
             flash('選手が見つかりません', 'warning')
             return redirect(url_for('index'))
 
-        records = sheet_api.get_records_by_player(player_id)
+        records = _fill_kenjudan_legs(sheet_api.get_records_by_player(player_id))
         records_json = json.dumps(records, ensure_ascii=False)
         personal_bests = sheet_api.get_personal_bests(player_id)
         form = sheet_api.get_season_form(player_id)

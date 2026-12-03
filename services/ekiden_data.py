@@ -95,18 +95,24 @@ def _build_distance():
         kai = re.search(r'第(\d+)回', _s(d.get('meet')))
         km = re.search(r'dist_km=([\d.]+)', _s(d.get('note')))
         sec = _s(d.get('section'))
-        if kai and km and sec.isdigit():
-            out.setdefault(f'{kai.group(1)}_{int(sec)}', {'km': km.group(1)})
+        if kai and sec.isdigit():
+            e = out.setdefault(f'{kai.group(1)}_{int(sec)}', {})
+            if km and not e.get('km'):
+                e['km'] = km.group(1)
+            ev = _s(d.get('event')).replace('〜', '~').replace('～', '~')
+            if '~' in ev and not e.get('route'):
+                e['route'] = ev  # 区間名（例：亀岡~高畠）＝同じ回の公式の区間記録から
     # 区間記録の km（第70回＝YBC のコース表から入れた）。自チームの記録に距離が無い回を埋める
     for _, d in store.backend().all_docs('ekiden_sections'):
         km, kai, sec = _s(d.get('km')), _s(d.get('kai')), _s(d.get('kukan'))
         if km and kai and sec.isdigit() and not d.get('is_deleted'):
-            out.setdefault(f'{kai}_{int(sec)}', {'km': km})
+            e = out.setdefault(f'{kai}_{int(sec)}', {})
+            e.setdefault('km', km)
     return out
 
 
 _SECTIONS = store.Snapshot('ekiden_sections', _build_sections, version='2')  # 2＝第60〜69回に選手名（runner）を足した
-_DISTANCE = store.Snapshot('ekiden_distance', _build_distance, version='2')  # 2＝ekiden_sections の km も読む（第70回）
+_DISTANCE = store.Snapshot('ekiden_distance', _build_distance, version='3')  # 3＝区間名（route）も持つ  # 2＝ekiden_sections の km も読む（第70回）
 
 # 写しから作る索引（プロセスの中だけ。写しが作り直されたら作り直す）
 _index_cache = {'stamp': None, 'rows': []}
@@ -158,6 +164,14 @@ def _rows():
 def _distance(edition, kukan):
     d = _DISTANCE.get().get(f'{edition}_{kukan}')
     return d['km'] if d and d.get('km') else 'N/A'
+
+
+def leg_info(edition, kukan):
+    """県縦断の第edition回・kukan区の {'km', 'route'}（無い物は欠ける）。選手の記録で区間名・距離が空の時に補う"""
+    try:
+        return dict(_DISTANCE.get().get(f'{int(edition)}_{int(kukan)}') or {})
+    except (TypeError, ValueError):
+        return {}
 
 
 def _temperature(edition, kukan):
