@@ -780,7 +780,8 @@ def get_home_data(today=None):
         diff = ''
         if n >= 2 and prev:
             d = int(round(prev[-1][1] - sec))
-            diff = (f"前の{ev}より {d // 60}:{d % 60:02d} 速い" if d >= 60 else f"前の{ev}より {d}秒 速い") if d > 0 else ''
+            pd = prev[-1][0][5:].replace('-', '/').lstrip('0').replace('/0', '/')  # 比べた相手＝この種目の直前の1本（ChatGPT 8回目 ④）
+            diff = (f"前の1本（{pd}）より {d // 60}:{d % 60:02d} 速い" if d >= 60 else f"前の1本（{pd}）より {d}秒 速い") if d > 0 else ''
         pb_updates.append({'date': r['date'], 'player_id': r.get('player_id'), 'player_name': r.get('player_name') or '',
                            'event': ev, 'time': _short_time(r.get('time')), 'runs': n, 'diff': diff,
                            'race_name': str(r.get('race_name') or '')})

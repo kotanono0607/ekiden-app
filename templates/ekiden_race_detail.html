@@ -284,6 +284,8 @@
                 {# 2チーム以上＝各チームの合計は下の行に並べる（1つだけ大きく出すと、どちらのチームか分からない） #}
                 {% elif h.total_time %}
                 <div class="record-time">{{ h.total_time|st }}</div>
+                {% if h.note and '比べられない' in h.note %}<div class="record-date" style="margin:-4px 0 6px 0;color:#c05621;">ほかの回と比べられない（下の注）</div>{% endif %}
+                {% if h.partial %}<div class="record-date" style="margin:-4px 0 6px 0;color:#c05621;">{{ h.partial.n }}区ぶんの合計（{{ h.partial.miss }}区の記録が無い＝総合ではない）</div>{% endif %}
                 {% elif h.leg_sum %}
                 <div class="record-time">{{ h.leg_sum }}</div>
                 <div class="record-date" style="margin:-4px 0 6px 0;">区の合計（総合の記録なし）</div>
@@ -300,9 +302,9 @@
                     {% endif %}
                 </div>
                 {% if h.split %}
-                <div class="record-date">{{ h.split|length }}チーム出場：{% for t in h.split %}{{ t.name }} {{ t.total_time|st }}{% if t.rank %} {{ t.rank }}位{% endif %}{% if not loop.last %}／{% endif %}{% endfor %}</div>
+                <div class="record-date">{{ h.split|length }}チーム出場：{% for t in h.split %}{{ t.name }} {{ t.total_time|st }}{% if t.partial %}<span class="text-warning-emphasis" title="{{ t.partial.miss }}区の記録が無い＝チームの総合タイムではない">（{{ t.partial.n }}区ぶんの合計）</span>{% endif %}{% if t.rank %} {{ t.rank }}位{% endif %}{% if not loop.last %}／{% endif %}{% endfor %}</div>
                 {% elif h.multi and h.n_team_totals >= 2 %}
-                <div class="record-date">{{ h.n_team_totals }}チーム出場：{% for t in h.team_totals %}{{ t.name }} {{ t.total_time|st }}{% if t.rank %} {{ t.rank }}位{% endif %}{% if not loop.last %}／{% endif %}{% endfor %}</div>
+                <div class="record-date">{{ h.n_team_totals }}チーム出場：{% for t in h.team_totals %}{{ t.name }} {{ t.total_time|st }}{% if t.partial %}<span class="text-warning-emphasis" title="{{ t.partial.miss }}区の記録が無い＝チームの総合タイムではない">（{{ t.partial.n }}区ぶんの合計）</span>{% endif %}{% if t.rank %} {{ t.rank }}位{% endif %}{% if not loop.last %}／{% endif %}{% endfor %}</div>
                 {% endif %}
                 {% if h.days %}
                 <div class="ed-days">

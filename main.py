@@ -1226,6 +1226,14 @@ def ekiden_race_detail(race_id):
         history = get_ekiden_history(race)
         from services.ekiden_history import latest_leg_count
         leg_kai, leg_n = latest_leg_count(history)
+        # 『総合』が記録のある区の合計とぴったり同じで途中の区が抜けている＝総合ではない（2018 ベーダー・ChatGPT 8回目 ②）
+        if KENJUDAN_PARENT not in (race.get('race_name') or ''):  # 県縦断は区の数が回で変わる（第69回＝28区）＝言わない
+            for h in history or []:
+                legs = h.get('legs') or []
+                for t in (h.get('split') or h.get('team_totals') or []):
+                    t['partial'] = _partial_legs([l for l in legs if l.get('team') == t.get('name')], t.get('total_time'))
+                if not h.get('split') and (h.get('n_team_totals') or 0) < 2:
+                    h['partial'] = _partial_legs(legs, h.get('total_time'))
         if race.get('race_name') == KENJUDAN_PARENT:  # 3日間の回は期間で（チーム記録の一覧と同じ）
             spans = _kj_date_spans(all_records, set(related_race_ids))
             for h in history or []:
@@ -1279,11 +1287,7 @@ def team_records():
             linked = by_tr.get(str(r.get('team_record_id'))) if not r.get('kj') else None
             if not linked or not r.get('total_time'):
                 continue
-            got = sorted({sheet_api._sec_num(x.get('section')) for x in linked} - {None})
-            secs = [sheet_api.time_to_sec(x.get('time')) for x in linked]
-            miss = [i for i in range(1, (got[-1] if got else 0) + 1) if i not in got]
-            if miss and all(s not in ('', None, 0) for s in secs) and int(sum(secs)) == int(sheet_api.time_to_sec(r.get('total_time')) or -1):
-                r['_partial'] = {'n': len(got), 'miss': '・'.join(map(str, miss))}
+            r['_partial'] = _partial_legs(linked, r.get('total_time'))
         race_names = sorted({r['_race'] for r in records}, key=lambda n: (n != KENJUDAN_PARENT, n))
         fys = sorted({r['_fy'] for r in records if r['_fy']}, reverse=True)
         f_race, f_fy = request.args.get('race', ''), request.args.get('fy', '')
@@ -1293,6 +1297,18 @@ def team_records():
     except Exception as e:
         flash(f'エラーが発生しました: {str(e)}', 'danger')
         return render_template('team_records.html', records=[], race_dict={}, hidden_count=0)
+
+def _partial_legs(legs, total):
+    """区の記録の合計が『総合』とぴったり同じで、途中の区が抜けている時＝{'n': 区の数, 'miss': '3・4'}（総合ではない）。それ以外は None"""
+    if not legs or not total:
+        return None
+    got = sorted({sheet_api._sec_num(l.get('leg') if l.get('leg') is not None else l.get('section')) for l in legs} - {None})
+    secs = [sheet_api.time_to_sec(l.get('time')) for l in legs]
+    miss = [i for i in range(1, (got[-1] if got else 0) + 1) if i not in got]
+    if miss and all(s not in ('', None, 0) for s in secs) and int(sum(secs)) == int(sheet_api.time_to_sec(total) or -1):
+        return {'n': len(got), 'miss': '・'.join(map(str, miss))}
+    return None
+
 
 @app.route("/team_record/add", methods=['GET', 'POST'])
 def team_record_add():

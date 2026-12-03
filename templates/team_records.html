@@ -151,7 +151,7 @@
                 <div class="record-race">第{{ record.edition }}回 山形県縦断駅伝競走大会</div>
                 <div class="record-date">{{ record.date_span or record.date }}（3日間の合計）</div>
             </div>
-            <div class="record-time">{{ record.total_time|st if record.total_time else '-' }}</div>
+            <div class="record-time">{{ record.total_time|st if record.total_time else '-' }}{% if record.note and '比べられない' in record.note %}<div style="font-size:11px;font-weight:400;color:#c05621;white-space:nowrap;" title="{{ record.note }}">ほかの回と比べられない</div>{% endif %}</div>
         </div>
         <div class="d-flex justify-content-between align-items-center">
             <div class="record-meta flex-wrap">

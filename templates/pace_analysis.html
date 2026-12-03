@@ -564,7 +564,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     ${(item.year_of_birth && item.year_of_birth !== 'N/A') ? `<span>${item.year_of_birth}生</span>` : ''}
                     <span>${item.affiliation}</span>
                     <span>${item.rank}位</span>
-                    ${(item.distance && item.distance !== 'N/A') ? distSpan(data, item.distance) : '<span class="muted-note">距離不明</span>'}
+                    ${(item.distance && item.distance !== 'N/A') ? distSpan(data, item.distance) : '<span class="muted-note">距離不明＝平均・速さの比べの外</span>'}
                     ${(item.temperature && item.temperature !== 'N/A') ? `<span class="${getTemperatureClass(item.temperature)}" style="padding:1px 4px;border-radius:3px;">${item.temperature}℃</span>` : ''}
                     ${(item.avg_time && item.avg_time !== 'N/A') ? `<span class="result-card-avg">${item.avg_time}/km</span>` : ''}
                 </div>
@@ -733,7 +733,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 <div class="result-card-details">
                     ${(item.year_of_birth && item.year_of_birth !== 'N/A') ? `<span>${item.year_of_birth}生</span>` : ''}
                     <span>${item.affiliation}</span>
-                    ${(item.distance && item.distance !== 'N/A') ? distSpan(data, item.distance) : '<span class="muted-note">距離不明</span>'}
+                    ${(item.distance && item.distance !== 'N/A') ? distSpan(data, item.distance) : '<span class="muted-note">距離不明＝平均・速さの比べの外</span>'}
                     ${(item.temperature && item.temperature !== 'N/A') ? `<span class="${getTemperatureClass(item.temperature)}" style="padding:1px 4px;border-radius:3px;">${item.temperature}℃</span>` : ''}
                     ${(item.avg_time && item.avg_time !== 'N/A') ? `<span class="result-card-avg">${item.avg_time}/km</span>` : ''}
                 </div>
