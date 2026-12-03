@@ -1228,7 +1228,13 @@ def team_record_detail(team_record_id):
         def hms(v):
             v = int(v)
             return f"{v // 3600}:{v % 3600 // 60:02d}:{v % 60:02d}"
-        legs_sum = hms(legs['sum_sec']) if legs['sum_sec'] else ''
+        # 区の合計は、区が1区から最後の区まで欠けずに揃っている時だけ（3区しか無い回の和をチームの時間のように出さない・12-03）
+        try:
+            n_sec = int(str((race or {}).get('section_count') or '').strip())
+        except ValueError:
+            n_sec = -1
+        nums = sorted(sheet_api._sec_num(x.get('section')) or 0 for x in section_records)
+        legs_sum = hms(legs['sum_sec']) if legs['sum_sec'] and nums == list(range(1, n_sec + 1)) else ''
         legs_diff = (legs['sum_sec'] - legs['total_sec']) if legs['sum_sec'] and legs['total_sec'] else None
 
         return render_template('team_record_detail.html',
