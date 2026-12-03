@@ -486,7 +486,7 @@
 
     {% if month_empty %}
     <div class="text-center py-2" style="font-size: 14px; color: var(--text-muted);">
-        {{ month }}月の予定・日誌はまだ登録されていません
+        {{ month }}月の予定・日誌はまだ登録されていません<br><a href="{{ url_for('event_add') }}" class="btn btn-outline-primary btn-sm mt-2"><i class="bi bi-plus-lg"></i> 予定を足す</a>
         {% if upcoming %}<div class="mt-1" style="color: var(--text-color);">これからの予定：{% for e in upcoming %}{{ e.date[5:]|replace('-', '/') }} {{ e.title }}{% if not loop.last %}／{% endif %}{% endfor %}</div>{% endif %}
     </div>
     {% endif %}

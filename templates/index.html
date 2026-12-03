@@ -151,7 +151,7 @@
         </a>
     </div>
 </div>
-<div class="mb-2"><span class="player-count" style="display:inline-block;" title="直近2年に記録・出欠・登録のある人を並べています"><span id="countLabel">直近2年に記録あり</span> <span id="playerCount">{{ players|length }}名</span>{% if inactive_players %}・それより前だけ {{ inactive_players|length }}名{% endif %}</span></div>{# ChatGPT 9回目：活動中＝現役と読める・見出しが折り返す #}
+<div class="mb-2"><span class="player-count" style="display:inline-block;" title="直近2年に記録・出欠・登録のある人を並べています"><span id="countLabel">直近2年に記録・出欠あり</span> <span id="playerCount">{{ players|length }}名</span>{% if inactive_players %}・それより前だけ {{ inactive_players|length }}名{% endif %}</span></div>{# ChatGPT 9回目：活動中＝現役と読める・見出しが折り返す #}
 
 {% if inactive_players %}<div class="px-1 mb-2"><button type="button" class="btn btn-outline-secondary btn-sm" id="showOldBtn" onclick="toggleOld()">ほかの {{ inactive_players|length }}名も出す</button></div>{% endif %}
 <!-- 検索バー -->
@@ -242,7 +242,7 @@ let showOld = false;
 function toggleOld() {
     showOld = !showOld;
     const btn = document.getElementById('showOldBtn');
-    document.getElementById('countLabel').textContent = showOld ? '全員から' : '直近2年に記録あり';
+    document.getElementById('countLabel').textContent = showOld ? '全員から' : '直近2年に記録・出欠あり';
     btn.textContent = showOld ? 'しばらく記録・出欠の無い人を畳む' : 'ほかの {{ inactive_players|length if inactive_players else 0 }}名も出す';
     filterPlayers();
 }

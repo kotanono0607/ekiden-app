@@ -478,7 +478,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 let h = '<div style="font-weight:700;margin-bottom:2px;">この区の 1・3・5位（全部の回の平均）</div>' +
                         '<div style="font-size:13px;margin-bottom:4px;">集計＝' + ns.join('・') + '</div>' +
                         '<table style="width:100%;font-variant-numeric:tabular-nums;">';
-                h += '<tr style="font-size:13px;"><td style="white-space:nowrap;">順位</td><td style="text-align:right;white-space:nowrap;">平均/km</td><td style="text-align:right;">一番新しい回</td></tr>';
+                h += '<tr style="font-size:13px;"><td style="white-space:nowrap;">順位</td><td style="text-align:right;white-space:nowrap;">平均/km</td><td style="text-align:right;">最新の回（/km）</td></tr>';
                 [1, 3, 5].forEach((p, i) => {
                     const s = list[i];
                     if (!s) { h += `<tr><td style="white-space:nowrap;">${p}位</td><td colspan="2" style="text-align:right;">-</td></tr>`; return; }

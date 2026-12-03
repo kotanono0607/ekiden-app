@@ -7,7 +7,7 @@
     .ps-ev { background: var(--card-bg); border-radius: 12px; padding: 12px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
     .ps-ev-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
     .ps-ev-name { font-weight: 700; font-size: 16px; }
-    .ps-best { font-family: ui-monospace, monospace; font-weight: 700; color: #f59e0b; }
+    .ps-best { font-family: ui-monospace, monospace; font-weight: 700; color: #b45309; }
     .ps-sub { font-size: 13px; color: var(--text-muted); }
     .ps-fy { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
     .ps-fy span { font-size: 13px; background: rgba(59,130,246,0.08); border-radius: 8px; padding: 2px 8px; font-variant-numeric: tabular-nums; }
@@ -51,8 +51,8 @@
         {% if x.race_name %}<tr class="ps-race"><td colspan="4">{{ x.race_name }}</td></tr>{% endif %}
         <tr class="ps-num"><td style="white-space:nowrap">{{ x.date }}</td>
             <td class="text-end">{{ x.time|st }}</td>
-            <td class="text-end {% if x.vs_prev.startswith('−') %}ps-faster{% elif x.vs_prev.startswith('+') %}ps-slower{% endif %}">{{ x.vs_prev or '-' }}{% if x.vs_prev.startswith('−') %}<small> 速い</small>{% elif x.vs_prev.startswith('+') %}<small> 遅い</small>{% endif %}</td>
-            <td class="text-end">{% if x.is_best %}一番{% else %}{{ x.vs_best }}{% endif %}</td></tr>
+            <td class="text-end {% if x.vs_prev.startswith('−') %}ps-faster{% elif x.vs_prev.startswith('+') %}ps-slower{% endif %}">{# 符号と語を両方出すと『−28秒 遅い』と読み違える（ChatGPT 10回目）＝符号を外して語だけ #}{% if x.vs_prev.startswith('−') %}{{ x.vs_prev[1:] }}<small> 速い</small>{% elif x.vs_prev.startswith('+') %}{{ x.vs_prev[1:] }}<small> 遅い</small>{% else %}{{ x.vs_prev or '-' }}{% endif %}</td>
+            <td class="text-end">{% if x.is_best %}一番{% elif x.vs_best.startswith('+') %}あと{{ x.vs_best[1:] }}{% else %}{{ x.vs_best }}{% endif %}</td></tr>
         {% endfor %}
         </tbody>
     </table>

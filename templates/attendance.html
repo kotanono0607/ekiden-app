@@ -227,6 +227,7 @@
         <span class="summary-count" id="unsetCount">0</span>
     </div>
 </div>
+<div class="text-muted" style="font-size:12px;margin:-4px 0 6px;" id="summaryScope">未回答＝並べている <b id="shownCount">-</b>名のうち（名簿は全 {{ players|length }}名）。『未回答の人を出席に』もこの人たちだけ。</div>{# ChatGPT 10回目 重い3 #}
 
 <div class="quick-actions">
     <button type="button" class="btn btn-success btn-sm" onclick="askAllPresent()">
@@ -318,6 +319,7 @@
         <input type="hidden" name="guest_count" id="guestCount" value="{{ guests|length }}">
     </div>
 
+    <div class="text-center mb-2"><a href="#summary" style="font-size:13px;"><i class="bi bi-arrow-up"></i> 上の操作（数・まとめて入れる）へ戻る</a></div>{# ChatGPT 10回目 #}
     <div class="d-grid save-bar">
         <button type="submit" class="btn btn-primary">
             <i class="bi bi-check-lg"></i> 保存
@@ -395,7 +397,7 @@ function askAllPresent() {
         msg.textContent = '未回答の人はいません。';
         document.querySelector('#allPresentAsk .btn-success').classList.add('d-none');
     } else {
-        msg.textContent = '未回答の ' + n + '人を出席にします（出席・欠席を選んだ人はそのまま）。よいですか？';
+        msg.textContent = '並べている人のうち未回答の ' + n + '人を出席にします（出席・欠席を選んだ人・畳んでいる人はそのまま）。よいですか？';
         document.querySelector('#allPresentAsk .btn-success').classList.remove('d-none');
     }
     document.getElementById('allPresentAsk').classList.remove('d-none');
@@ -476,6 +478,8 @@ function updateSummary() {
     document.getElementById('presentCount').textContent = present;
     document.getElementById('absentCount').textContent = absent;
     document.getElementById('unsetCount').textContent = unsetRows().length;
+    const card = document.getElementById('attCard');
+    document.getElementById('shownCount').textContent = [...card.querySelectorAll('.player-row')].filter(r => !(card.classList.contains('hide-old') && r.classList.contains('old-player'))).length;
 }
 
 function addGuest() {
