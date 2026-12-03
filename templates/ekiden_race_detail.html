@@ -283,9 +283,9 @@
                 {% if h.n_team_totals >= 2 %}
                 {# 2チーム以上＝各チームの合計は下の行に並べる（1つだけ大きく出すと、どちらのチームか分からない） #}
                 {% elif h.total_time %}
-                <div class="record-time">{{ h.total_time|st }}</div>
+                <div class="record-time">{% if h.partial %}総合タイム 不明{% else %}{{ h.total_time|st }}{% endif %}</div>
                 {% if h.note and '比べられない' in h.note %}<div class="record-date" style="margin:-4px 0 6px 0;color:#c05621;">ほかの回と比べられない（下の注）</div>{% endif %}
-                {% if h.partial %}<div class="record-date" style="margin:-4px 0 6px 0;color:#c05621;">{{ h.partial.n }}区ぶんの合計（{{ h.partial.miss }}区の記録が無い＝総合ではない）</div>{% endif %}
+                {% if h.partial %}<div class="record-date" style="margin:-4px 0 6px 0;color:#c05621;">記録のある{{ h.partial.n }}区の合計 {{ h.total_time|st }}（{{ h.partial.miss }}区の記録が無い＝総合ではない）</div>{% endif %}
                 {% elif h.leg_sum %}
                 <div class="record-time">{{ h.leg_sum }}</div>
                 <div class="record-date" style="margin:-4px 0 6px 0;">区の合計（総合の記録なし）</div>

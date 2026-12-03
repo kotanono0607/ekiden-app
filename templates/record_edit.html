@@ -94,7 +94,7 @@
     /* 大会タイプ選択 */
     .type-selector {
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(4, 1fr);
         gap: 8px;
     }
     .type-btn {
@@ -380,6 +380,10 @@
                     <i class="bi bi-signpost-2"></i>
                     ロード
                 </button>
+                <button type="button" class="type-btn road{% if record.race_type and record.race_type not in ['駅伝','トラック','ロード'] %} selected{% endif %}" data-type="その他">
+                    <i class="bi bi-tree"></i>
+                    その他<small style="display:block;font-size:10px;">クロカン等</small>
+                </button>
             </div>
         </div>
     </div>
@@ -457,6 +461,21 @@
                 <button type="button" class="event-btn road-event {% if record.event == 'ハーフ' or record.event == 'ハーフマラソン' %}selected{% endif %}" data-event="ハーフ">ハーフ</button>
                 <button type="button" class="event-btn road-event {% if record.event == 'フル' or record.event == 'マラソン' %}selected{% endif %}" data-event="フル">フル</button>
             </div>
+        </div>
+    </div>
+
+    <!-- その他（クロカン など）：区分と種目を書く（ChatGPT 9回目 後半3） -->
+    <div class="form-section conditional-section{% if record.race_type and record.race_type not in ['駅伝','トラック','ロード'] %} active{% endif %}" id="other-section">
+        <div class="section-title">
+            <i class="bi bi-tree text-success"></i> 区分と種目 <span class="req-mark">必須</span>
+        </div>
+        <div class="section-body">
+            <div class="d-flex gap-2">
+                <input type="text" class="form-control" id="other_kind" list="otherKinds" value="{{ record.race_type if record.race_type not in ['駅伝','トラック','ロード'] else 'クロカン' }}" placeholder="区分（例：クロカン）" style="max-width:40%;">
+                <datalist id="otherKinds"><option value="クロカン"><option value="その他"></datalist>
+                <input type="text" class="form-control" id="other_event" value="{{ record.event or '' if record.race_type not in ['駅伝','トラック','ロード'] else '' }}" placeholder="種目（例：6km）">
+            </div>
+            <div class="text-muted" style="font-size:12px;margin-top:4px;">距離が分かれば下の距離の欄にも入れてください（ペースの計算に使います）。</div>
         </div>
     </div>
 
@@ -591,9 +610,25 @@ document.querySelectorAll('.type-btn').forEach(btn => {
             document.getElementById('road-section').classList.add('active');
             document.getElementById('detail-section').classList.add('active');
             document.getElementById('rank-label').textContent = '順位';
+        } else if (type === 'その他') {
+            document.getElementById('other-section').classList.add('active');
+            document.getElementById('detail-section').classList.add('active');
+            document.getElementById('rank-label').textContent = '順位';
+            syncOther();
         }
     });
 });
+
+// その他（クロカン など）：区分は race_type・種目は event へ
+function syncOther() {
+    const k = (document.getElementById('other_kind').value || '').trim() || 'その他';
+    document.getElementById('race_type').value = k;
+    document.getElementById('event').value = (document.getElementById('other_event').value || '').trim();
+}
+['other_kind', 'other_event'].forEach(id => document.getElementById(id).addEventListener('input', function () {
+    const b = document.querySelector('.type-btn[data-type="その他"]');
+    if (b && b.classList.contains('selected')) syncOther();
+}));
 
 // 駅伝区間選択
 document.querySelectorAll('.section-btn').forEach(btn => {

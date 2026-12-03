@@ -103,8 +103,14 @@
 
 <div class="home-section-title"><i class="bi bi-trophy-fill text-warning"></i>今年度のベスト（新しい順）<span style="font-size:13px;font-weight:400;opacity:0.7;margin-left:6px;">{{ home.counts.year }}年度</span></div>
 {% if home.pb_updates %}
+    {% set n_up = home.pb_updates|selectattr('diff')|list|length %}
+    <div class="d-flex gap-2 mb-2" id="pbChips" style="font-size:13px;">{# ChatGPT 9回目 9：更新と今年度初が混ざる #}
+        <button type="button" class="btn btn-sm btn-primary" data-k="">すべて {{ home.pb_updates|length }}</button>
+        <button type="button" class="btn btn-sm btn-outline-primary" data-k="up">更新 {{ n_up }}</button>
+        <button type="button" class="btn btn-sm btn-outline-primary" data-k="first">今年度初 {{ home.pb_updates|length - n_up }}</button>
+    </div>
     {% for p in home.pb_updates %}
-    <a class="pb-row{% if loop.index > 5 %} pb-more d-none{% endif %}" href="/player/{{ p.player_id }}">
+    <a class="pb-row{% if loop.index > 5 %} pb-more d-none{% endif %}" data-k="{{ 'up' if p.diff else 'first' }}" href="/player/{{ p.player_id }}">
         <span class="pb-mark">{% if p.diff %}<i class="bi bi-arrow-up-circle-fill pb-icon" title="今年度の一番・この種目の前の1本より速い"></i><small>更新</small>{% else %}<i class="bi bi-star-fill pb-icon" title="今年度の一番（更新ではない）"></i><small>今年度初</small>{% endif %}</span>
         <div class="pb-main">
             <div class="pb-name">{{ p.player_name }}</div>
@@ -117,7 +123,7 @@
         </div>
     </a>
     {% endfor %}
-    {% if home.pb_updates|length > 5 %}<button type="button" class="btn btn-link w-100" onclick="document.querySelectorAll('.pb-more').forEach(e=>e.classList.remove('d-none')); this.remove();">もっと見る（あと {{ home.pb_updates|length - 5 }}件）</button>{% endif %}
+    {% if home.pb_updates|length > 5 %}<button type="button" class="btn btn-link w-100" id="pbMoreBtn" onclick="document.querySelectorAll('.pb-more').forEach(e=>e.classList.remove('d-none')); this.remove();">もっと見る（あと {{ home.pb_updates|length - 5 }}件）</button>{% endif %}
 {% else %}
     <div class="empty-note">まだありません</div>
 {% endif %}
@@ -147,4 +153,13 @@
     <a href="/players"><i class="bi bi-people-fill"></i><br>選手名簿</a>
     <a href="/statistics"><i class="bi bi-bar-chart-line"></i><br>統計</a>
 </div>
+<script>
+// 今年度のベストの絞り（すべて・更新・今年度初）＝絞った時は全部を出す
+document.querySelectorAll('#pbChips button').forEach(b => b.addEventListener('click', function () {
+    const k = this.dataset.k;
+    document.querySelectorAll('#pbChips button').forEach(x => { x.classList.toggle('btn-primary', x === this); x.classList.toggle('btn-outline-primary', x !== this); });
+    if (k) { const m = document.getElementById('pbMoreBtn'); if (m) m.click(); }
+    document.querySelectorAll('.pb-row[data-k]').forEach(r => { r.style.display = (!k || r.dataset.k === k) ? '' : 'none'; });
+}));
+</script>
 {% endblock %}

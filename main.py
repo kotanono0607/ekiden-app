@@ -558,6 +558,13 @@ def player_detail(player_id):
         records_json = json.dumps(records, ensure_ascii=False)
         personal_bests = sheet_api.get_personal_bests(player_id)
         form = sheet_api.get_season_form(player_id)
+        # 今年度のベストと自己ベストの差（ChatGPT 9回目 4）：同じ種目の自己ベストより遅ければ『あと○秒』・同じなら『自己ベスト』
+        for ev, sb in (form.get('season') or {}).items():
+            pb = personal_bests.get(ev)
+            a_, b_ = sheet_api.time_to_sec(sb.get('time')), sheet_api.time_to_sec((pb or {}).get('time'))
+            if pb and a_ not in ('', 0) and b_ not in ('', 0):
+                d = round(a_ - b_, 1)
+                sb['gap'] = 'pb' if d <= 0 else (f'{int(d // 60)}分{d % 60:04.1f}秒'.replace('.0秒', '秒') if d >= 60 else f'{d:.1f}秒'.replace('.0秒', '秒'))
 
         return render_template('detail.html',
                                form=form,

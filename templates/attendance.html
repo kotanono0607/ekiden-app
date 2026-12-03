@@ -239,6 +239,7 @@
         <i class="bi bi-funnel"></i> 未回答だけ出す
     </button>
 </div>
+<div class="text-muted" style="font-size:12px;margin:-2px 0 6px;">『未回答の人を出席に』は、押すと人数を見せて聞いてから入れます。入れた後も『元に戻す』で1回戻せます（保存するまでは本番に入りません）。</div>{# ChatGPT 9回目 後半1 #}
 
 <div class="ask-box d-none" id="allPresentAsk">
     <div id="allPresentMsg"></div>
@@ -259,7 +260,7 @@
     <input type="search" class="form-control att-search" id="attSearch" placeholder="名前で探す（よみ・漢字）"
            oninput="filterPlayers(this.value)" autocomplete="off">
     {% set n_recent = players|selectattr('recent')|list|length %}{% set n_old0 = players|length - n_recent %}
-    <div class="text-muted mb-2" style="font-size:13px;">並べているのは活動中の {{ n_recent }}名（直近2年に記録・出欠のある人）{% if n_old0 %}。ほかの {{ n_old0 }}名は一番下の『ほかの人も出す』で{% endif %}</div>{# ChatGPT 8回目 ③ #}
+    <div class="text-muted mb-2" style="font-size:13px;">並べているのは直近2年に記録・出欠のある {{ n_recent }}名{% if n_old0 %}。ほかの {{ n_old0 }}名は <button type="button" class="btn btn-link btn-sm p-0 align-baseline" id="showOldTop" onclick="showOldAtt()">ここで出す</button>{% endif %}</div>{# ChatGPT 8回目 ③ #}
 
     <div class="card mb-3 hide-old" id="attCard">
         {% for player in players %}
@@ -283,7 +284,7 @@
         </div>
         {% endfor %}
         {% set n_old = players|rejectattr('recent')|list|length %}
-        {% if n_old %}<button type="button" class="btn btn-link w-100" onclick="document.getElementById('attCard').classList.remove('hide-old'); this.remove(); updateSummary();">ほかの人も出す（しばらく記録・出欠の無い人 {{ n_old }}名）</button>{% endif %}
+        {% if n_old %}<button type="button" class="btn btn-link w-100" id="showOldBottom" onclick="showOldAtt()">ほかの人も出す（しばらく記録・出欠の無い人 {{ n_old }}名）</button>{% endif %}
 
         <!-- ゲストセクション -->
         <div class="guest-section" id="guestSection">
@@ -342,6 +343,12 @@ function filterPlayers(q) {
         const n = (r.dataset.name || '').replace(/\s/g, '').toLowerCase();
         r.classList.toggle('no-hit', !!v && !n.includes(v));
     });
+}
+// ほかの人も出す（上と一番下の2か所・ChatGPT 9回目 後半4）
+function showOldAtt() {
+    document.getElementById('attCard').classList.remove('hide-old');
+    ['showOldTop', 'showOldBottom'].forEach(function (id) { var b = document.getElementById(id); if (b) b.remove(); });
+    updateSummary();
 }
 // 未回答だけ出す：押した時に答えた人を隠す（押している間に選んでも、その人はすぐには消さない＝押し違いを直せる）
 function toggleOnlyUnset(btn) {

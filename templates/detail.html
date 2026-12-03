@@ -8,7 +8,7 @@
     .profile-header {
         text-align: center;
         padding: 20px 16px;
-        background: linear-gradient(135deg, #74b9ff 0%, #a29bfe 100%);
+        background: linear-gradient(135deg, #3b82f6 0%, #7c6fe0 100%);
         color: white;
         margin: 0 -12px 0 -12px;
     }
@@ -20,7 +20,7 @@
         right: 16px;
         width: 56px;
         height: 56px;
-        background: linear-gradient(135deg, #74b9ff 0%, #a29bfe 100%);
+        background: linear-gradient(135deg, #3b82f6 0%, #7c6fe0 100%);
         border-radius: 50%;
         box-shadow: 0 4px 12px rgba(116, 185, 255, 0.4);
         display: flex;
@@ -215,11 +215,14 @@
         flex-direction: column;
         align-items: flex-start;
         gap: 4px;
-        width: 58px;
+        width: 74px;
         flex-shrink: 0;
     }
     .record-date-col .record-date {
         width: auto;
+        white-space: nowrap;  /* 日付を1行で（ChatGPT 9回目 8） */
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
     }
     .record-date-col .type-badge {
         font-size: 13px;
@@ -560,6 +563,7 @@
                 <div class="pb-event">{{ ev }}</div>
                 <div class="pb-time">{{ pb.time|st }}</div>
                 <div class="pb-event" style="margin-top:2px">{{ pb.date }}</div>
+                {% if pb.gap == 'pb' %}<div class="pb-event" style="color:#2f855a;font-weight:700;">自己ベスト</div>{% elif pb.gap %}<div class="pb-event" style="color:#c05621;">自己ベストまで あと{{ pb.gap }}</div>{% endif %}
                 {% if pb.race %}<div class="pb-race" title="{{ pb.race }}">{{ pb.race }}</div>{% endif %}
             </div>
             {% endfor %}

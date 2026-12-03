@@ -215,9 +215,9 @@
 <!-- ヘッダー -->
 <div class="record-header">
     <h5>{% if record.edition %}第{{ record.edition }}回 {% endif %}{% if race %}{{ race.race_name }}{% else %}{{ record.race_id }}{% endif %}</h5>
-    <div class="record-time">{% if record.total_time %}{{ record.total_time|st }}{% elif legs_sum %}{{ legs_sum|st }}{% else %}-{% endif %}</div>
+    <div class="record-time">{% if legs_part and legs_part.kind == 'same' %}総合タイム 不明{% elif record.total_time %}{{ record.total_time|st }}{% elif legs_sum %}{{ legs_sum|st }}{% else %}-{% endif %}</div>
     {% if not record.total_time and legs_sum %}<div class="legs-note" style="color:#fff;opacity:.9;">区間の合計（チームの時間は未登録）</div>{% endif %}
-    {% if legs_part and legs_part.kind == 'same' %}<div class="legs-note" style="color:#fff;font-weight:700;">{{ legs_part.n }}区ぶんの合計（{{ legs_part.miss }}区が無い）＝総合タイムは不明</div>{% endif %}
+    {% if legs_part and legs_part.kind == 'same' %}<div class="legs-note" style="color:#fff;opacity:.95;">記録のある{{ legs_part.n }}区の合計 {{ record.total_time|st }}（{{ legs_part.miss }}区の記録が無い＝総合ではない）</div>{% endif %}
     {% if record.rank %}
     <div class="record-rank">
         <i class="bi bi-trophy"></i> {{ record.rank }}位
@@ -272,7 +272,7 @@
     </div>
     <div class="section-body">
         {% if legs_part %}
-        <div class="legs-part">区の記録は {{ legs_part.secs }}区{% if legs_part.miss %}（{{ legs_part.miss }}区の記録が無い）{% endif %}。{% if legs_part.kind == 'same' %}<b>上の {{ record.total_time|st }} は、記録のある{{ legs_part.n }}区の合計と同じ＝{{ legs_part.miss }}区の分が入っておらず、チームの総合タイムではありません。</b>{% elif legs_part.kind == 'diff' %}上の {{ record.total_time|st }} は登録されたチームの総合タイム、記録のある{{ legs_part.n }}区の小計は {{ legs_part.sum|st }}（別の物）です。{% else %}上の {{ record.total_time|st }} は登録されたチームの総合タイムです（区の小計は出せません）。{% endif %}</div>
+        <div class="legs-part">区の記録は {{ legs_part.secs }}区{% if legs_part.miss %}（{{ legs_part.miss }}区の記録が無い）{% endif %}。{% if legs_part.kind == 'same' %}<b>登録の {{ record.total_time|st }} は、記録のある{{ legs_part.n }}区の合計と同じ＝{{ legs_part.miss }}区の分が入っておらず、チームの総合タイムではありません。</b>{% elif legs_part.kind == 'diff' %}上の {{ record.total_time|st }} は登録されたチームの総合タイム、記録のある{{ legs_part.n }}区の小計は {{ legs_part.sum|st }}（別の物）です。{% else %}上の {{ record.total_time|st }} は登録されたチームの総合タイムです（区の小計は出せません）。{% endif %}</div>
         {% endif %}
         {% if section_records %}
         {% for rec in section_records %}

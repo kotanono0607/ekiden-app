@@ -4,7 +4,7 @@
     <script>/* 描く前に色を決める（ページを替えた時に一瞬ライトが出ないように・11-29 kota） */(function(){try{var t=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');var d=document.documentElement;d.setAttribute('data-theme',t);d.style.colorScheme=t;if(t==='dark'){d.style.backgroundColor='#0f172a';}}catch(e){}})();</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="theme-color" content="#74b9ff">
+    <meta name="theme-color" content="#3b82f6">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="manifest" href="/static/manifest.json">
@@ -16,10 +16,10 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
     <style>
         :root {
-            --primary-gradient: linear-gradient(135deg, #74b9ff 0%, #a29bfe 100%);
-            --primary-color: #74b9ff;
-            --primary-dark: #5a9fd4;
-            --accent-color: #a29bfe;
+            --primary-gradient: linear-gradient(135deg, #3b82f6 0%, #7c6fe0 100%);
+            --primary-color: #3b82f6;
+            --primary-dark: #2563eb;
+            --accent-color: #7c6fe0;
             --safe-area-bottom: env(safe-area-inset-bottom, 0px);
             /* Light theme (default) */
             --bg-color: #f5f7fa;
@@ -54,6 +54,10 @@
                 padding-bottom: 0;
             }
         }
+
+        /* 薄い字を濃く（ChatGPT 9回目 5：水色・薄い灰色が背景に埋もれる）＝Bootstrap の text-muted と主の色を濃い青へ */
+        .text-muted { color: #4b5563 !important; }
+        [data-theme="dark"] .text-muted { color: #cbd5e1 !important; }
 
         /* Global Form Styles */
         .form-control::placeholder,
@@ -292,7 +296,7 @@
             font-size: 18px;
             width: 24px;
             text-align: center;
-            color: #74b9ff;
+            color: #3b82f6;
         }
         .mobile-menu-divider {
             height: 1px;
@@ -414,7 +418,7 @@
             width: 18px;
             height: 18px;
             border: 2px solid #e2e8f0;
-            border-top-color: #74b9ff;
+            border-top-color: #3b82f6;
             border-radius: 50%;
             animation: spin 0.8s linear infinite;
         }
@@ -467,7 +471,7 @@
             color: var(--text-color);
         }
         [data-theme="dark"] .mobile-menu-item i {
-            color: #a29bfe;
+            color: #7c6fe0;
         }
         [data-theme="dark"] .mobile-menu-divider {
             background: var(--border-color);
@@ -481,7 +485,7 @@
         [data-theme="dark"] .form-control:focus,
         [data-theme="dark"] .form-select:focus {
             background-color: var(--input-bg);
-            border-color: #74b9ff;
+            border-color: #3b82f6;
             color: var(--text-color);
         }
         [data-theme="dark"] .input-group-text {
@@ -548,7 +552,7 @@
             font-size: 18px;
             width: 24px;
             text-align: center;
-            color: #74b9ff;
+            color: #3b82f6;
         }
         [data-theme="dark"] .theme-toggle i {
             color: #fbbf24;
@@ -575,7 +579,7 @@
             box-shadow: 0 1px 3px rgba(0,0,0,0.2);
         }
         [data-theme="dark"] .theme-toggle-switch {
-            background: #74b9ff;
+            background: #3b82f6;
         }
         [data-theme="dark"] .theme-toggle-switch::after {
             transform: translateX(20px);
@@ -622,13 +626,13 @@
             width: 40px;
             height: 40px;
             border: 3px solid #e2e8f0;
-            border-top-color: #74b9ff;
+            border-top-color: #3b82f6;
             border-radius: 50%;
             animation: pageLoadSpin 0.8s linear infinite;
         }
         [data-theme="dark"] .page-loading-spinner {
             border-color: #334155;
-            border-top-color: #a29bfe;
+            border-top-color: #7c6fe0;
         }
         .page-loading-text {
             margin-top: 12px;
@@ -838,7 +842,7 @@
             // Update meta theme-color for mobile browsers
             const metaTheme = document.querySelector('meta[name="theme-color"]');
             if (metaTheme) {
-                metaTheme.setAttribute('content', theme === 'dark' ? '#1e293b' : '#74b9ff');
+                metaTheme.setAttribute('content', theme === 'dark' ? '#1e293b' : '#3b82f6');
             }
         }
 

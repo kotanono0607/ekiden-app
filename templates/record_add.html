@@ -97,7 +97,7 @@
     /* 大会タイプ選択 */
     .type-selector {
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(4, 1fr);
         gap: 8px;
     }
     .type-btn {
@@ -345,10 +345,11 @@
             <i class="bi bi-person text-primary"></i> 選手 <span class="req-mark">必須</span>
         </div>
         <div class="section-body">
+            <input type="search" class="form-control mb-2" id="playerFind" placeholder="名前で絞る（よみ・漢字）" autocomplete="off" oninput="findPlayer(this.value)">{# ChatGPT 9回目 後半7 #}
             <select class="form-select" id="player_id" name="player_id" required>
                 <option value="">選手を選択してください</option>
                 {% for player in players %}
-                <option value="{{ player.id }}" {% if selected_player_id == player.id|string %}selected{% endif %}>
+                <option value="{{ player.id }}" data-find="{{ player.name }} {{ player.kana or '' }}" {% if selected_player_id == player.id|string %}selected{% endif %}>
                     {{ player.name }}{% if player.name_unsure %}（下の名前 確認中）{% endif %}{% if player|aff_pick %}（{{ player|aff_pick }}）{% endif %}
                 </option>
                 {% endfor %}
@@ -375,6 +376,10 @@
                 <button type="button" class="type-btn road" data-type="ロード">
                     <i class="bi bi-signpost-2"></i>
                     ロード
+                </button>
+                <button type="button" class="type-btn road" data-type="その他">
+                    <i class="bi bi-tree"></i>
+                    その他<small style="display:block;font-size:10px;">クロカン等</small>
                 </button>
             </div>
         </div>
@@ -453,6 +458,21 @@
                 <button type="button" class="event-btn road-event" data-event="ハーフ">ハーフ</button>
                 <button type="button" class="event-btn road-event" data-event="フル">フル</button>
             </div>
+        </div>
+    </div>
+
+    <!-- その他（クロカン など）：区分と種目を書く（ChatGPT 9回目 後半3） -->
+    <div class="form-section conditional-section" id="other-section">
+        <div class="section-title">
+            <i class="bi bi-tree text-success"></i> 区分と種目 <span class="req-mark">必須</span>
+        </div>
+        <div class="section-body">
+            <div class="d-flex gap-2">
+                <input type="text" class="form-control" id="other_kind" list="otherKinds" value="クロカン" placeholder="区分（例：クロカン）" style="max-width:40%;">
+                <datalist id="otherKinds"><option value="クロカン"><option value="その他"></datalist>
+                <input type="text" class="form-control" id="other_event" value="" placeholder="種目（例：6km）">
+            </div>
+            <div class="text-muted" style="font-size:12px;margin-top:4px;">距離が分かれば下の距離の欄にも入れてください（ペースの計算に使います）。</div>
         </div>
     </div>
 
@@ -559,6 +579,18 @@
 
 {% block extra_js %}
 <script>
+// 選手を名前・よみで絞る：合う人だけを残し、1人なら選ぶ
+function findPlayer(q) {
+    q = (q || '').replace(/\s/g, '');
+    const sel = document.getElementById('player_id'); let hit = [];
+    Array.from(sel.options).forEach(o => {
+        if (!o.value) return;
+        const ok = !q || (o.dataset.find || '').replace(/\s/g, '').includes(q);
+        o.hidden = !ok; if (ok) hit.push(o);
+    });
+    if (q && hit.length === 1) { sel.value = hit[0].value; sel.dispatchEvent(new Event('change')); }
+}
+
 // 大会タイプ選択
 document.querySelectorAll('.type-btn').forEach(btn => {
     btn.addEventListener('click', function() {
@@ -582,9 +614,25 @@ document.querySelectorAll('.type-btn').forEach(btn => {
             document.getElementById('road-section').classList.add('active');
             document.getElementById('detail-section').classList.add('active');
             document.getElementById('rank-label').textContent = '順位';
+        } else if (type === 'その他') {
+            document.getElementById('other-section').classList.add('active');
+            document.getElementById('detail-section').classList.add('active');
+            document.getElementById('rank-label').textContent = '順位';
+            syncOther();
         }
     });
 });
+
+// その他（クロカン など）：区分は race_type・種目は event へ
+function syncOther() {
+    const k = (document.getElementById('other_kind').value || '').trim() || 'その他';
+    document.getElementById('race_type').value = k;
+    document.getElementById('event').value = (document.getElementById('other_event').value || '').trim();
+}
+['other_kind', 'other_event'].forEach(id => document.getElementById(id).addEventListener('input', function () {
+    const b = document.querySelector('.type-btn[data-type="その他"]');
+    if (b && b.classList.contains('selected')) syncOther();
+}));
 
 // 駅伝区間選択
 document.querySelectorAll('.section-btn').forEach(btn => {
