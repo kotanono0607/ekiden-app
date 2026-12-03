@@ -293,6 +293,14 @@
         color: var(--text-muted);
         font-size: 13px;
     }
+    /* 選んだ色を揃える＝出席 緑・欠席 赤・未回答 灰（出欠・日誌の新規・日誌の詳細で同じ・穴のまとめ4回目 8） */
+    .status-btn.present.active { background: #10b981; border-color: #10b981; color: #fff; }
+    .status-btn.absent.active { background: #ef4444; border-color: #ef4444; color: #fff; }
+    .status-btn.clear.active { background: #6b7280; border-color: #6b7280; color: #fff; border-style: solid; }
+    /* 名前を切らない・1字ずつ縦に折れない（助っ人も・穴のまとめ4回目 7） */
+    .player-row .player-name { min-width: 6em; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+    .guest-row { flex-wrap: wrap; }
+    .guest-row .guest-name-input { flex: 1 1 10em; min-width: 9em; max-width: none; }
 </style>
 {% endblock %}
 
@@ -367,7 +375,17 @@
 
 <!-- 出欠入力セクション -->
 <div class="attendance-section">
-    <h6><i class="bi bi-person-check"></i> 出欠入力</h6>
+    <h6><i class="bi bi-person-check"></i> 出欠</h6>
+    {# 見る時は出席の人だけ（全員のボタンは『出欠を直す』で開く・穴のまとめ4回目 6） #}
+    {% set present_names = [] %}{% set absent_names = [] %}
+    {% for player in players %}{% set st = attendance_by_player.get(player.id|string, {}).status %}{% if st == '出席' %}{% set _ = present_names.append(player.name) %}{% elif st == '欠席' %}{% set _ = absent_names.append(player.name) %}{% endif %}{% endfor %}
+    {% for guest in guests %}{% if guest.name %}{% if (guest.status or '出席') == '出席' %}{% set _ = present_names.append(guest.name ~ '（ゲスト）') %}{% elif guest.status == '欠席' %}{% set _ = absent_names.append(guest.name ~ '（ゲスト）') %}{% endif %}{% endif %}{% endfor %}
+    <div class="att-view" style="font-size:14px;margin-bottom:8px;">
+        <div><span class="badge" style="background:#10b981;">出席 {{ present_names|length }}</span> {{ present_names|join('・') if present_names else 'まだ誰も入っていません' }}</div>
+        {% if absent_names %}<div style="margin-top:4px;"><span class="badge" style="background:#ef4444;">欠席 {{ absent_names|length }}</span> {{ absent_names|join('・') }}</div>{% endif %}
+        <button type="button" class="btn btn-outline-primary btn-sm mt-2" onclick="document.getElementById('attEdit').classList.remove('d-none'); this.remove();"><i class="bi bi-pencil"></i> 出欠を直す（全員のボタンを出す）</button>
+    </div>
+    <div id="attEdit" class="d-none">
     <div class="summary-inline">
         <span>出席 <span class="count present" id="presentCount">0</span></span>
         <span>欠席 <span class="count absent" id="absentCount">0</span></span>
@@ -437,6 +455,7 @@
             </button>
         </div>
     </form>
+    </div>
 </div>
 {% endblock %}
 

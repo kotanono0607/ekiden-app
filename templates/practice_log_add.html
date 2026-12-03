@@ -7,6 +7,8 @@
     .att-fold.folded .att-body { display: none; }
     .att-fold .fold-icon { transition: transform .15s; }
     .att-fold.folded .fold-icon { transform: rotate(-90deg); }
+    .att-fold .fold-hint::after { content: "押すと畳む"; }
+    .att-fold.folded .fold-hint::after { content: "押すと開いて入れる"; }
     .hide-old .old-player { display: none !important; }
     .section-title {
         font-size: 14px;
@@ -474,6 +476,14 @@
     .restore-modal-actions .btn {
         flex: 1;
     }
+    /* 選んだ色を揃える＝出席 緑・欠席 赤・未回答 灰（出欠・日誌の新規・日誌の詳細で同じ・穴のまとめ4回目 8） */
+    .status-btn.present.active { background: #10b981; border-color: #10b981; color: #fff; }
+    .status-btn.absent.active { background: #ef4444; border-color: #ef4444; color: #fff; }
+    .status-btn.clear.active { background: #6b7280; border-color: #6b7280; color: #fff; border-style: solid; }
+    /* 名前を切らない・1字ずつ縦に折れない（助っ人も・穴のまとめ4回目 7） */
+    .player-row .player-name { min-width: 6em; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+    .guest-row { flex-wrap: wrap; }
+    .guest-row .guest-name-input { flex: 1 1 10em; min-width: 9em; max-width: none; }
 </style>
 {% endblock %}
 
@@ -562,9 +572,9 @@
     </div>
 
     <!-- 出欠入力（練習情報の直後に移動） -->
-    <div class="card mb-3 att-fold" id="attFold">
+    <div class="card mb-3 att-fold folded" id="attFold">
         <div class="card-body">
-            <div class="section-title" role="button" style="cursor:pointer;" onclick="document.getElementById('attFold').classList.toggle('folded')"><i class="bi bi-chevron-down fold-icon"></i> <i class="bi bi-person-check"></i> 出欠入力 <span style="font-size:13px;font-weight:normal;color:var(--text-muted);">（出席 <span id="presentCountHead">0</span>・押すと畳む）</span></div>
+            <div class="section-title" role="button" style="cursor:pointer;" onclick="document.getElementById('attFold').classList.toggle('folded')"><i class="bi bi-chevron-down fold-icon"></i> <i class="bi bi-person-check"></i> 出欠入力 <span style="font-size:13px;font-weight:normal;color:var(--text-muted);">（出席 <span id="presentCountHead">0</span>・欠席 <span id="absentCountHead">0</span>）</span> <span class="fold-hint" style="font-size:13px;font-weight:normal;color:var(--primary,#0d6efd);"></span></div>
             <div class="att-body hide-old" id="attBody">
             <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 6px;">『出欠』の頁と同じ記録です（その日に出欠の頁で入れた分がここに出ています・どちらで入れても同じ）。ここで選ばなかった人の出欠は消しません。</div>
 
@@ -1336,6 +1346,7 @@ function updateSummary() {
     });
     document.getElementById('presentCount').textContent = present;
     const ph = document.getElementById('presentCountHead'); if (ph) ph.textContent = present;
+    const ah = document.getElementById('absentCountHead'); if (ah) ah.textContent = absent;
     document.getElementById('absentCount').textContent = absent;
     document.getElementById('participantsInput').value = present > 0 ? present : '';
 }
