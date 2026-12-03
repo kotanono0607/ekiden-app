@@ -1,0 +1,23 @@
+<div id="race_name_hint" class="form-text" style="font-size:13px;">登録済みの大会名から選ぶと表記が揃います（1字打つと候補が出ます）。</div>
+<div id="race_name_new" style="font-size:13px;display:none;margin-top:8px;padding:8px 12px;border-radius:8px;background:#fff3cd;color:#664d03;border:1px solid #ffe69c;"></div>
+<script>
+(function(){
+  var inp=document.getElementById('race_name'), box=document.getElementById('race_name_new');
+  if(!inp||!box) return;
+  var names=Array.prototype.map.call(document.querySelectorAll('#race_suggestions option'),function(o){return o.value;});
+  var norm=function(s){return (s||'').normalize('NFKC').replace(/\s+/g,'');};
+  var core=function(s){return norm(s).replace(/^第\d+回/,'').replace(/(大会|競走)/g,'');};
+  function check(){
+    var v=inp.value.trim();
+    if(!v||names.indexOf(v)>=0){box.style.display='none';return;}
+    var nv=norm(v), cv=core(v);
+    var same=names.filter(function(n){return norm(n)===nv;});
+    if(same.length){box.innerHTML='表記が少し違います。登録済み：<b></b>';box.querySelector('b').textContent=same[0];box.style.display='';return;}
+    var like=names.filter(function(n){var c=core(n);return cv.length>=2&&c.length>=2&&(c.indexOf(cv)>=0||cv.indexOf(c)>=0);}).slice(0,3);
+    box.textContent='登録済みに無い大会名です。保存すると新しい名前として入ります。'+(like.length?'似た名前：'+like.join('／'):'');
+    box.style.display='';
+  }
+  inp.addEventListener('change',check); inp.addEventListener('blur',check);
+  inp.addEventListener('input',function(){box.style.display='none';});
+})();
+</script>

@@ -389,6 +389,7 @@
             <datalist id="race_suggestions">
                 {% for n in race_names or [] %}<option value="{{ n }}">{% endfor %}
             </datalist>
+            {% include "_race_name_check.html" %}
         </div>
     </div>
 

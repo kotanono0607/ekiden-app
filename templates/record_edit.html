@@ -394,16 +394,9 @@
                    value="{{ record.race_name or '' }}"
                    placeholder="例: 第68回山形県縦断駅伝" list="race_suggestions">
             <datalist id="race_suggestions">
-                <option value="第68回山形県縦断駅伝">
-                <option value="第67回山形県縦断駅伝">
-                <option value="第66回山形県縦断駅伝">
-                <option value="山形県高校駅伝">
-                <option value="東北高校駅伝">
-                <option value="全国高校駅伝">
-                <option value="山形県選手権">
-                <option value="東北選手権">
-                <option value="インターハイ">
+                {% for n in race_names or [] %}<option value="{{ n }}">{% endfor %}
             </datalist>
+            {% include "_race_name_check.html" %}
         </div>
     </div>
 

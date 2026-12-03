@@ -608,6 +608,26 @@ def api_record_check():
     return jsonify({'same_day': out})
 
 
+def _race_name_choices():
+    """大会名の候補＝登録済みの大会＋チームの記録に出てくる大会名（新しい順・同じ名前は1つ）"""
+    race_names = []
+    try:
+        seen = set()
+        for r in sheet_api.get_all_races():
+            n = str(r.get('race_name') or '').strip()
+            if n and n not in seen:
+                seen.add(n); race_names.append(n)
+        for r in sorted(sheet_api.get_all_records(), key=lambda r: str(r.get('date') or ''), reverse=True):
+            n = str(r.get('race_name') or '').strip()
+            if n and n not in seen:
+                seen.add(n); race_names.append(n)
+            if len(race_names) >= 150:
+                break
+    except Exception:
+        pass
+    return race_names
+
+
 @app.route("/record/add", methods=['GET', 'POST'])
 def record_add():
     """記録登録画面"""
@@ -651,22 +671,7 @@ def record_add():
     players = sheet_api.get_all_players()
     selected_player_id = request.args.get('player_id', '')
     today = datetime.now().strftime('%Y-%m-%d')
-    # 大会名の候補＝登録済みの大会＋チームの記録に出てくる大会名（新しい順・同じ名前は1つ）
-    race_names = []
-    try:
-        seen = set()
-        for r in sheet_api.get_all_races():
-            n = str(r.get('race_name') or '').strip()
-            if n and n not in seen:
-                seen.add(n); race_names.append(n)
-        for r in sorted(sheet_api.get_all_records(), key=lambda r: str(r.get('date') or ''), reverse=True):
-            n = str(r.get('race_name') or '').strip()
-            if n and n not in seen:
-                seen.add(n); race_names.append(n)
-            if len(race_names) >= 150:
-                break
-    except Exception:
-        pass
+    race_names = _race_name_choices()
     return render_template('record_add.html',
                            players=players,
                            selected_player_id=selected_player_id,
@@ -730,7 +735,7 @@ def record_edit(row_index):
             record['distance_km'] = str(float(record['distance_m']) / 1000)
         except:
             record['distance_km'] = ''
-    return render_template('record_edit.html', record=record, players=players)
+    return render_template('record_edit.html', record=record, players=players, race_names=_race_name_choices())
 
 # ============ 記録削除 ============
 
