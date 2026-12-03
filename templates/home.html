@@ -103,7 +103,7 @@
 {% if home.pb_updates %}
     {% for p in home.pb_updates %}
     <a class="pb-row{% if loop.index > 5 %} pb-more d-none{% endif %}" href="/player/{{ p.player_id }}">
-        <i class="bi bi-arrow-up-circle-fill pb-icon"></i>
+        {% if p.diff %}<i class="bi bi-arrow-up-circle-fill pb-icon" title="今年度の前の一番より速い"></i>{% else %}<i class="bi bi-star-fill pb-icon" title="今年度の一番（更新ではない）"></i>{% endif %}
         <div class="pb-main">
             <div class="pb-name">{{ p.player_name }}</div>
             <div class="pb-sub">{{ p.date }}　{{ p.race_name }}</div>

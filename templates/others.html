@@ -75,7 +75,7 @@
 <div class="ot-cmp">
     <div class="ot-cmp-title">チームの比べ（{{ event }}{% if grade %}・{{ grade }}{% endif %}）＝上位5人・10人の平均</div>
     <table class="table table-sm mb-0">
-        <thead><tr><th></th><th>チーム</th><th class="text-end">人</th><th class="text-end">上位5人</th><th class="text-end">上位10人</th><th class="text-end">一番</th></tr></thead>
+        <thead><tr><th title="上位5人の平均タイムの順">順位</th><th>チーム</th><th class="text-end">人</th><th class="text-end">上位5人</th><th class="text-end">上位10人</th><th class="text-end">一番</th></tr></thead>
         <tbody>
         {% set own = (compare|selectattr('team', 'equalto', own_team)|list or [none])[0] %}
         {% for c in compare %}
@@ -84,9 +84,11 @@
             <td class="text-end">{% if c[k] %}{{ c[k] }}{% else %}<span class="short" title="{{ 5 if k == 'top5' else 10 }}人に足りない">人数不足<small>（{{ c.n }}/{{ 5 if k == 'top5' else 10 }}人）</small></span>{% endif %}{% if a is not none and b is not none and c.team != own_team %}{% set d = a - b %}<span class="gap{% if d < 0 %} fast{% endif %}">{{ '%+.1f'|format(d) }}秒</span>{% endif %}</td>{% endfor %}
             <td class="text-end">{{ c.best }}</td></tr>
         {% endfor %}
+        {% set shown = compare|map(attribute='team')|list %}
+        {% if not team %}{% for t in teams if t not in shown %}<tr class="text-muted"><td>―</td><td>{{ t }}</td><td class="text-end">0</td><td class="text-end" colspan="3">この種目の記録なし</td></tr>{% endfor %}{% endif %}
         </tbody>
     </table>
-    <div class="ot-cmp-note">小さい数＝自チームとの差（＋遅い・赤の－速い）</div>
+    <div class="ot-cmp-note">順位＝上位5人の平均タイムの順（5人に足りないチームは『―』）。小さい数＝自チームとの差（＋遅い・赤の－速い）</div>
 </div>
 {% endif %}
 

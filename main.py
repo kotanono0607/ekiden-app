@@ -1912,11 +1912,23 @@ def pace_analysis():
     positions = list(range(1, 12))  # 1〜11位
     teams = sheet_api.get_ekiden_teams()
     editions = sheet_api.get_ekiden_editions()
+    # 回→年は大会の記録から取る（回+1956 の決め打ちは 2011・2020 の中止でずれていた＝穴のまとめ7回目 1）
+    kai_year = {}
+    try:
+        from services import ekiden_history
+        for r in sheet_api.get_all_races():
+            if r.get('race_name') == '山形県縦断駅伝競走大会':
+                for x in ekiden_history.get_ekiden_history(r):
+                    if x.get('kai') and x.get('year'):
+                        kai_year.setdefault(int(x['kai']), str(x['year']))
+    except Exception as e:
+        print('pace_analysis kai_year', e)
     return render_template('pace_analysis.html',
                            legs=legs,
                            positions=positions,
                            teams=teams,
-                           editions=editions)
+                           editions=editions,
+                           kai_year=kai_year)
 
 
 @app.route("/api/pace_analysis")

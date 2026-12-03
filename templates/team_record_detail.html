@@ -309,6 +309,7 @@
         <div class="empty-state">
             <i class="bi bi-flag"></i>
             <p class="mb-0">区の記録はまだ繋がっていません</p>
+            {% if record.race_id and race and '駅伝' in (race.race_name or '') %}<p class="small mt-1 mb-0">区ごとの記録（チームが分からない物も含む）は <a href="/ekiden/{{ record.race_id }}">大会の頁</a> で見られます</p>{% endif %}
         </div>
         {% endif %}
     </div>

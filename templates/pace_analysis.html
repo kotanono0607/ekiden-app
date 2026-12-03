@@ -314,7 +314,7 @@
                 <label for="editionSelect">大会回数</label>
                 <select id="editionSelect" class="form-select">
                     {% for edition in editions %}
-                    <option value="{{ edition }}">第{{ edition }}回（{{ edition + 1956 }}年）</option>
+                    <option value="{{ edition }}">第{{ edition }}回{% if kai_year.get(edition) %}（{{ kai_year[edition] }}年）{% endif %}</option>
                     {% endfor %}
                 </select>
             </div>
