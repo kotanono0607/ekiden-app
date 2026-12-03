@@ -4,6 +4,10 @@
 
 {% block extra_css %}
 <style>
+    .att-fold.folded .att-body { display: none; }
+    .att-fold .fold-icon { transition: transform .15s; }
+    .att-fold.folded .fold-icon { transform: rotate(-90deg); }
+    .hide-old .old-player { display: none !important; }
     .section-title {
         font-size: 14px;
         font-weight: 600;
@@ -558,9 +562,10 @@
     </div>
 
     <!-- 出欠入力（練習情報の直後に移動） -->
-    <div class="card mb-3">
+    <div class="card mb-3 att-fold" id="attFold">
         <div class="card-body">
-            <div class="section-title"><i class="bi bi-person-check"></i> 出欠入力</div>
+            <div class="section-title" role="button" style="cursor:pointer;" onclick="document.getElementById('attFold').classList.toggle('folded')"><i class="bi bi-chevron-down fold-icon"></i> <i class="bi bi-person-check"></i> 出欠入力 <span style="font-size:13px;font-weight:normal;color:var(--text-muted);">（出席 <span id="presentCountHead">0</span>・押すと畳む）</span></div>
+            <div class="att-body hide-old" id="attBody">
             <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 6px;">『出欠』の頁と同じ記録です（その日に出欠の頁で入れた分がここに出ています・どちらで入れても同じ）。ここで選ばなかった人の出欠は消しません。</div>
 
             <div class="summary-inline">
@@ -578,7 +583,7 @@
             </div>
 
             {% for player in players %}{% set st = (att_by.get(player.id|string) or {}).get('status', '') %}
-            <div class="player-row">
+            <div class="player-row{% if not player.recent and not st %} old-player{% endif %}">
                 {% if player.category %}<span class="player-category">{{ player.category }}</span>{% endif %}
                 <div class="player-name">{{ player.name }}</div>
                 <div class="status-btns">
@@ -591,6 +596,8 @@
             {% else %}
             <div class="text-center py-3 text-muted">選手が登録されていません</div>
             {% endfor %}
+            {% set n_old = players|rejectattr('recent')|list|length %}
+            {% if n_old %}<button type="button" class="btn btn-link w-100" onclick="document.getElementById('attBody').classList.remove('hide-old'); this.remove();">ほかの人も出す（しばらく記録・出欠の無い人 {{ n_old }}名）</button>{% endif %}
 
             <div class="guest-section">
                 <div class="guest-header">
@@ -602,6 +609,7 @@
                 <div id="guestList"></div>
             </div>
             <input type="hidden" name="guest_count" id="guestCount" value="0">
+            </div>
         </div>
     </div>
 
@@ -1292,6 +1300,7 @@ function setAllStatus(status) {
     document.querySelectorAll('.player-row').forEach(row => {
         const input = row.querySelector('input[id^="status_"]:not([id^="guest_status_"])');
         if (!input || input.value) return;
+        if (row.classList.contains('old-player') && row.closest('.hide-old')) return;  // 畳んだ人は出席にしない
         input.value = status;
         row.querySelectorAll('.status-btns .status-btn').forEach(btn => {
             btn.classList.toggle('active', btn.textContent.trim() === status);
@@ -1326,6 +1335,7 @@ function updateSummary() {
         }
     });
     document.getElementById('presentCount').textContent = present;
+    const ph = document.getElementById('presentCountHead'); if (ph) ph.textContent = present;
     document.getElementById('absentCount').textContent = absent;
     document.getElementById('participantsInput').value = present > 0 ? present : '';
 }

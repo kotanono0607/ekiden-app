@@ -1501,9 +1501,10 @@ def practice_log_add():
     weather_list = sheet_api.get_master_choices('weather_list')
     date = request.args.get('date', datetime.now().strftime('%Y-%m-%d'))
 
-    # 出欠入力用のデータ
-    all_players = sheet_api.get_all_players()
+    # 出欠入力用のデータ＝出欠の頁と同じ人の範囲（最近の人が先・ほかは畳む・穴のまとめ3回目 6）
+    all_players = sheet_api.mark_recent(sheet_api.get_all_players())
     players = [p for p in all_players if str(p.get('status', 'TRUE')).upper() != 'FALSE']
+    players.sort(key=lambda p: (not p['recent'], sheet_api.kana_key(p)))
 
     # その日に出欠の頁で入れた分を、ここにも出す（同じ記録・穴のまとめ12-03 D23）
     att_by = {str(a.get('player_id')): a for a in sheet_api.get_attendance_by_date(date)}
