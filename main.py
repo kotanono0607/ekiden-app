@@ -1031,12 +1031,21 @@ def team_records():
     try:
         all_records = sheet_api.get_all_team_records()
         # タイムも順位も無い行（県縦断の日ごとの見出しだけ）はカードにしない＝駅伝の頁へまとめて案内
-        records = [r for r in all_records if r.get('total_time') or r.get('rank')]
-        hidden = [r for r in all_records if r not in records]
-        records.sort(key=lambda r: str(r.get('date') or ''), reverse=True)  # 新しい順
         race_list = sheet_api.get_all_races()
         race_dict = {r.get('race_id'): r for r in race_list}
-        return render_template('team_records.html', records=records, race_dict=race_dict, hidden_count=len(hidden))
+        # 県縦断は日ごと（1〜3日目）の行がばらばらに並ぶ＝回ごとに1枚へまとめ、総合と日ごとを出す（12-03 穴A1）
+        kj_ids = {r.get('race_id') for r in race_list if KENJUDAN_PARENT in (r.get('race_name') or '')}
+        records = [r for r in all_records if r.get('race_id') not in kj_ids and (r.get('total_time') or r.get('rank'))]
+        parent = next((r for r in race_list if r.get('race_name') == KENJUDAN_PARENT), None)
+        if parent:
+            from services.ekiden_history import get_ekiden_history
+            for h in get_ekiden_history(parent):
+                if h.get('total_time') or h.get('days'):
+                    records.append({'kj': True, 'race_id': parent.get('race_id'), 'edition': h['kai'],
+                                    'date': h.get('date') or h.get('year') or '', 'total_time': h.get('total_time'),
+                                    'rank': h.get('rank'), 'total_teams': h.get('total_teams'), 'days': h.get('days') or []})
+        records.sort(key=lambda r: str(r.get('date') or ''), reverse=True)  # 新しい順
+        return render_template('team_records.html', records=records, race_dict=race_dict, hidden_count=0)
     except Exception as e:
         flash(f'エラーが発生しました: {str(e)}', 'danger')
         return render_template('team_records.html', records=[], race_dict={}, hidden_count=0)

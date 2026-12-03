@@ -139,6 +139,8 @@ def get_ekiden_history(race):
             e['rank'] = _rank(t.get('rank')) or e['rank']
             e['total_teams'] = _rank(t.get('total_teams')) or e['total_teams']
         e['team_record_id'] = t.get('team_record_id')
+        if kj:
+            continue  # 県縦断のチーム記録は日ごと（1〜3日目）の行＝チームの数ではない（数えると総合が隠れる・12-03）
         e.setdefault('trs', []).append({'name': str(t.get('team_name') or '').strip(), 'total_time': _short(t.get('total_time')),
                                         'rank': _rank(t.get('rank')), 'sec': _sec(t.get('total_time'))})
 
