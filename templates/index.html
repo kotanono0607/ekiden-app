@@ -153,7 +153,7 @@
     </div>
 </div>
 
-{% if inactive_players %}<div class="small text-muted px-1 mb-2">しばらく記録・出欠の無い人 {{ inactive_players|length }}名は出していません（下の『区分』で『しばらく記録の無い人』を選ぶと出ます）</div>{% endif %}
+{% if inactive_players %}<div class="px-1 mb-2"><button type="button" class="btn btn-outline-secondary btn-sm" id="showOldBtn" onclick="toggleOld()">ほかの {{ inactive_players|length }}名も出す</button></div>{% endif %}
 <!-- 検索バー -->
 <div class="search-bar">
     <div class="row g-2">
@@ -238,6 +238,14 @@
 document.getElementById('searchInput').addEventListener('input', filterPlayers);
 document.getElementById('categoryFilter').addEventListener('change', filterPlayers);
 
+let showOld = false;
+function toggleOld() {
+    showOld = !showOld;
+    const btn = document.getElementById('showOldBtn');
+    btn.textContent = showOld ? 'しばらく記録・出欠の無い人を畳む' : 'ほかの {{ inactive_players|length if inactive_players else 0 }}名も出す';
+    filterPlayers();
+}
+
 function filterPlayers() {
     const searchText = document.getElementById('searchInput').value.toLowerCase();
     const categoryFilter = document.getElementById('categoryFilter').value;
@@ -255,8 +263,8 @@ function filterPlayers() {
             // 「---」を選択した場合は非現役選手のみ表示
             matchCategory = (status === 'inactive');
         } else if (categoryFilter === '') {
-            // 区分未選択の場合は現役選手のみ表示
-            matchCategory = (status === 'active');
+            // 区分未選択の場合は現役選手のみ（『ほかの n名も出す』を押した時は全員）
+            matchCategory = (status === 'active') || showOld;
         } else {
             // 特定カテゴリを選択した場合は現役選手のみ
             matchCategory = (status === 'active') && (category === categoryFilter);

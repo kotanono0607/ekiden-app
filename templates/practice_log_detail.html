@@ -683,10 +683,9 @@ function renderPaceRun(menu) {
 
 function renderInterval(menu) {
     let detail = '';
-    // 単位を出す（穴のまとめ4回目 17）：数字だけの設定・タイムは秒（入れる頁の見本が秒）・数字だけのレストは単位が分からない
-    const bare = v => /^\s*\d+(\.\d+)?\s*$/.test(String(v || ''));
-    if (menu.pace) detail += `設定: ${escapeHtml(menu.pace)}${bare(menu.pace) ? '秒' : ''}`;
-    if (menu.rest) detail += (detail ? ' / ' : '') + `レスト: ${escapeHtml(menu.rest)}${bare(menu.rest) ? '（単位なし＝m か秒かは書いていない）' : ''}`;
+    // 入っている値をそのまま出す（頁で単位を足すのは推し量り・12-03 穴のまとめ5回目。新しく入れる時は入れる頁が単位を付ける）
+    if (menu.pace) detail += `設定: ${escapeHtml(menu.pace)}`;
+    if (menu.rest) detail += (detail ? ' / ' : '') + `レスト: ${escapeHtml(menu.rest)}`;
 
     let html = `
         <div class="menu-item">
@@ -711,7 +710,7 @@ function renderInterval(menu) {
             html += `
                 <tr>
                     <td>${t.rep}本目</td>
-                    <td>${escapeHtml(t.time)}${/^\s*\d+(\.\d+)?\s*$/.test(String(t.time || '')) ? '秒' : ''}</td>
+                    <td>${escapeHtml(t.time)}</td>
                 </tr>
             `;
         });

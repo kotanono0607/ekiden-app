@@ -645,7 +645,8 @@ def api_record_check():
     if pid and date:
         for r in sheet_api.get_records_by_player(pid):
             if str(r.get('date') or '')[:10] == date[:10]:
-                out.append({'event': r.get('event_label') or r.get('event') or r.get('section'), 'time': r.get('time'),
+                ev = r.get('event') or (f"{r.get('section')}区" if str(r.get('section') or '').isdigit() else r.get('event_label'))
+                out.append({'event': ev, 'time': r.get('time'),
                             'race_name': r.get('race_name')})
     return jsonify({'same_day': out})
 
