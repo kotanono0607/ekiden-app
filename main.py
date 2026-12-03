@@ -1331,7 +1331,7 @@ def team_record_section_add(team_record_id):
         # 大会情報を取得
         race = sheet_api.get_race_by_id(team_record.get('race_id'))
         race_name = race.get('race_name', '') if race else ''
-        race_type = race.get('type', '') if race else ''
+        race_type = '駅伝'  # チーム記録の区＝いつも駅伝（大会の type は『陸協』『実業団』など別の分け方・12-03）
 
         # Recordsテーブルに追加
         sheet_api.add_record(
@@ -1356,6 +1356,10 @@ def team_record_section_add(team_record_id):
 
 # ============ マスタ管理 ============
 
+# 大会の追加の種別（トラック・ロード・駅伝）と重要度（A・B・C）・出欠は頁に固定＝マスタは読まない
+MASTERS_NOT_USED = {'race_type_list', 'importance_list', 'attendance_status_list'}
+
+
 @app.route("/masters")
 def masters():
     """マスタ管理画面"""
@@ -1365,6 +1369,8 @@ def masters():
         grouped = {}
         for m in all_masters:
             t = m.get('type', '未分類')
+            if t in MASTERS_NOT_USED:  # どの画面も読まない種別＝変えても何も起きないので出さない（12-03）
+                continue
             if t not in grouped:
                 grouped[t] = []
             grouped[t].append(m)
