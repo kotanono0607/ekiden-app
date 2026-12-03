@@ -423,7 +423,7 @@
     </a>
     <a href="{{ url_for('practice_log_add') }}" class="quick-action-btn success">
         <i class="bi bi-journal-plus"></i>
-        <span>練習日誌</span>
+        <span>日誌を書く</span>
     </a>
     <a href="{{ url_for('attendance') }}" class="quick-action-btn info">
         <i class="bi bi-person-check"></i>
@@ -431,7 +431,7 @@
     </a>
     <a href="{{ url_for('practice_logs') }}" class="quick-action-btn secondary">
         <i class="bi bi-journal-text"></i>
-        <span>日誌一覧</span>
+        <span>日誌を見る</span>
     </a>
 </div>
 
@@ -479,6 +479,13 @@
             {% endfor %}
         {% endfor %}
     </div>
+
+    {% if month_empty %}
+    <div class="text-center py-2" style="font-size: 14px; color: var(--text-muted);">
+        {{ month }}月の予定・日誌はまだ登録されていません
+        {% if upcoming %}<div class="mt-1" style="color: var(--text-color);">これからの予定：{% for e in upcoming %}{{ e.date[5:]|replace('-', '/') }} {{ e.title }}{% if not loop.last %}／{% endif %}{% endfor %}</div>{% endif %}
+    </div>
+    {% endif %}
 
     <!-- 凡例 -->
     <div class="legend">

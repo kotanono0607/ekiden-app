@@ -1280,8 +1280,14 @@ def calendar_view():
             next_year += 1
 
         event_types = sheet_api.get_master_choices('event_type_list')
+        # 空の月＝『登録が無い』と分かるように出し、これからの予定を3つ添える（穴のまとめ12-03 C17）
+        ym = f"{year}-{month:02d}"
+        month_empty = not events and not any(str(d).startswith(ym) for d in logs_by_date)
+        upcoming = [e for e in sheet_api.get_all_events() if str(e.get('date', '')) >= today.strftime('%Y-%m-%d')][:3] if month_empty else []
 
         return render_template('calendar.html',
+                               month_empty=month_empty,
+                               upcoming=upcoming,
                                year=year,
                                month=month,
                                month_days=month_days,
