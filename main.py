@@ -321,6 +321,18 @@ def section_label_filter(s):
     return f"{int(m.group(1))}区" if m else v
 
 
+@app.template_filter('memo_parts')
+def memo_parts_filter(memo):
+    """記録のメモを（字, 出典の URL の並び）に分ける＝長い URL は『出典』の入口に畳む（穴のまとめ3回目 12）。
+    『（2026-11-29 kota 確認）』のような入れた時の覚え書きも頁には出さない（編集の頁には全部残る）"""
+    s = str(memo or '')
+    urls = re.findall(r'https?://[^\s（）()]+', s)
+    t = re.sub(r'https?://[^\s（）()]+', ' ', s)
+    t = re.sub(r'（[^（）]*(?:kota|確認|確定)[^（）]*）', '', t)
+    t = re.sub(r'\s+', ' ', t).strip(' ／/・:：')
+    return t, urls
+
+
 @app.template_filter('ekiden_leg')
 def ekiden_leg_filter(record):
     """駅伝の区の見せ方を揃える＝『4区 亀岡~高畠』（区の番号と区間名が別の欄に入っているので両方を出す・穴のまとめ12-03 C15）"""
