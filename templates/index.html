@@ -187,7 +187,7 @@
                 {{ player.name[:1] if player.name else '?' }}
             </div>
             <div class="player-info">
-                <div class="player-name">{{ player.name }}</div>
+                <div class="player-name">{{ player.name }} {% if player.name_unsure %}<span class="badge bg-warning text-dark" style="font-size:12px;font-weight:600;vertical-align:middle;" title="姓しか分かっていません（調べている途中）">下の名前 確認中</span>{% endif %}</div>
                 <div class="player-meta">
                     {% if player.category %}<span><i class="bi bi-tag"></i> {{ player.category }}</span>{% endif %}
                     {% if player.aff_now %}<span><i class="bi bi-building"></i> {{ player.aff_now }}</span>{% elif player.aff_then %}<span class="text-muted"><i class="bi bi-building"></i> {{ player.aff_then }}</span>{% endif %}
@@ -213,7 +213,7 @@
                 {{ player.name[:1] if player.name else '?' }}
             </div>
             <div class="player-info">
-                <div class="player-name" style="opacity: 0.8;">{{ player.name }}</div>
+                <div class="player-name" style="opacity: 0.8;">{{ player.name }} {% if player.name_unsure %}<span class="badge bg-warning text-dark" style="font-size:12px;font-weight:600;vertical-align:middle;" title="姓しか分かっていません（調べている途中）">下の名前 確認中</span>{% endif %}</div>
                 <div class="player-meta">
                     {% if player.status %}<span><i class="bi bi-person-dash"></i> {{ player.status }}</span>{% endif %}
                     {% if player.category %}<span><i class="bi bi-tag"></i> {{ player.category }}</span>{% endif %}

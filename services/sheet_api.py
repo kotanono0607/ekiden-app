@@ -158,6 +158,8 @@ def _player_out(pid, d):
         p['name'] = f"（名前不明 {pid}）"  # 名前の無い選手（データの直しはチーム基盤）
     elif not p['name_mei'] and p['name'] in _dup_names():
         p['name'] = f"{p['name']}（姓だけ・{pid}）"  # 姓しか分からない人が2人＝見分けが付くように
+    # 姓しか分からない人（下の名前を調べている途中）＝名簿と選手の頁に「下の名前 確認中」を出す（穴のまとめ3回目 3）
+    p['name_unsure'] = bool(name) and not p['name_mei'] and '・' not in name
     p['status'] = d.get('status') or '現役'
     _birth_or_grade(p, d)
     # 所属：12-02 に記録から入れた物は「NDソフト（2026年の大会）」＝大会の時の所属。今の所属と分けて見せる

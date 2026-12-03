@@ -493,6 +493,7 @@
         {% endif %}
     </div>
     <div class="profile-name">{{ player.name }}</div>
+    {% if player.name_unsure %}<div style="margin:4px 0;"><span class="badge bg-warning text-dark" style="font-size:12px;font-weight:600;vertical-align:middle;" title="姓しか分かっていません（調べている途中）">下の名前 確認中</span></div><div style="font-size:13px;opacity:.85;margin-bottom:4px;">姓しか分かっていません。下の名前を調べています（同じ姓の別の人の記録とは分けています）。</div>{% endif %}
     {% if player.registration_number %}
     <div class="profile-reg-no">No. {{ player.registration_number }}</div>
     {% endif %}
