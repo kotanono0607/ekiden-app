@@ -257,17 +257,10 @@
             <div class="stat-label">出場回数</div>
         </div>
         {# 区間数＝回ごとの実際の区の数（大会の登録の数ではない・穴のまとめ4回目 3） #}
-        {% set nks = [] %}
-        {% for h in (history or []) %}{% if h.legs %}{% set _ = nks.append(h.legs|map(attribute='leg')|unique|list|length) %}{% endif %}{% endfor %}
-        {% if nks %}
+        {% if leg_n %}
         <div class="stat-item">
-            <div class="stat-value">{{ nks[0] }}</div>
-            <div class="stat-label">区間数（第{{ history[0].kai }}回）</div>
-        </div>
-        {% elif race.section_count %}
-        <div class="stat-item">
-            <div class="stat-value">{{ race.section_count }}</div>
-            <div class="stat-label">区間数</div>
+            <div class="stat-value">{{ leg_n }}</div>
+            <div class="stat-label">区間数（第{{ leg_kai }}回）</div>
         </div>
         {% endif %}
     </div>
@@ -285,7 +278,7 @@
             <div class="record-main">
                 <div class="record-top-row">
                     <div class="record-date">{{ h.date or h.year }}</div>
-                    <span class="record-team-name">{% if h.legs %}{% set nk = h.legs|map(attribute='leg')|unique|list|length %}{{ nk }}区間{% if h.legs|length > nk %}・{{ h.legs|length }}人{% endif %}{% else %}区の記録なし{% endif %}</span>
+                    <span class="record-team-name">{% if h.legs %}{% set nk = h.legs|map(attribute='leg')|unique|list|length %}{{ h.leg_label }}{% if h.legs|length > nk %}・{{ h.legs|length }}人{% endif %}{% else %}区の記録なし{% endif %}</span>
                 </div>
                 {% if h.n_team_totals >= 2 %}
                 {# 2チーム以上＝各チームの合計は下の行に並べる（1つだけ大きく出すと、どちらのチームか分からない） #}

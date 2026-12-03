@@ -186,7 +186,7 @@
                 <div class="race-name">{{ race.race_name }}</div>
                 <div class="race-meta">
                     {% if race.location %}{{ race.location }}{% endif %}
-                    {% if race.section_count %}{{ race.section_count }}区間{% endif %}
+                    {% if race.leg_n %}{{ race.leg_n }}区間（第{{ race.leg_kai }}回）{% endif %}
                 </div>
             </div>
             <i class="bi bi-chevron-right race-arrow"></i>

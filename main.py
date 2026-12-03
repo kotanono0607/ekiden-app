@@ -1142,6 +1142,10 @@ def ekiden_menu():
                                and r.get('race_name', '') != KENJUDAN_PARENT)]
         # 県縦断を一番上に（チームの本命の大会・穴のまとめ12-03 C12）。ほかは今の並びのまま
         ekiden_races.sort(key=lambda r: r.get('race_name', '') != KENJUDAN_PARENT)
+        # 区間数＝区の記録が在る一番新しい回の実数（大会の登録の数は全部 7 のままだった・12-03）＝大会の頁と同じ
+        from services.ekiden_history import get_ekiden_history, latest_leg_count
+        for r in ekiden_races:
+            r['leg_kai'], r['leg_n'] = latest_leg_count(get_ekiden_history(r))
         return render_template('ekiden_menu.html', ekiden_races=ekiden_races)
     except Exception as e:
         flash(f'エラーが発生しました: {str(e)}', 'danger')
@@ -1173,7 +1177,9 @@ def ekiden_race_detail(race_id):
 
         from services.ekiden_history import get_ekiden_history
         history = get_ekiden_history(race)
-        return render_template('ekiden_race_detail.html', race=race, records=records, history=history)
+        from services.ekiden_history import latest_leg_count
+        leg_kai, leg_n = latest_leg_count(history)
+        return render_template('ekiden_race_detail.html', race=race, records=records, history=history, leg_kai=leg_kai, leg_n=leg_n)
     except Exception as e:
         flash(f'エラーが発生しました: {str(e)}', 'danger')
         return redirect(url_for('ekiden_menu'))

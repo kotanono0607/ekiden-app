@@ -342,3 +342,28 @@ def _fill_kenjudan(eds, players=None, names=None):
             h, rem = divmod(int(round(tot)), 3600)
             e['total_time'] = f"{h}:{rem // 60:02d}:{rem % 60:02d}"
             e['rank'] = str(1 + sum(1 for t, v in totals.items() if full[t] == ndays and v < tot))
+
+
+def _legs_full(h):
+    """その回の区が1区から最後の区まで揃っていれば区の数・欠けていれば None"""
+    nums = set()
+    for x in h.get('legs') or []:
+        try:
+            nums.add(int(x.get('leg')))
+        except (TypeError, ValueError):
+            return None
+    return max(nums) if nums and nums == set(range(1, max(nums) + 1)) else None
+
+
+def latest_leg_count(history):
+    """区が1区から最後の区まで揃っている一番新しい回の (回, 区の数)。無ければ (None, None)。
+    駅伝のメニューと大会の頁で同じ数を出す（12-03・大会の登録の数は全部 7 のままだった／欠けた回＝しらかわ第24回の2区だけ、では数えない）。
+    あわせて各回に leg_label（揃った回＝『n区間』・欠けた回＝『n区の記録』）を付ける"""
+    out = (None, None)
+    for h in history or []:
+        full = _legs_full(h)
+        nk = len({x.get('leg') for x in h.get('legs') or []})
+        h['leg_label'] = f'{full}区間' if full else (f'{nk}区の記録' if nk else '')
+        if full and out == (None, None):
+            out = (h.get('kai'), full)
+    return out
