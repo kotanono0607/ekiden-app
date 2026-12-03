@@ -148,6 +148,7 @@
             </div>
             <i class="bi bi-chevron-right record-arrow"></i>
         </div>
+        {% if record.note %}<div class="record-date mt-1"><i class="bi bi-info-circle"></i> {{ record.note }}</div>{% endif %}
     </a>
     {% else %}
     <a href="/team_record/{{ record.team_record_id }}" class="record-card">

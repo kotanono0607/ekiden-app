@@ -14,6 +14,18 @@ _VARIANT = str.maketrans({'條': '条', '將': '将', '髙': '高', '﨑': '崎'
                           '濱': '浜', '廣': '広', '櫻': '桜', '嶋': '島', '德': '徳', '惠': '恵', '藏': '蔵', '實': '実', '淺': '浅'})
 
 
+# 県縦断の回ごとの注（公式のコース表に在る事実だけ・12-03 穴A5・A7）
+KJ_NOTES = {69: '第8区（狩川〜古口・約20km）が無かった回＝28区。1日目は10区間 93.5km（ふだんは11区間 約113km）なので、1日目と3日間の合計はほかの回と比べられない（公式のコース表）'}
+
+
+def kj_note(kai, n_legs):
+    if kai in KJ_NOTES:
+        return KJ_NOTES[kai]
+    if kai < 60 and n_legs == 28:
+        return '28区の時代の回（第60回から29区）'
+    return ''
+
+
 def name_key(s):
     s = unicodedata.normalize('NFKC', str(s or '')).translate(_VARIANT)
     return re.sub(r'[\s・･.]', '', s)
@@ -182,7 +194,8 @@ def get_ekiden_history(race):
                     'total_teams': e['total_teams'], 'days': days, 'legs': legs, 'team_record_id': e.get('team_record_id', ''), 'leg_sum': leg_sum, 'multi': bool(n_extra), 'split': split or [], 'n_team_totals': len([t for t in e.get('trs') or [] if t.get('sec')]),
                     'team_totals': [{'name': (t['name'] + 'チーム' if len(t['name']) == 1 else t['name']), 'total_time': t['total_time'], 'rank': t['rank']}
                                     for t in e.get('trs') or [] if t.get('sec')],
-                    'named': sum(1 for x in legs if x['player_name'] != '（名前不明）')})
+                    'named': sum(1 for x in legs if x['player_name'] != '（名前不明）'),
+                    'note': kj_note(kai, len(legs)) if kj else ''})
     return sorted(out, key=lambda x: x['kai'], reverse=True)
 
 

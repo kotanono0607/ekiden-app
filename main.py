@@ -1043,7 +1043,7 @@ def team_records():
                 if h.get('total_time') or h.get('days'):
                     records.append({'kj': True, 'race_id': parent.get('race_id'), 'edition': h['kai'],
                                     'date': h.get('date') or h.get('year') or '', 'total_time': h.get('total_time'),
-                                    'rank': h.get('rank'), 'total_teams': h.get('total_teams'), 'days': h.get('days') or []})
+                                    'rank': h.get('rank'), 'total_teams': h.get('total_teams'), 'days': h.get('days') or [], 'note': h.get('note')})
         records.sort(key=lambda r: str(r.get('date') or ''), reverse=True)  # 新しい順
         return render_template('team_records.html', records=records, race_dict=race_dict, hidden_count=0)
     except Exception as e:
