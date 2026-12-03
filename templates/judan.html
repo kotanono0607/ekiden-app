@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}県縦断駅伝 コース動画{% endblock %}
+{% block extra_css %}
+<style>
+    .jd-head h4 { margin-bottom: 4px; }
+    .jd-head p { font-size: 14px; color: var(--text-muted); margin-bottom: 12px; }
+    .jd-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .jd-tools a { flex: 1 1 140px; }
+    .jd-title { font-weight: 700; margin: 14px 0 8px; }
+    .jd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+    .jd-card { display: block; background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 10px; overflow: hidden; color: var(--text-color); text-decoration: none; }
+    .jd-card img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; background: #222; }
+    .jd-card .jd-body { padding: 6px 8px 8px; }
+    .jd-card .jd-leg { font-weight: 700; font-size: 15px; }
+    .jd-card .jd-route { font-size: 14px; }
+    .jd-card .jd-sub { font-size: 13px; color: var(--text-muted); }
+    .jd-note { font-size: 13px; color: var(--text-muted); margin-top: 12px; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="jd-head">
+    <h4><i class="bi bi-camera-video text-danger"></i> 県縦断駅伝</h4>
+    <p>コース動画（1〜29区）と、大会の日に使う道具。押すと YouTube や道具が開きます。</p>
+</div>
+
+<div class="jd-tools">
+    {% for name, url, icon in tools %}<a class="btn btn-outline-primary btn-sm" href="{{ url }}" target="_blank" rel="noopener"><i class="bi {{ icon }}"></i> {{ name }}</a>{% endfor %}
+</div>
+
+<div class="jd-title"><i class="bi bi-broadcast"></i> 監察者配信（YouTube ライブ）</div>
+<div class="jd-tools">
+    {% for name, url in live %}<a class="btn btn-outline-danger btn-sm" href="{{ url }}" target="_blank" rel="noopener"><i class="bi bi-youtube"></i> {{ name }}</a>{% endfor %}
+</div>
+<div class="jd-note mt-0 mb-2">映像が止まることがあります。</div>
+
+<div class="jd-title" id="course"><i class="bi bi-signpost-split"></i> コース動画（区を押すと動画）</div>
+<div class="jd-grid">
+    {% for c in course %}
+    <a class="jd-card" id="leg{{ c.leg }}" href="{{ c.url }}" target="_blank" rel="noopener">
+        <img src="{{ c.thumb }}" alt="{{ c.leg }}区 {{ c.route }}" loading="lazy">
+        <div class="jd-body">
+            <div class="jd-leg">{{ c.leg }}区 <span class="jd-sub">{{ c.km }}km</span></div>
+            <div class="jd-route">{{ c.route }}</div>
+            <div class="jd-sub">{{ c.shot[:4] }}年{{ c.shot[5:7]|int }}月 撮影 ・ <span onclick="event.preventDefault(); location.href='/ekiden/leg/{{ c.leg }}'" style="text-decoration:underline;">区の歴代</span></div>
+        </div>
+    </a>
+    {% endfor %}
+</div>
+<div class="jd-note">動画はチームの YouTube（南陽東置賜駅伝）。1〜21区は2024年5月、22〜29区は2026年4月に撮影。</div>
+{% endblock %}

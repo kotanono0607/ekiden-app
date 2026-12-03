@@ -1057,7 +1057,15 @@ def ekiden_leg_history(kukan):
     if h.get('error'):
         flash(h['error'], 'warning')
         return redirect(url_for('ekiden_menu'))
-    return render_template('ekiden_leg_history.html', h=h)
+    from services import judan_links
+    return render_template('ekiden_leg_history.html', h=h, course=judan_links.course_of(kukan))
+
+
+@app.route("/judan")
+def judan_links_page():
+    """県縦断駅伝：コース動画（1〜29区）・監察者配信・タイム差報告ツール（チームの Google サイトから移した・kota 12-04）"""
+    from services import judan_links
+    return render_template('judan.html', course=judan_links.course_list(), tools=judan_links.TOOLS, live=judan_links.LIVE)
 
 @app.route("/race/add", methods=['GET', 'POST'])
 def race_add():

@@ -32,6 +32,7 @@
         {% for n, name in h.legs %}<option value="{{ n }}" {% if n == h.kukan %}selected{% endif %}>{{ name }}</option>{% endfor %}
     </select>
 </form>
+{% if course %}<a class="btn btn-outline-danger btn-sm mb-2" href="{{ course.url }}" target="_blank" rel="noopener"><i class="bi bi-youtube"></i> この区のコース動画（{{ course.route }} {{ course.km }}km）</a>{% endif %}
 {% if h.best %}
 <div class="lh-best"><i class="bi bi-trophy text-warning"></i> この区の一番（データの在る回の中）：{{ h.best.time|st }} {{ h.best.name or '（名前なし）' }}（{{ h.best.team }}・第{{ h.best.kai }}回）</div>
 {% endif %}
