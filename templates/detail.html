@@ -652,11 +652,26 @@
         </div>
     </div>
 
+    <!-- 年度・種目で絞る（穴のまとめ4回目 13） -->
+    {% set fys = [] %}{% set evs = [] %}
+    {% for record in records %}{% set y = (record.date or '')[:4]|int %}{% set mo = (record.date or '')[5:7]|int %}{% if y %}{% set fy = y if mo >= 4 else y - 1 %}{% if fy not in fys %}{% set _ = fys.append(fy) %}{% endif %}{% endif %}{% set ev = '駅伝' if record.race_type == '駅伝' else (record.event_label or '') %}{% if ev and ev not in evs %}{% set _ = evs.append(ev) %}{% endif %}{% endfor %}
+    <div class="d-flex gap-2 px-3 pt-2">
+        <select class="form-select form-select-sm" id="recFy" aria-label="年度で絞る">
+            <option value="">すべての年度</option>
+            {% for fy in fys|sort(reverse=true) %}<option value="{{ fy }}">{{ fy }}年度</option>{% endfor %}
+        </select>
+        <select class="form-select form-select-sm" id="recEv" aria-label="種目で絞る">
+            <option value="">すべての種目</option>
+            {% for e in evs|sort %}<option value="{{ e }}">{{ e }}</option>{% endfor %}
+        </select>
+    </div>
+    <div class="px-3 pt-1 small text-muted" id="recHit" style="display:none;"></div>
+
     <!-- すべての記録 -->
     <div class="record-panel active" data-panel="all">
         <div class="section-body" style="padding: 8px 12px;">
             {% for record in records %}
-            <div class="record-item">
+            <div class="record-item" data-fy="{% set y = (record.date or '')[:4]|int %}{% set mo = (record.date or '')[5:7]|int %}{{ (y if mo >= 4 else y - 1) if y else '' }}" data-ev="{{ '駅伝' if record.race_type == '駅伝' else (record.event_label or '') }}">
                 <div class="record-date-col">
                     <div class="record-date">{{ record.date }}</div>
                     {% if record.race_type == '駅伝' %}
@@ -713,7 +728,7 @@
             {% set ekiden_records = records|selectattr('race_type', 'equalto', '駅伝')|list %}
             {% if ekiden_records %}
             {% for record in ekiden_records %}
-            <div class="record-item">
+            <div class="record-item" data-fy="{% set y = (record.date or '')[:4]|int %}{% set mo = (record.date or '')[5:7]|int %}{{ (y if mo >= 4 else y - 1) if y else '' }}" data-ev="{{ '駅伝' if record.race_type == '駅伝' else (record.event_label or '') }}">
                 <div class="record-date">{{ record.date }}</div>
                 {% if record.race_name and record.section %}
                     {% if '縦断駅伝' in record.race_name %}
@@ -766,7 +781,7 @@
             {% set track_records = records|selectattr('race_type', 'equalto', 'トラック')|list %}
             {% if track_records %}
             {% for record in track_records %}
-            <div class="record-item">
+            <div class="record-item" data-fy="{% set y = (record.date or '')[:4]|int %}{% set mo = (record.date or '')[5:7]|int %}{{ (y if mo >= 4 else y - 1) if y else '' }}" data-ev="{{ '駅伝' if record.race_type == '駅伝' else (record.event_label or '') }}">
                 <div class="record-date">{{ record.date }}</div>
                 <div class="record-main">
                     <div class="record-main-row">
@@ -802,7 +817,7 @@
             {% set road_records = records|selectattr('race_type', 'equalto', 'ロード')|list %}
             {% if road_records %}
             {% for record in road_records %}
-            <div class="record-item">
+            <div class="record-item" data-fy="{% set y = (record.date or '')[:4]|int %}{% set mo = (record.date or '')[5:7]|int %}{{ (y if mo >= 4 else y - 1) if y else '' }}" data-ev="{{ '駅伝' if record.race_type == '駅伝' else (record.event_label or '') }}">
                 <div class="record-date">{{ record.date }}</div>
                 <div class="record-main">
                     <div class="record-main-row">
@@ -884,4 +899,24 @@ document.querySelectorAll('.record-tab').forEach(tab => {
 });
 </script>
 {% endif %}
+<script>
+(function () {
+    const fySel = document.getElementById('recFy'), evSel = document.getElementById('recEv'), hit = document.getElementById('recHit');
+    if (!fySel || !evSel) return;
+    function apply() {
+        const fy = fySel.value, ev = evSel.value;
+        let n = 0;
+        document.querySelectorAll('.record-panel[data-panel="all"] .record-item').forEach(el => {
+            const ok = (!fy || el.dataset.fy === fy) && (!ev || el.dataset.ev === ev);
+            el.style.display = ok ? '' : 'none'; if (ok) n++;
+        });
+        document.querySelectorAll('.record-panel:not([data-panel="all"]) .record-item').forEach(el => {
+            el.style.display = ((!fy || el.dataset.fy === fy) && (!ev || el.dataset.ev === ev)) ? '' : 'none';
+        });
+        hit.style.display = (fy || ev) ? '' : 'none';
+        hit.textContent = '絞った結果 ' + n + '件（すべての記録の中で）';
+    }
+    fySel.addEventListener('change', apply); evSel.addEventListener('change', apply);
+})();
+</script>
 {% endblock %}

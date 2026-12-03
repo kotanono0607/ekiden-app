@@ -148,6 +148,12 @@
         {% for fy in fys|sort(reverse=true) %}<option value="{{ fy }}">{{ fy }}年度</option>{% endfor %}
     </select>
 </div>
+{% if events %}
+<select class="form-select mb-2" id="raceEv" aria-label="種目・距離で絞る">
+    <option value="">すべての種目・距離</option>
+    {% for e in events %}<option value="{{ e }}">{{ e }}</option>{% endfor %}
+</select>
+{% endif %}
 
 <!-- フィルタータブ -->
 <div class="filter-tabs">
@@ -169,7 +175,7 @@
     {% for race in races %}
     {% set y = (race.date or '')[:4]|int %}{% set mo = (race.date or '')[5:7]|int %}
     <a href="/race/detail/{{ race.race_name|urlencode }}" class="race-card" data-type="{{ race.race_type }}"
-       data-fy="{{ (y if mo >= 4 else y - 1) if y else '' }}" data-q="{{ race.race_name }} {{ (race.player_names or [])|join(' ') }}">
+       data-fy="{{ (y if mo >= 4 else y - 1) if y else '' }}" data-ev="|{{ (race.events or [])|join('|') }}|" data-q="{{ race.race_name }} {{ (race.player_names or [])|join(' ') }}">
         <div class="race-header">
             <div class="race-name">{{ race.race_name }}</div>
             <div class="race-badges">
@@ -214,10 +220,13 @@ let typeFilter = 'all';
 function applyRaceFilter() {
     const q = document.getElementById('raceSearch').value.replace(/\s/g, '').toLowerCase();
     const fy = document.getElementById('raceFy').value;
+    const evSel = document.getElementById('raceEv');
+    const ev = evSel ? evSel.value : '';
     let n = 0;
     document.querySelectorAll('.race-card').forEach(card => {
         const ok = (typeFilter === 'all' || card.dataset.type === typeFilter)
             && (!fy || card.dataset.fy === fy)
+            && (!ev || (card.dataset.ev || '').includes('|' + ev + '|'))
             && (!q || (card.dataset.q || '').replace(/\s/g, '').toLowerCase().includes(q));
         card.style.display = ok ? 'block' : 'none';
         if (ok) n++;
@@ -234,5 +243,6 @@ document.querySelectorAll('.filter-tab').forEach(tab => {
 });
 document.getElementById('raceSearch').addEventListener('input', applyRaceFilter);
 document.getElementById('raceFy').addEventListener('change', applyRaceFilter);
+if (document.getElementById('raceEv')) document.getElementById('raceEv').addEventListener('change', applyRaceFilter);
 </script>
 {% endblock %}

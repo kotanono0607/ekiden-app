@@ -444,7 +444,7 @@
                 </div>
                 <div class="mb-2">
                     <label class="form-label" style="font-size:13px;">レスト</label>
-                    <input type="text" class="form-control form-control-sm" id="intervalRest" placeholder="200mジョグ">
+                    <div class="input-group input-group-sm"><input type="text" class="form-control form-control-sm" id="intervalRest" placeholder="200mジョグ・90秒・1分"><select class="form-select form-select-sm" id="intervalRestUnit" style="max-width:6.5em;" title="数字だけの時の単位"><option value="m">m</option><option value="秒">秒</option><option value="分">分</option></select></div><div style="font-size:12px;color:var(--text-muted);">数字だけの時は右の単位を付けて保存します</div>
                 </div>
                 <div id="intervalTimesContainer" class="mb-2"></div>
                 <button type="button" class="btn btn-primary btn-sm" onclick="addIntervalMenu()">
@@ -824,8 +824,10 @@ function generateIntervalTimes() {
 function addIntervalMenu() {
     const distance = document.getElementById('intervalDistance').value;
     const reps = document.getElementById('intervalReps').value;
-    const pace = document.getElementById('intervalPace').value;
-    const rest = document.getElementById('intervalRest').value;
+    // 数字だけの設定は秒・数字だけのレストは選んだ単位を付ける（穴のまとめ4回目 17）
+    const bare = v => /^\s*\d+(\.\d+)?\s*$/.test(v || '');
+    let pace = document.getElementById('intervalPace').value; if (bare(pace)) pace = pace.trim() + '秒';
+    let rest = document.getElementById('intervalRest').value; if (bare(rest)) rest = rest.trim() + ((document.getElementById('intervalRestUnit') || {}).value || 'm');
 
     if (!distance || !reps) { alert('距離と本数を入力してください'); return; }
 

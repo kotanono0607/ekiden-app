@@ -899,7 +899,19 @@ def races():
     """大会一覧画面（Recordsから集計）"""
     try:
         race_list = sheet_api.get_races_from_records()
-        return render_template('races.html', races=race_list)
+        # 種目・距離で絞る（穴のまとめ4回目 12）。区の番号だけの物（駅伝の区）は『駅伝の区間』に寄せる
+        from collections import Counter
+        ev_count = Counter()
+        for r in race_list:
+            evs = set()
+            for x in r.get('records') or []:
+                e = str(x.get('event_label') or '').strip()
+                if e:
+                    evs.add('駅伝の区間' if re.fullmatch(r'\d+', e) else e)
+            r['events'] = sorted(evs)
+            ev_count.update(evs)
+        events = [e for e, n in ev_count.most_common() if n >= 3]
+        return render_template('races.html', races=race_list, events=events)
     except Exception as e:
         flash(f'エラーが発生しました: {str(e)}', 'danger')
         return render_template('races.html', races=[])
@@ -1133,11 +1145,19 @@ def team_records():
         kj_ids = {r.get('race_id') for r in race_list if KENJUDAN_PARENT in (r.get('race_name') or '')}
         records = [r for r in all_records if r.get('race_id') not in kj_ids and (r.get('total_time') or r.get('rank'))]
         parent = next((r for r in race_list if r.get('race_name') == KENJUDAN_PARENT), None)
+        # 3日間の大会は『2026-04-27〜04-29』と期間で（日ごとのチーム記録の日付から・穴のまとめ4回目 16）
+        kj_days = {}
+        for r in all_records:
+            d = str(r.get('date') or '')[:10]
+            if r.get('race_id') in kj_ids and re.fullmatch(r'\d{4}-\d{2}-\d{2}', d):
+                kj_days.setdefault(str(r.get('edition') or ''), set()).add(d)
         if parent:
             from services.ekiden_history import get_ekiden_history
             for h in get_ekiden_history(parent):
                 if h.get('total_time') or h.get('days'):
-                    records.append({'kj': True, 'race_id': parent.get('race_id'), 'edition': h['kai'],
+                    ds = sorted(kj_days.get(str(h['kai']), ()))
+                    span = f"{ds[0]}〜{ds[-1][5:]}" if len(ds) >= 2 else ''
+                    records.append({'kj': True, 'race_id': parent.get('race_id'), 'edition': h['kai'], 'date_span': span,
                                     'date': h.get('date') or h.get('year') or '', 'total_time': h.get('total_time'),
                                     'rank': h.get('rank'), 'total_teams': h.get('total_teams'), 'days': h.get('days') or [], 'note': h.get('note')})
         records.sort(key=lambda r: str(r.get('date') or ''), reverse=True)  # 新しい順

@@ -42,7 +42,7 @@
     }
     [data-theme="dark"] .player-category {
         background: rgba(255,255,255,0.1);
-        color: #94a3b8;
+        color: var(--text-muted);
     }
     .player-name {
         flex: 1;
@@ -175,7 +175,7 @@
     /* 選んだ色を揃える＝出席 緑・欠席 赤・未回答 灰（出欠・日誌の新規・日誌の詳細で同じ・穴のまとめ4回目 8） */
     .status-btn.present.active { background: #10b981; border-color: #10b981; color: #fff; }
     .status-btn.absent.active { background: #ef4444; border-color: #ef4444; color: #fff; }
-    .status-btn.clear.active { background: #6b7280; border-color: #6b7280; color: #fff; border-style: solid; }
+    .status-btn.clear.active { background: #e5e7eb; border-color: #9ca3af; color: #374151; border-style: solid; }
     /* 名前を切らない・1字ずつ縦に折れない（助っ人も・穴のまとめ4回目 7） */
     .player-row .player-name { min-width: 6em; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
     .guest-row { flex-wrap: wrap; }

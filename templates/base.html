@@ -198,7 +198,7 @@
             flex-direction: column;
             align-items: center;
             text-decoration: none;
-            color: #718096;
+            color: var(--text-muted);
             font-size: 12px;
             padding: 4px 8px;
             border-radius: 8px;
@@ -503,6 +503,10 @@
         [data-theme="dark"] .pull-indicator {
             background: var(--card-bg);
             color: var(--text-muted);
+        }
+        /* 補足の字を一段濃く＝Bootstrap の .text-muted（薄い灰）も頁の補足の色に揃える（穴のまとめ4回目 14） */
+        .text-muted {
+            color: var(--text-muted) !important;
         }
         [data-theme="dark"] .text-muted {
             color: var(--text-muted) !important;

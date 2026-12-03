@@ -27,6 +27,8 @@
     .ot-mark small { display: block; font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Meiryo', sans-serif; font-weight: 400; font-size: 13px; color: var(--text-muted); }
     [data-theme="dark"] .ot-pos, [data-theme="dark"] .ot-sub, [data-theme="dark"] .ot-mark small, [data-theme="dark"] .ot-head p { color: var(--text-muted); }
     .ot-note { font-size: 13px; color: var(--text-muted); margin-top: 14px; }
+    .ot-cmp .short { color: #6b7280; font-size: 12px; white-space: nowrap; }
+    .ot-cmp .short small { font-size: 11px; }
 </style>
 {% endblock %}
 
@@ -79,12 +81,12 @@
         {% for c in compare %}
         <tr class="{% if c.team == own_team %}own{% endif %}"><td>{{ loop.index }}</td><td>{{ c.team }}</td><td class="text-end">{{ c.n }}</td>
             {% for k in ('top5', 'top10') %}{% set a, b = c[k ~ '_s'], (own[k ~ '_s'] if own else none) %}
-            <td class="text-end">{{ c[k] or '-' }}{% if a is not none and b is not none and c.team != own_team %}{% set d = a - b %}<span class="gap{% if d < 0 %} fast{% endif %}">{{ '%+.1f'|format(d) }}秒</span>{% endif %}</td>{% endfor %}
+            <td class="text-end">{% if c[k] %}{{ c[k] }}{% else %}<span class="short" title="{{ 5 if k == 'top5' else 10 }}人に足りない">人数不足<small>（{{ c.n }}/{{ 5 if k == 'top5' else 10 }}人）</small></span>{% endif %}{% if a is not none and b is not none and c.team != own_team %}{% set d = a - b %}<span class="gap{% if d < 0 %} fast{% endif %}">{{ '%+.1f'|format(d) }}秒</span>{% endif %}</td>{% endfor %}
             <td class="text-end">{{ c.best }}</td></tr>
         {% endfor %}
         </tbody>
     </table>
-    <div class="ot-cmp-note">5人に足りないチームは下に並べる（『-』＝人が足りない）。小さい数＝自チームとの差（＋は自チームより遅い・赤の－は自チームより速い）</div>
+    <div class="ot-cmp-note">5人に足りないチームは下に並べる（『人数不足』＝上位5人・10人の平均を出すには人が足りない）。小さい数＝自チームとの差（＋は自チームより遅い・赤の－は自チームより速い）</div>
 </div>
 {% endif %}
 

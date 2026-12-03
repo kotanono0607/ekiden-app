@@ -8,7 +8,7 @@
         display: inline-flex;
         align-items: center;
         gap: 4px;
-        color: #718096;
+        color: var(--text-muted);
         text-decoration: none;
         font-size: 14px;
         padding: 8px 0;
@@ -110,7 +110,7 @@
     }
     .record-date {
         font-size: 13px;
-        color: #718096;
+        color: var(--text-muted);
     }
     [data-theme="dark"] .record-date {
         color: var(--text-muted);
@@ -146,7 +146,7 @@
         align-items: center;
         gap: 4px;
         font-size: 13px;
-        color: #718096;
+        color: var(--text-muted);
     }
     [data-theme="dark"] .record-stat {
         color: var(--text-muted);
@@ -230,12 +230,12 @@
     .leg-row { display: flex; align-items: baseline; gap: 8px; padding: 6px 0; border-bottom: 1px dashed rgba(0,0,0,0.06); font-size: 14px; }
     [data-theme="dark"] .leg-row { border-bottom-color: rgba(255,255,255,0.06); }
     .leg-row:last-child { border-bottom: none; }
-    .leg-no { width: 36px; flex-shrink: 0; color: #718096; font-size: 13px; }
+    .leg-no { width: 36px; flex-shrink: 0; color: var(--text-muted); font-size: 13px; }
     .leg-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .leg-name a { color: inherit; text-decoration: underline; text-decoration-color: rgba(229,62,62,0.5); }
     .leg-name .unknown { color: var(--text-muted); }
     .leg-time { font-family: 'SF Mono', 'Consolas', monospace; font-weight: 600; }
-    .leg-rank { width: 52px; text-align: right; font-size: 13px; color: #718096; flex-shrink: 0; }
+    .leg-rank { width: 52px; text-align: right; font-size: 13px; color: var(--text-muted); flex-shrink: 0; }
     [data-theme="dark"] .leg-no, [data-theme="dark"] .leg-rank { color: var(--text-muted); }
     .ed-link { display: inline-block; margin-top: 10px; font-size: 13px; color: #e53e3e; }
 </style>

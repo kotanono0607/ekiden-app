@@ -146,13 +146,14 @@
 <div class="header-row">
     <h5><i class="bi bi-people-fill text-primary"></i> 選手名簿</h5>
     <div class="d-flex align-items-center gap-2">
-        <span class="player-count" id="playerCount">{{ players|length }}名</span>
+        <span class="player-count">出している <span id="playerCount">{{ players|length }}名</span> / 全員 {{ players|length + (inactive_players|length if inactive_players else 0) }}名</span>
         <a href="/player/add" class="btn btn-primary btn-sm d-none d-md-inline-block">
             <i class="bi bi-person-plus"></i> 追加
         </a>
     </div>
 </div>
 
+{% if inactive_players %}<div class="small text-muted px-1 mb-2">しばらく記録・出欠の無い人 {{ inactive_players|length }}名は出していません（下の『区分』で『しばらく記録の無い人』を選ぶと出ます）</div>{% endif %}
 <!-- 検索バー -->
 <div class="search-bar">
     <div class="row g-2">

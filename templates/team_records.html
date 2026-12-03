@@ -149,7 +149,7 @@
         <div class="record-header">
             <div>
                 <div class="record-race">第{{ record.edition }}回 山形県縦断駅伝競走大会</div>
-                <div class="record-date">{{ record.date }}（3日間の合計）</div>
+                <div class="record-date">{{ record.date_span or record.date }}（3日間の合計）</div>
             </div>
             <div class="record-time">{{ record.total_time|st if record.total_time else '-' }}</div>
         </div>

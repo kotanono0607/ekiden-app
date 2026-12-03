@@ -94,7 +94,7 @@
     }
     [data-theme="dark"] .player-category {
         background: rgba(255,255,255,0.1);
-        color: #94a3b8;
+        color: var(--text-muted);
     }
     .player-name {
         flex: 1;
@@ -296,7 +296,7 @@
     /* 選んだ色を揃える＝出席 緑・欠席 赤・未回答 灰（出欠・日誌の新規・日誌の詳細で同じ・穴のまとめ4回目 8） */
     .status-btn.present.active { background: #10b981; border-color: #10b981; color: #fff; }
     .status-btn.absent.active { background: #ef4444; border-color: #ef4444; color: #fff; }
-    .status-btn.clear.active { background: #6b7280; border-color: #6b7280; color: #fff; border-style: solid; }
+    .status-btn.clear.active { background: #e5e7eb; border-color: #9ca3af; color: #374151; border-style: solid; }
     /* 名前を切らない・1字ずつ縦に折れない（助っ人も・穴のまとめ4回目 7） */
     .player-row .player-name { min-width: 6em; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
     .guest-row { flex-wrap: wrap; }
@@ -683,8 +683,10 @@ function renderPaceRun(menu) {
 
 function renderInterval(menu) {
     let detail = '';
-    if (menu.pace) detail += `設定: ${escapeHtml(menu.pace)}`;
-    if (menu.rest) detail += (detail ? ' / ' : '') + `レスト: ${escapeHtml(menu.rest)}`;
+    // 単位を出す（穴のまとめ4回目 17）：数字だけの設定・タイムは秒（入れる頁の見本が秒）・数字だけのレストは単位が分からない
+    const bare = v => /^\s*\d+(\.\d+)?\s*$/.test(String(v || ''));
+    if (menu.pace) detail += `設定: ${escapeHtml(menu.pace)}${bare(menu.pace) ? '秒' : ''}`;
+    if (menu.rest) detail += (detail ? ' / ' : '') + `レスト: ${escapeHtml(menu.rest)}${bare(menu.rest) ? '（単位なし＝m か秒かは書いていない）' : ''}`;
 
     let html = `
         <div class="menu-item">
@@ -709,7 +711,7 @@ function renderInterval(menu) {
             html += `
                 <tr>
                     <td>${t.rep}本目</td>
-                    <td>${escapeHtml(t.time)}</td>
+                    <td>${escapeHtml(t.time)}${/^\s*\d+(\.\d+)?\s*$/.test(String(t.time || '')) ? '秒' : ''}</td>
                 </tr>
             `;
         });
