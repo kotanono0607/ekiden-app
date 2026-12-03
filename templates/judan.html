@@ -20,18 +20,9 @@
 {% block content %}
 <div class="jd-head">
     <h4><i class="bi bi-camera-video text-danger"></i> 県縦断駅伝</h4>
-    <p>コース動画（1〜29区）と、大会の日に使う道具。押すと YouTube や道具が開きます。</p>
+    <p>コース動画（1〜29区）。区を押すと YouTube が開きます。</p>
 </div>
-
-<div class="jd-tools">
-    {% for name, url, icon in tools %}<a class="btn btn-outline-primary btn-sm" href="{{ url }}" target="_blank" rel="noopener"><i class="bi {{ icon }}"></i> {{ name }}</a>{% endfor %}
-</div>
-
-<div class="jd-title"><i class="bi bi-broadcast"></i> 監察者配信（YouTube ライブ）</div>
-<div class="jd-tools">
-    {% for name, url in live %}<a class="btn btn-outline-danger btn-sm" href="{{ url }}" target="_blank" rel="noopener"><i class="bi bi-youtube"></i> {{ name }}</a>{% endfor %}
-</div>
-<div class="jd-note mt-0 mb-2">映像が止まることがあります。</div>
+{# 監察者配信・タイム差報告ツールは大会の日の物＝アプリには載せない（kota 12-04）。大会の日の入口はチームの Google サイト #}
 
 <div class="jd-title" id="course"><i class="bi bi-signpost-split"></i> コース動画（区を押すと動画）</div>
 <div class="jd-grid">

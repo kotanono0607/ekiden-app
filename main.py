@@ -1063,9 +1063,9 @@ def ekiden_leg_history(kukan):
 
 @app.route("/judan")
 def judan_links_page():
-    """県縦断駅伝：コース動画（1〜29区）・監察者配信・タイム差報告ツール（チームの Google サイトから移した・kota 12-04）"""
+    """県縦断駅伝：コース動画（1〜29区）だけ（配信・報告ツールは大会の日の物＝載せない・kota 12-04）（チームの Google サイトから移した・kota 12-04）"""
     from services import judan_links
-    return render_template('judan.html', course=judan_links.course_list(), tools=judan_links.TOOLS, live=judan_links.LIVE)
+    return render_template('judan.html', course=judan_links.course_list())
 
 @app.route("/race/add", methods=['GET', 'POST'])
 def race_add():

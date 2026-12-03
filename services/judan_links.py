@@ -1,4 +1,5 @@
-"""県縦断駅伝のコース動画・配信・報告ツールの入口（kota 12-04「アプリのその他に統合」「特に、コース動画は必須」）。
+"""県縦断駅伝のコース動画の入口（kota 12-04「アプリのその他に統合」「特に、コース動画は必須」）。
+★監察者配信・タイム差報告ツールは大会の日の物＝アプリに載せない（kota 12-04「当日のものです。アプリにのせない」）。
 元＝チームの Google サイト『南陽東置賜サイト』のボタンと、チームの YouTube の題名（2026-12-04 に写した）。"""
 
 # (区, 区間, km, 撮った日, YouTube の動画 ID)
@@ -34,16 +35,6 @@ COURSE = [
     (29, '上山～山形', '14.2', '2026-04-15', 'NbhsnvVfHp8'),
 ]
 
-# 大会の日の道具（サイトのボタンと同じ先）
-TOOLS = [
-    ('タイム差報告ツール', 'https://judan-ekiden.uk/report', 'bi-stopwatch'),
-    ('タイム差報告ツールの使い方（PDF）', 'https://drive.google.com/file/d/1XYoCBNfV5CumRvhxmojY75QDLamtdWPA/view', 'bi-file-earmark-pdf'),
-]
-LIVE = [
-    ('1日目', 'https://youtube.com/live/9Yvny_BojrY'),
-    ('2日目', 'https://youtube.com/live/Z2VBD6va9Vc'),
-    ('3日目', 'https://youtube.com/live/ESAAbMYYVis'),
-]
 
 
 def course_list():
