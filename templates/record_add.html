@@ -415,6 +415,7 @@
                 <button type="button" class="section-btn" data-section="{{ i }}区">{{ i }}区</button>
                 {% endfor %}
             </div>
+            {% with current_tid = '' %}{% include '_team_record_pick.html' %}{% endwith %}
         </div>
     </div>
 
@@ -799,6 +800,12 @@ document.getElementById('recordForm').addEventListener('submit', function(e) {
         } else {
             alert('種目を選択してください');
         }
+        return;
+    }
+
+    if (raceType === '駅伝' && !document.getElementById('team_record_id').value) {
+        e.preventDefault();
+        alert('チーム記録を選んでください（無ければ「繋がない」）');
         return;
     }
 

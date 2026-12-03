@@ -434,12 +434,14 @@ def get_team_record_legs(record, race=None):
     out = {'legs': [], 'how': '', 'sum_sec': None, 'total_sec': total_sec}
 
     linked = get_records_by_team_record(tid)
-    if linked:
+    # 県縦断は公式の表を先に（記録の追加で1区だけ番号を付けた時、公式の全区が1区に置き換わらないように・12-03）
+    kj = '県縦断' in race_name and record.get('edition') and ekiden_data.own_team_legs(record.get('edition'), _race_day(race_name))
+    if linked and not kj:
         def _s(v):
             s = time_to_sec(v) if v else None
             return int(s) if s else None
         out.update(legs=[dict(r, sec=_s(r.get('time'))) for r in linked], how='link')
-    elif '県縦断' in race_name and record.get('edition'):
+    elif kj:
         ids = {}
         for p in get_all_players():
             ids.setdefault(p.get('name'), []).append(str(p.get('id')))
@@ -484,13 +486,14 @@ def _record_fields(player_id, event, time, memo, date, race_id, distance_km, sec
 def add_record(player_id, event, time, memo='', date=None, race_id='', distance_km='',
                time_sec='', is_pb=False, is_section_record=False,
                section='', rank_in_section='', player_name='', race_name='', race_type='',
-               team_record_id=''):
+               team_record_id='', team_link_basis=''):
     if date is None:
         date = datetime.now().strftime('%Y-%m-%d')
     rid = 'app-' + uuid.uuid4().hex[:16]
     doc = _record_fields(player_id, event, time, memo, date, race_id, distance_km, section, rank_in_section,
                          player_name, race_name, race_type, is_pb, is_section_record)
-    doc.update({'rid': rid, 'team_record_id': team_record_id, 'src': 'app', 'src_key': rid, 'dup_of': '',
+    doc.update({'rid': rid, 'team_record_id': team_record_id, 'team_link_basis': team_link_basis if team_record_id else '',
+                'src': 'app', 'src_key': rid, 'dup_of': '',
                 'wind': '', 'round': '', 'official': '', 'is_deleted': False})
     _write_new(_records_snap, 'records', rid, doc)
     return rid
@@ -499,12 +502,15 @@ def add_record(player_id, event, time, memo='', date=None, race_id='', distance_
 def update_record(row_index, date, player_id, event, time, memo='', race_id='', distance_km='',
                   time_sec='', is_pb=False, is_section_record=False,
                   section='', rank_in_section='', player_name='', race_name='', race_type='',
-                  team_record_id=''):
+                  team_record_id='', team_link=None):
+    """team_link＝(番号, 根拠)＝付け替える時だけ渡す（('', '') で外す）。渡さなければ番号はそのまま。"""
     rid = str(row_index)
     fields = _record_fields(player_id, event, time, memo, date, race_id, distance_km, section, rank_in_section,
                             player_name, race_name, race_type, is_pb, is_section_record)
     if team_record_id:
         fields['team_record_id'] = team_record_id
+    if team_link is not None:
+        fields['team_record_id'], fields['team_link_basis'] = team_link
     _write_update(_records_snap, 'records', rid, fields)
     return True
 

@@ -651,6 +651,13 @@ def api_record_check():
     return jsonify({'same_day': out})
 
 
+@app.route("/api/team_record_choices")
+def api_team_record_choices():
+    """記録の追加・編集：その日のチーム記録（駅伝の区をどのチームの記録に繋ぐか・12-03）"""
+    date = (request.args.get('date') or '')[:10]
+    return jsonify({'choices': [t for t in _team_record_choices() if t['date'] == date]})
+
+
 def _race_name_choices():
     """大会名の候補＝登録済みの大会＋チームの記録に出てくる大会名（新しい順・同じ名前は1つ）"""
     race_names = []
@@ -671,6 +678,34 @@ def _race_name_choices():
     return race_names
 
 
+def _team_record_choices():
+    """記録の追加・編集で駅伝の区間を繋ぐチーム記録の選び欄（日付の在る物・新しい順）"""
+    out = []
+    try:
+        for t in sheet_api.get_all_team_records():
+            day = str(t.get('date') or '').strip().replace('/', '-')
+            if not day[:1].isdigit():
+                continue
+            team = str(t.get('team_name') or t.get('category') or '').strip()
+            out.append({'id': str(t.get('team_record_id')), 'date': day[:10], 'race_id': str(t.get('race_id') or ''),
+                        'label': ' '.join(x for x in [str(t.get('race_name') or '').strip(), team,
+                                                      str(t.get('total_time') or '').strip()] if x)})
+    except Exception:
+        pass
+    return sorted(out, key=lambda x: x['date'], reverse=True)
+
+
+def _team_link_from_form(race_type, race_id):
+    """選び欄の答え→(番号, 大会の番号)。駅伝でない時・選ばない時は ''。"""
+    tid = (request.form.get('team_record_id') or '').strip() if race_type == '駅伝' else ''
+    if tid == 'none':  # 『繋がない（自チームの区ではない）』
+        tid = ''
+    if tid and not race_id:
+        tr = sheet_api.get_team_record_by_id(tid)
+        race_id = str((tr or {}).get('race_id') or '')
+    return tid, race_id
+
+
 @app.route("/record/add", methods=['GET', 'POST'])
 def record_add():
     """記録登録画面"""
@@ -687,12 +722,14 @@ def record_add():
             race_name = request.form.get('race_name', '')
             section = request.form.get('section', '')
             rank_in_section = request.form.get('rank_in_section', '')
+            team_record_id, race_id = _team_link_from_form(race_type, race_id)
 
             # 選手名を取得
             player = sheet_api.get_player_by_id(player_id)
             player_name = player.get('name', '') if player else ''
 
             sheet_api.add_record(
+                team_record_id=team_record_id, team_link_basis='app',
                 player_id=player_id,
                 event=event,
                 time=time,
@@ -743,12 +780,21 @@ def record_edit(row_index):
             race_name = request.form.get('race_name', '')
             section = request.form.get('section', '')
             rank_in_section = request.form.get('rank_in_section', '')
+            old_tid = str(record.get('team_record_id') or '')
+            team_record_id, race_id = _team_link_from_form(race_type, race_id)
+            # 番号は変わった時だけ書く（台本が付けた根拠 instagram 等を、触らない保存で app に上書きしない）
+            # 駅伝でない保存・選び欄の無い送信では番号に触らない
+            if race_type != '駅伝' or 'team_record_id' not in request.form or team_record_id == old_tid:
+                team_link = None
+            else:
+                team_link = (team_record_id, 'app' if team_record_id else '')
 
             # 選手名を取得
             player = sheet_api.get_player_by_id(player_id)
             player_name = player.get('name', '') if player else ''
 
             sheet_api.update_record(
+                team_link=team_link,
                 row_index=row_index,
                 date=date,
                 player_id=player_id,
@@ -1301,7 +1347,7 @@ def team_record_section_add(team_record_id):
             player_name=player_name,
             race_name=race_name,
             race_type=race_type,
-            team_record_id=team_record_id
+            team_record_id=team_record_id, team_link_basis='app'
         )
         flash('区間記録を追加しました', 'success')
     except Exception as e:

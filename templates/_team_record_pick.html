@@ -1,0 +1,28 @@
+{# 駅伝の区を、どのチーム記録の区か選ぶ（記録の追加・編集・12-03）。番号が無いとチーム記録の詳細に区が出ない #}
+<div class="mt-3" id="trPick">
+    <label class="form-label" for="team_record_id">チーム記録（この区を走ったチーム）</label>
+    <select class="form-select" id="team_record_id" name="team_record_id" data-current="{{ current_tid or '' }}"></select>
+    <div class="form-text d-none" id="trNone">この日のチーム記録がありません。<a href="{{ url_for('team_record_add') }}" target="_blank" rel="noopener">チーム記録を先に作る</a>→作ったら <a href="#" id="trReload">読み直す</a></div>
+</div>
+<script>
+let trFirst = true;
+async function fillTr() {
+    const sel = document.getElementById('team_record_id');
+    const cur = trFirst ? (sel.dataset.current || '') : sel.value;
+    trFirst = false;
+    const day = document.getElementById('date').value;
+    let list = [];
+    try { list = (await (await fetch('/api/team_record_choices?date=' + encodeURIComponent(day))).json()).choices || []; } catch (e) {}
+    sel.innerHTML = '';
+    const add = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o); };
+    if (list.length !== 1) add('', list.length ? '― 選んでください ―' : '― この日のチーム記録なし ―');
+    list.forEach(t => add(t.id, t.label));
+    if (cur && cur !== 'none' && !list.some(t => t.id === cur) && sel.dataset.current === cur) add(cur, cur + '（今の番号）');
+    add('none', '繋がない（自チームの区ではない）');
+    sel.value = [...sel.options].some(o => o.value === cur) && cur ? cur : (list.length === 1 ? list[0].id : '');
+    document.getElementById('trNone').classList.toggle('d-none', list.length > 0);
+}
+document.getElementById('date').addEventListener('change', fillTr);
+document.getElementById('trReload').addEventListener('click', e => { e.preventDefault(); fillTr(); });
+fillTr();
+</script>
