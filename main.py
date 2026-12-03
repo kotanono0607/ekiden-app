@@ -321,6 +321,20 @@ def section_label_filter(s):
     return f"{int(m.group(1))}区" if m else v
 
 
+@app.template_filter('ekiden_leg')
+def ekiden_leg_filter(record):
+    """駅伝の区の見せ方を揃える＝『4区 亀岡~高畠』（区の番号と区間名が別の欄に入っているので両方を出す・穴のまとめ12-03 C15）"""
+    import unicodedata
+    sec = section_label_filter(record.get('section'))
+    ev = str(record.get('event') or '').strip()
+    evn = unicodedata.normalize('NFKC', ev)
+    if re.fullmatch(r'第?\d+区?', evn):
+        sec, ev = sec or section_label_filter(ev), ''
+    if re.fullmatch(r'[\d.]+\s*(k?m)?', evn) or ev in ('駅伝', sec):
+        ev = ''
+    return ' '.join(x for x in (sec, ev) if x) or '区は不明'
+
+
 @app.template_filter('parse_distance_km')
 def parse_distance_km(value):
     """距離文字列をkm単位の数値に変換するフィルター
@@ -1000,6 +1014,8 @@ def ekiden_menu():
         ekiden_races = [r for r in ekiden_races
                         if not (KENJUDAN_PARENT in r.get('race_name', '')
                                and r.get('race_name', '') != KENJUDAN_PARENT)]
+        # 県縦断を一番上に（チームの本命の大会・穴のまとめ12-03 C12）。ほかは今の並びのまま
+        ekiden_races.sort(key=lambda r: r.get('race_name', '') != KENJUDAN_PARENT)
         return render_template('ekiden_menu.html', ekiden_races=ekiden_races)
     except Exception as e:
         flash(f'エラーが発生しました: {str(e)}', 'danger')
