@@ -547,10 +547,11 @@
 <!-- 今の調子（今年度のベスト・直近3本）-->
 <div class="section-card">
     <div class="section-header">
-        <i class="bi bi-activity text-info"></i> 今の調子<span class="header-note">{{ form.fy }}年度（4月から）</span>
+        <i class="bi bi-activity text-info"></i> 今年度のベストと直近3本<span class="header-note">{{ form.fy }}年度＝{{ form.fy }}年4月から</span>
     </div>
     <div class="section-body">
         {% if form.season %}
+        <div class="recent-title">今年度のベスト（種目ごと）</div>
         <div class="pb-grid">
             {% for ev, pb in form.season.items() %}
             <div class="pb-item">
@@ -564,7 +565,7 @@
         <div class="text-muted text-center py-1">今年度の記録はまだありません</div>
         {% endif %}
         {% if form.recent %}
-        <div class="recent-title">直近3本</div>
+        <div class="recent-title">直近3本（年度に関係なく新しい順）</div>
         {% for r in form.recent %}
         <div class="recent-row">
             <span class="recent-date">{{ r.date }}</span>
