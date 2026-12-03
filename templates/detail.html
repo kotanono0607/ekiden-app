@@ -144,10 +144,11 @@
 
     .pb-grid {
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(2, minmax(0, 1fr));  /* 携帯は2列・はみ出さない（穴のまとめ8回目 2） */
         gap: 8px;
     }
     .pb-item {
+        min-width: 0;
         background: var(--bg-color);
         border-radius: 8px;
         padding: 10px 8px;
@@ -158,6 +159,7 @@
         color: var(--text-muted);
         margin-bottom: 2px;
     }
+    .pb-race { font-size: 12px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .pb-time {
         font-size: 14px;
         font-weight: 700;
@@ -464,7 +466,7 @@
             font-size: 28px;
         }
         .pb-grid {
-            grid-template-columns: repeat(6, 1fr);
+            grid-template-columns: repeat(4, minmax(0, 1fr));
         }
         .action-buttons {
             position: static;
@@ -558,6 +560,7 @@
                 <div class="pb-event">{{ ev }}</div>
                 <div class="pb-time">{{ pb.time|st }}</div>
                 <div class="pb-event" style="margin-top:2px">{{ pb.date }}</div>
+                {% if pb.race %}<div class="pb-race" title="{{ pb.race }}">{{ pb.race }}</div>{% endif %}
             </div>
             {% endfor %}
         </div>
@@ -590,7 +593,7 @@
                 <div class="pb-event">{{ ev }}</div>
                 <div class="pb-time">{{ pb.time|st }}</div>
                 <div class="pb-event" style="margin-top:2px">{{ pb.date }}</div>
-                {% if pb.race %}<div class="pb-event" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="{{ pb.race }}">{{ pb.race }}</div>{% endif %}
+                {% if pb.race %}<div class="pb-race" title="{{ pb.race }}">{{ pb.race }}</div>{% endif %}
             </div>
             {% endfor %}
         </div>

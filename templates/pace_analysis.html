@@ -168,6 +168,7 @@
         background: #333;
     }
     .muted-note { color: var(--text-muted, #888); font-weight: normal; font-size: 0.85em; }
+    .dist-diff { background: #feebc8; color: #7b341e; border-radius: 3px; padding: 1px 4px; }
     .pace-note { font-size: 0.85rem; color: var(--text-color); margin: 8px 2px 16px; line-height: 1.5; }
     .result-card.fastest .result-card-avg {
         background: #ffdd1a;
@@ -563,7 +564,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     ${(item.year_of_birth && item.year_of_birth !== 'N/A') ? `<span>${item.year_of_birth}生</span>` : ''}
                     <span>${item.affiliation}</span>
                     <span>${item.rank}位</span>
-                    ${(item.distance && item.distance !== 'N/A') ? `<span>${item.distance}km</span>` : '<span class="muted-note">距離不明</span>'}
+                    ${(item.distance && item.distance !== 'N/A') ? distSpan(data, item.distance) : '<span class="muted-note">距離不明</span>'}
                     ${(item.temperature && item.temperature !== 'N/A') ? `<span class="${getTemperatureClass(item.temperature)}" style="padding:1px 4px;border-radius:3px;">${item.temperature}℃</span>` : ''}
                     ${(item.avg_time && item.avg_time !== 'N/A') ? `<span class="result-card-avg">${item.avg_time}/km</span>` : ''}
                 </div>
@@ -732,7 +733,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 <div class="result-card-details">
                     ${(item.year_of_birth && item.year_of_birth !== 'N/A') ? `<span>${item.year_of_birth}生</span>` : ''}
                     <span>${item.affiliation}</span>
-                    ${(item.distance && item.distance !== 'N/A') ? `<span>${item.distance}km</span>` : '<span class="muted-note">距離不明</span>'}
+                    ${(item.distance && item.distance !== 'N/A') ? distSpan(data, item.distance) : '<span class="muted-note">距離不明</span>'}
                     ${(item.temperature && item.temperature !== 'N/A') ? `<span class="${getTemperatureClass(item.temperature)}" style="padding:1px 4px;border-radius:3px;">${item.temperature}℃</span>` : ''}
                     ${(item.avg_time && item.avg_time !== 'N/A') ? `<span class="result-card-avg">${item.avg_time}/km</span>` : ''}
                 </div>
@@ -758,7 +759,21 @@ document.addEventListener('DOMContentLoaded', function() {
         if (fastestIndex < 0) return '';
         let t = '色付きの枠＝1kmあたりが一番速い回';
         if (noDist.length) t += `（距離の分からない ${[...new Set(noDist)].join('・')} は比べていない）`;
+        const ds = dists(data);
+        if (ds.length > 1) t += `。★区の距離が回によって違う（${ds.map(d => d + 'km').join('・')}）＝タイムそのままでは比べられない・1kmあたりで比べる（違う距離の回＝橙の札）`;
         return t;
+    }
+    // 区の距離が変わった回に注（穴のまとめ8回目 7）＝一番多い距離と違う回に印
+    function dists(data) {
+        return [...new Set(data.map(x => x.distance).filter(d => d && d !== 'N/A').map(String))];
+    }
+    function distSpan(data, d) {
+        const cnt = {};
+        data.forEach(x => { if (x.distance && x.distance !== 'N/A') cnt[String(x.distance)] = (cnt[String(x.distance)] || 0) + 1; });
+        const keys = Object.keys(cnt);
+        if (keys.length < 2) return `<span>${d}km</span>`;
+        const mode = keys.sort((a, b) => cnt[b] - cnt[a])[0];
+        return String(d) === mode ? `<span>${d}km</span>` : `<span class="dist-diff" title="ほかの回と距離が違う">${d}km（距離が違う）</span>`;
     }
     // その区・その順位の記録が無い回（回の選択肢のうち、出てこなかった回）
     function missingEditions(data) {

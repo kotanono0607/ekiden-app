@@ -400,6 +400,7 @@
         </div>
         <div class="section-body">
             <input type="date" class="form-control" id="date" name="date" value="{{ today }}" required>
+            <div id="dupWarn" class="alert alert-warning py-2 px-3 mt-2 mb-0 d-none" style="font-size:14px;"></div>
         </div>
     </div>
 
@@ -832,6 +833,25 @@ function submitAnyway() {
     document.getElementById('recordForm').requestSubmit();
 }
 function fmtPace(s) { return Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0'); }
+// 選手と日付を選んだ時点で、同じ人・同じ日の記録が既に在れば先に見せる（穴のまとめ8回目 12・登録の前の見張りはそのまま）
+async function showDupWarn() {
+    const box = document.getElementById('dupWarn');
+    const pid = document.getElementById('player_id').value, date = document.getElementById('date').value;
+    box.classList.add('d-none');
+    if (!pid || !date) return;
+    try {
+        const j = await (await fetch('/api/record_check?player_id=' + encodeURIComponent(pid) + '&date=' + encodeURIComponent(date))).json();
+        if (j.same_day && j.same_day.length) {
+            box.textContent = '⚠ この人の ' + date + ' の記録が既に ' + j.same_day.length + '本 在ります：' +
+                j.same_day.slice(0, 3).map(x => (x.race_name || '') + ' ' + (x.event || '') + ' ' + (x.time || '')).join('／') +
+                '。同じ大会・同じ種目なら二重の登録です。';
+            box.classList.remove('d-none');
+        }
+    } catch (err) { /* 見張りが動かなくても入力は止めない */ }
+}
+['player_id', 'date'].forEach(id => document.getElementById(id).addEventListener('change', showDupWarn));
+document.addEventListener('DOMContentLoaded', showDupWarn);
+
 async function checkBeforeSubmit() {
     const msgs = [];
     // 速さ：1kmあたりの時間が人の速さを外れていないか（打ち間違いの見張り）

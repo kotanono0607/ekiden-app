@@ -169,6 +169,10 @@
     <button class="filter-tab" data-filter="ロード">
         ロード<span class="count">({{ races|selectattr('race_type', 'equalto', 'ロード')|list|length }})</span>
     </button>
+    {% set n_other = races|rejectattr('race_type', 'in', ['駅伝', 'トラック', 'ロード'])|list|length %}
+    {% if n_other %}<button class="filter-tab" data-filter="__other" title="駅伝・トラック・ロードのどれでもない（クロカンなど）">
+        その他<span class="count">({{ n_other }})</span>
+    </button>{% endif %}
 </div>
 
 <div class="card">
@@ -224,7 +228,8 @@ function applyRaceFilter() {
     const ev = evSel ? evSel.value : '';
     let n = 0;
     document.querySelectorAll('.race-card').forEach(card => {
-        const ok = (typeFilter === 'all' || card.dataset.type === typeFilter)
+        const ok = (typeFilter === 'all' || card.dataset.type === typeFilter
+                    || (typeFilter === '__other' && !['駅伝', 'トラック', 'ロード'].includes(card.dataset.type)))  // その他＝クロカンなど（穴のまとめ8回目 8）
             && (!fy || card.dataset.fy === fy)
             && (!ev || (card.dataset.ev || '').includes('|' + ev + '|'))
             && (!q || (card.dataset.q || '').replace(/\s/g, '').toLowerCase().includes(q));

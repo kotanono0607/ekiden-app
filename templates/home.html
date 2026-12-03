@@ -32,6 +32,8 @@
               padding: 10px 12px; margin-bottom: 8px; color: var(--text-color); text-decoration: none; }
     .pb-row:hover { color: var(--text-color); }
     .pb-icon { color: #f59e0b; font-size: 1.2rem; }
+    .pb-mark { display: flex; flex-direction: column; align-items: center; flex-shrink: 0; width: 3.6em; }
+    .pb-mark small { font-size: 11px; color: var(--text-muted); white-space: nowrap; line-height: 1.2; }  /* 星・矢印に字を添える（穴のまとめ8回目 4） */
     .pb-main { flex: 1; min-width: 0; }
     .pb-name { font-weight: 700; }
     .pb-sub { font-size: 13px; color: var(--text-muted); }
@@ -103,7 +105,7 @@
 {% if home.pb_updates %}
     {% for p in home.pb_updates %}
     <a class="pb-row{% if loop.index > 5 %} pb-more d-none{% endif %}" href="/player/{{ p.player_id }}">
-        {% if p.diff %}<i class="bi bi-arrow-up-circle-fill pb-icon" title="今年度の前の一番より速い"></i>{% else %}<i class="bi bi-star-fill pb-icon" title="今年度の一番（更新ではない）"></i>{% endif %}
+        <span class="pb-mark">{% if p.diff %}<i class="bi bi-arrow-up-circle-fill pb-icon" title="今年度の前の一番より速い"></i><small>更新</small>{% else %}<i class="bi bi-star-fill pb-icon" title="今年度の一番（更新ではない）"></i><small>今年度初</small>{% endif %}</span>
         <div class="pb-main">
             <div class="pb-name">{{ p.player_name }}</div>
             <div class="pb-sub">{{ p.date }}　{{ p.race_name }}</div>

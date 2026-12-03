@@ -12,7 +12,8 @@
     .ps-fy { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
     .ps-fy span { font-size: 13px; background: rgba(59,130,246,0.08); border-radius: 8px; padding: 2px 8px; font-variant-numeric: tabular-nums; }
     .ps-table { font-size: 13px; font-variant-numeric: tabular-nums; margin: 0; }
-    .ps-table td { vertical-align: top; }
+    .ps-table td { vertical-align: top; white-space: nowrap; }
+    .ps-table tr.ps-race td { white-space: normal; border-bottom: 0; padding-bottom: 0; color: var(--text-muted); font-size: 12px; }  /* 大会名は別の行・数の欄を広く（穴のまとめ8回目 10） */
     .ps-faster { color: #059669; }
     .ps-slower { color: #dc2626; }
 </style>
@@ -44,7 +45,8 @@
         <thead><tr><th>直近{{ s.last5|length }}本</th><th class="text-end">記録</th><th class="text-end">前の1本と</th><th class="text-end">一番と</th></tr></thead>
         <tbody>
         {% for x in s.last5 %}
-        <tr><td>{{ x.date }}<div class="ps-sub">{{ x.race_name }}</div></td>
+        {% if x.race_name %}<tr class="ps-race"><td colspan="4">{{ x.race_name }}</td></tr>{% endif %}
+        <tr class="ps-num"><td style="white-space:nowrap">{{ x.date }}</td>
             <td class="text-end">{{ x.time|st }}</td>
             <td class="text-end {% if x.vs_prev.startswith('−') %}ps-faster{% elif x.vs_prev.startswith('+') %}ps-slower{% endif %}">{{ x.vs_prev or '-' }}{% if x.vs_prev.startswith('−') %}<small> 速い</small>{% elif x.vs_prev.startswith('+') %}<small> 遅い</small>{% endif %}</td>
             <td class="text-end">{% if x.is_best %}一番{% else %}{{ x.vs_best }}{% endif %}</td></tr>

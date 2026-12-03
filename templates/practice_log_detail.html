@@ -212,6 +212,8 @@
         font-size: 13px;
         color: var(--text-muted);
     }
+    .odd-val { font-size: 11px; background: #fed7d7; color: #9b2c2c; border-radius: 4px; padding: 0 5px; margin-left: 4px; }
+    .bare-unit { font-size: 11px; color: var(--text-muted); font-weight: normal; margin-left: 2px; }
     .lap-table {
         width: 100%;
         font-size: 13px;
@@ -657,11 +659,12 @@ function renderPaceRun(menu) {
                 </thead>
                 <tbody>
         `;
-        menu.laps.forEach(lap => {
+        const lapOdd = oddFlags(menu.laps.map(l => l.time));
+        menu.laps.forEach((lap, i) => {
             html += `
                 <tr>
                     <td>${escapeHtml(lap.distance)}</td>
-                    <td>${escapeHtml(lap.time)}</td>
+                    <td>${escapeHtml(lap.time)}${lapOdd[i] ? ODD_MARK : ''}</td>
                 </tr>
             `;
         });
@@ -681,11 +684,34 @@ function renderPaceRun(menu) {
     return html;
 }
 
+// 変な値に印（値は変えない・穴のまとめ8回目 14）＝同じ組のほかの本の真ん中から3倍以上ずれている本。単位は推し量らない＝同じ書き方どうしで比べる
+const ODD_MARK = ' <span class="odd-val" title="同じ組のほかの本と大きく違う＝打ち間違いかもしれない（値はそのまま）">要確認</span>';
+function valOf(s) {
+    s = String(s || '').trim();
+    if (/^\d+(\.\d+)?$/.test(s)) return { kind: 'n', v: parseFloat(s) };
+    const m = s.match(/^(?:(\d+):)?(\d+):(\d+(?:\.\d+)?)$/);
+    return m ? { kind: 't', v: (parseInt(m[1] || 0) * 3600) + parseInt(m[2]) * 60 + parseFloat(m[3]) } : null;
+}
+function oddFlags(list) {
+    const vals = list.map(valOf);
+    return vals.map((x, i) => {
+        if (!x || x.v <= 0) return false;
+        const others = vals.filter((y, j) => j !== i && y && y.kind === x.kind && y.v > 0).map(y => y.v).sort((a, b) => a - b);
+        if (others.length < 2) return false;
+        const med = others[Math.floor(others.length / 2)];
+        return x.v * 3 <= med || x.v >= med * 3;
+    });
+}
+// 数字だけの値＝単位が入っていない（秒か分か m かは推し量らない）
+function bareUnit(s) {
+    return /^\s*\d+(\.\d+)?\s*$/.test(String(s || '')) ? '<span class="bare-unit">（単位なし）</span>' : '';
+}
+
 function renderInterval(menu) {
     let detail = '';
     // 入っている値をそのまま出す（頁で単位を足すのは推し量り・12-03 穴のまとめ5回目。新しく入れる時は入れる頁が単位を付ける）
-    if (menu.pace) detail += `設定: ${escapeHtml(menu.pace)}`;
-    if (menu.rest) detail += (detail ? ' / ' : '') + `レスト: ${escapeHtml(menu.rest)}`;
+    if (menu.pace) detail += `設定: ${escapeHtml(menu.pace)}${bareUnit(menu.pace)}`;
+    if (menu.rest) detail += (detail ? ' / ' : '') + `レスト: ${escapeHtml(menu.rest)}${bareUnit(menu.rest)}`;
 
     let html = `
         <div class="menu-item">
@@ -701,16 +727,17 @@ function renderInterval(menu) {
                 <thead>
                     <tr>
                         <th>本数</th>
-                        <th>タイム</th>
+                        <th>タイム${menu.times.some(t => bareUnit(t.time)) ? bareUnit('0') : ''}</th>
                     </tr>
                 </thead>
                 <tbody>
         `;
-        menu.times.forEach(t => {
+        const timeOdd = oddFlags(menu.times.map(t => t.time));
+        menu.times.forEach((t, i) => {
             html += `
                 <tr>
                     <td>${t.rep}本目</td>
-                    <td>${escapeHtml(t.time)}</td>
+                    <td>${escapeHtml(t.time)}${timeOdd[i] ? ODD_MARK : ''}</td>
                 </tr>
             `;
         });

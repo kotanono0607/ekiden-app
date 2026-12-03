@@ -133,9 +133,10 @@
     }
     .section-rank {
         font-size: 13px;
-        color: #e53e3e;
-        font-weight: 600;
+        color: var(--text-muted);
     }
+    .section-rank.top { color: #fff; background: #d69e2e; border-radius: 6px; padding: 0 6px; font-weight: 700; display: inline-block; }  /* 区間賞だけ目立たせる（穴のまとめ8回目 5） */
+    .legs-part { font-size: 13px; color: var(--text-muted); padding: 8px 12px; border-bottom: 1px solid rgba(0,0,0,0.06); }
     .section-pace {
         font-size: 13px;
         color: var(--text-muted);
@@ -269,6 +270,9 @@
         </div>
     </div>
     <div class="section-body">
+        {% if legs_part and record.total_time %}
+        <div class="legs-part">区の記録は{% if legs_part.all %}全{{ legs_part.all }}区のうち{% endif %} {{ legs_part.n }}区ぶんだけ{% if legs_part.sum %}（この{{ legs_part.n }}区の小計 {{ legs_part.sum|st }}）{% endif %}。上の {{ record.total_time|st }} は公式の総合タイムで、この小計とは別の物です。</div>
+        {% endif %}
         {% if section_records %}
         {% for rec in section_records %}
         {% set player = player_dict.get(rec.player_id|string) %}
@@ -294,7 +298,7 @@
             <div class="section-time-box">
                 {% if rec.time %}
                 <div class="section-time">{{ rec.time|st }}</div>
-                {% if rec.rank_in_section %}<div class="section-rank">区間{{ rec.rank_in_section }}位</div>{% endif %}
+                {% if rec.rank_in_section %}{% if rec.rank_in_section|string == '1' %}<div class="section-rank top"><i class="bi bi-award-fill"></i> 区間賞</div>{% else %}<div class="section-rank">区間{{ rec.rank_in_section }}位</div>{% endif %}{% endif %}
                 {% if rec.distance_m and rec.time %}
                     {% set pace = rec.time|calc_pace(rec.distance_m) %}
                     {% if pace %}<div class="section-pace">{{ pace }}/km</div>{% endif %}

@@ -1384,6 +1384,10 @@ function removeGuest(btn) {
 
 // 送信前処理
 function prepareSubmit() {
+    // 『ペース走を追加』などを押し忘れたまま登録しようとしたら止めて聞く（穴のまとめ8回目 13）
+    const pending = [...document.querySelectorAll('.menu-form input, .menu-form textarea')]
+        .some(el => el.type !== 'hidden' && el.value.trim() !== '' && el.value !== el.defaultValue);
+    if (pending && !confirm('メニューの欄に入力が残っています（『〜を追加』を押していません）。\nこのまま登録すると、その入力は保存されません。登録しますか？')) return false;
     // メニューデータをJSONに
     document.getElementById('menuDataInput').value = JSON.stringify({ menus: menus });
 

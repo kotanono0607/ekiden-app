@@ -1333,12 +1333,15 @@ def team_record_detail(team_record_id):
         nums = sorted(sheet_api._sec_num(x.get('section')) or 0 for x in section_records)
         legs_sum = hms(legs['sum_sec']) if legs['sum_sec'] and nums == list(range(1, n_sec + 1)) else ''
         legs_diff = (legs['sum_sec'] - legs['total_sec']) if legs['sum_sec'] and legs['total_sec'] else None
+        # 区が一部しかない回＝公式の総合と区の小計を分けて書く（穴のまとめ8回目 6）
+        legs_part = {'n': len(section_records), 'all': n_sec if n_sec > 0 else None,
+                     'sum': hms(legs['sum_sec']) if legs['sum_sec'] else ''} if section_records and not legs_sum and legs_diff else None  # 小計＝総合（県縦断の日ごと）は出さない
 
         return render_template('team_record_detail.html',
                                record=record,
                                race=race,
                                section_records=section_records,
-                               legs_how=legs['how'], legs_sum=legs_sum, legs_diff=legs_diff,
+                               legs_how=legs['how'], legs_sum=legs_sum, legs_diff=legs_diff, legs_part=legs_part,
                                player_dict=player_dict,
                                players=players)
     except Exception as e:

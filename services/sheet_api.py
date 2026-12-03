@@ -643,9 +643,9 @@ def get_season_form(player_id, today=None):
         if not ev or ev in ('その他', 'ロードレース') or sec == '' or sec <= 0:
             continue
         if ev not in bests or sec < bests[ev]['_sec']:
-            bests[ev] = {'time': _short_time(r.get('time')), 'date': r['date'], '_sec': sec}
+            bests[ev] = {'time': _short_time(r.get('time')), 'date': r['date'], '_sec': sec, 'race': str(r.get('race_name') or '')}
     order = {e: i for i, e in enumerate(PB_ORDER)}
-    season = {ev: {'time': bests[ev]['time'], 'date': bests[ev]['date']}
+    season = {ev: {'time': bests[ev]['time'], 'date': bests[ev]['date'], 'race': bests[ev]['race']}  # 大会名（穴のまとめ8回目 3）
               for ev in sorted(bests, key=lambda e: (order.get(e, 99), e))}
     recent = []
     for r in sorted(recs, key=lambda r: r['date'], reverse=True):
