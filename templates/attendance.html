@@ -219,7 +219,7 @@
         <i class="bi bi-check-all"></i> 未回答の人を出席に
     </button>
     <button type="button" class="btn btn-outline-secondary btn-sm" onclick="clearAllStatus()">
-        <i class="bi bi-x-lg"></i> 全員を未定に
+        <i class="bi bi-x-lg"></i> 全員を未回答に
     </button>
     <button type="button" class="btn btn-outline-primary btn-sm" id="onlyUnsetBtn" onclick="toggleOnlyUnset(this)">
         <i class="bi bi-funnel"></i> 未回答だけ出す
@@ -233,6 +233,12 @@
         <button type="button" class="btn btn-outline-secondary btn-sm" onclick="hideAsk()">やめる</button>
     </div>
 </div>
+
+<div class="ask-box d-none" id="undoBox">
+    <span id="undoMsg"></span>
+    <button type="button" class="btn btn-outline-secondary btn-sm ms-2" onclick="undoBulk()"><i class="bi bi-arrow-counterclockwise"></i> 元に戻す</button>
+</div>
+<div class="d-none" id="unsavedNote" style="font-size:13px;color:#b45309;margin:4px 0;"><i class="bi bi-exclamation-circle"></i> まだ保存していません（下の『保存』で入ります）</div>
 
 <form method="POST" action="{{ url_for('attendance_save') }}">
     <input type="hidden" name="date" value="{{ date }}">
@@ -251,7 +257,7 @@
                 <button type="button" class="status-btn absent {% if att.status == '欠席' %}active{% endif %}"
                         onclick="selectStatus(this, '{{ player.id }}', '欠席')">欠席</button>
                 <button type="button" class="status-btn clear {% if not att.status %}active{% endif %}"
-                        onclick="selectStatus(this, '{{ player.id }}', '')">未定</button>
+                        onclick="selectStatus(this, '{{ player.id }}', '')">未回答</button>
             </div>
             <input type="hidden" name="status_{{ player.id }}" id="status_{{ player.id }}" value="{{ att.status or '' }}">
         </div>
@@ -282,7 +288,7 @@
                         <button type="button" class="status-btn absent {% if guest.status == '欠席' %}active{% endif %}"
                                 onclick="selectGuestStatus(this, {{ loop.index0 }}, '欠席')">欠席</button>
                         <button type="button" class="status-btn clear {% if not guest.status %}active{% endif %}"
-                                onclick="selectGuestStatus(this, {{ loop.index0 }}, '')">未定</button>
+                                onclick="selectGuestStatus(this, {{ loop.index0 }}, '')">未回答</button>
                     </div>
                     <input type="hidden" name="guest_status_{{ loop.index0 }}" id="guest_status_{{ loop.index0 }}" value="{{ guest.status or '出席' }}">
                     <button type="button" class="btn btn-outline-danger btn-remove-guest" onclick="removeGuest(this)">
@@ -370,8 +376,38 @@ function hideAsk() {
     document.getElementById('allPresentAsk').classList.add('d-none');
 }
 
+// 一括の取り消し（穴のまとめ3回目 5）：押す前の値を覚えて、1回だけ戻せる
+let undoSnap = null;
+function snapStatus() {
+    const m = {};
+    document.querySelectorAll('input[id^="status_"]:not([id^="guest_status_"])').forEach(i => m[i.id] = i.value);
+    return m;
+}
+function showUndo(msg) {
+    document.getElementById('undoMsg').textContent = msg;
+    document.getElementById('undoBox').classList.remove('d-none');
+}
+function undoBulk() {
+    if (!undoSnap) return;
+    Object.entries(undoSnap).forEach(([id, v]) => {
+        const input = document.getElementById(id);
+        if (!input) return;
+        input.value = v;
+        input.closest('.player-row').querySelectorAll('.status-btn').forEach(b => {
+            b.classList.toggle('active', (v === '出席' && b.classList.contains('present')) ||
+                (v === '欠席' && b.classList.contains('absent')) || (!v && b.classList.contains('clear')));
+        });
+    });
+    undoSnap = null;
+    document.getElementById('undoBox').classList.add('d-none');
+    updateSummary();
+}
+
 function setAllStatus(status) {
     // 未回答の人だけ（選び済みの「欠席」を出席で上書きしない・12-03 穴B8）
+    undoSnap = snapStatus();
+    const n = unsetRows().length;
+    if (n) showUndo(n + '人を' + status + 'にしました。');
     unsetRows().forEach(row => {
         row.querySelectorAll('.status-btn').forEach(btn => {
             btn.classList.toggle('active', btn.textContent.trim() === status);
@@ -382,6 +418,10 @@ function setAllStatus(status) {
 }
 
 function clearAllStatus() {
+    undoSnap = snapStatus();
+    const n = Object.values(undoSnap).filter(v => v).length;
+    if (!n) { undoSnap = null; return; }
+    showUndo(n + '人の出欠を未回答に戻しました。');
     document.querySelectorAll('.player-row .status-btn').forEach(btn => btn.classList.remove('active'));
     document.querySelectorAll('input[id^="status_"]:not([id^="guest_status_"])').forEach(input => input.value = '');
     document.querySelectorAll('.player-row .status-btn.clear').forEach(btn => btn.classList.add('active'));
@@ -421,7 +461,7 @@ function addGuest() {
                 <button type="button" class="status-btn absent"
                         onclick="selectGuestStatus(this, ${guestIndex}, '欠席')">欠席</button>
                 <button type="button" class="status-btn clear"
-                        onclick="selectGuestStatus(this, ${guestIndex}, '')">未定</button>
+                        onclick="selectGuestStatus(this, ${guestIndex}, '')">未回答</button>
             </div>
             <input type="hidden" name="guest_status_${guestIndex}" id="guest_status_${guestIndex}" value="出席">
             <button type="button" class="btn btn-outline-danger btn-remove-guest" onclick="removeGuest(this)">
@@ -464,7 +504,26 @@ document.getElementById('nextDateBtn').addEventListener('click', function(e) {
     window.location.href = '/attendance?date=' + dateInput.value;
 });
 
+// 未保存の知らせ（穴のまとめ3回目 5）：保存せずに日付を替える・頁を閉じる時は聞く
+const attForm = document.querySelector('form[action="{{ url_for('attendance_save') }}"]');
+const formState = () => new URLSearchParams(new FormData(attForm)).toString();
+let savedState = null, submitting = false;
+function checkDirty() {
+    if (savedState === null) return false;
+    const dirty = formState() !== savedState;
+    document.getElementById('unsavedNote').classList.toggle('d-none', !dirty);
+    return dirty;
+}
+attForm.addEventListener('input', checkDirty);
+attForm.addEventListener('submit', () => { submitting = true; });
+window.addEventListener('beforeunload', e => {
+    if (!submitting && checkDirty()) { e.preventDefault(); e.returnValue = ''; }
+});
+const _updateSummary = updateSummary;
+updateSummary = function() { _updateSummary(); checkDirty(); };
+
 // Initial summary
 updateSummary();
+savedState = formState();
 </script>
 {% endblock %}

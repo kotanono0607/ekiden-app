@@ -573,7 +573,7 @@
                     <i class="bi bi-check-all"></i> 未回答の人を出席に
                 </button>
                 <button type="button" class="btn btn-outline-secondary btn-sm" onclick="clearAllStatus()">
-                    <i class="bi bi-x-lg"></i> クリア
+                    <i class="bi bi-x-lg"></i> 全員を未回答に
                 </button>
             </div>
 
@@ -584,7 +584,7 @@
                 <div class="status-btns">
                     <button type="button" class="status-btn present{% if st == '出席' %} active{% endif %}" onclick="selectStatus(this, '{{ player.id }}', '出席')">出席</button>
                     <button type="button" class="status-btn absent{% if st == '欠席' %} active{% endif %}" onclick="selectStatus(this, '{{ player.id }}', '欠席')">欠席</button>
-                    <button type="button" class="status-btn clear{% if not st %} active{% endif %}" onclick="selectStatus(this, '{{ player.id }}', '')">クリア</button>
+                    <button type="button" class="status-btn clear{% if not st %} active{% endif %}" onclick="selectStatus(this, '{{ player.id }}', '')">未回答</button>
                 </div>
                 <input type="hidden" name="status_{{ player.id }}" id="status_{{ player.id }}" value="{{ st }}">
             </div>
@@ -1304,7 +1304,7 @@ function clearAllStatus() {
     document.querySelectorAll('.player-row .status-btns').forEach(btns => {
         btns.querySelectorAll('.status-btn').forEach(btn => {
             btn.classList.remove('active');
-            if (btn.textContent.trim() === 'クリア') btn.classList.add('active');
+            if (btn.textContent.trim() === '未回答') btn.classList.add('active');
         });
     });
     document.querySelectorAll('input[id^="status_"]:not([id^="guest_status_"])').forEach(input => input.value = '');
@@ -1339,7 +1339,7 @@ function addGuest() {
             <div class="status-btns">
                 <button type="button" class="status-btn present active" onclick="selectGuestStatus(this, ${guestIndex}, '出席')">出席</button>
                 <button type="button" class="status-btn absent" onclick="selectGuestStatus(this, ${guestIndex}, '欠席')">欠席</button>
-                <button type="button" class="status-btn clear" onclick="selectGuestStatus(this, ${guestIndex}, '')">クリア</button>
+                <button type="button" class="status-btn clear" onclick="selectGuestStatus(this, ${guestIndex}, '')">未回答</button>
             </div>
             <input type="hidden" name="guest_status_${guestIndex}" id="guest_status_${guestIndex}" value="出席">
             <button type="button" class="btn btn-outline-danger btn-remove-guest" onclick="removeGuest(this)">
