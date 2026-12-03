@@ -1270,6 +1270,20 @@ def team_records():
             d = str(r.get('date') or '')
             m = re.match(r'(\d{4})(?:-(\d{2}))?', d)
             r['_fy'] = '' if not m else str(int(m.group(1)) - (1 if m.group(2) and int(m.group(2)) < 4 else 0))
+        # 『総合』が記録のある区の合計とぴったり同じで、途中の区が抜けている回（2018 ベーダー）＝総合ではないと札を付ける（穴のまとめ8回目 6・詳細の頁と同じ決め方）
+        by_tr = {}
+        for x in sheet_api.get_all_records():
+            if x.get('team_record_id'):
+                by_tr.setdefault(str(x.get('team_record_id')), []).append(x)
+        for r in records:
+            linked = by_tr.get(str(r.get('team_record_id'))) if not r.get('kj') else None
+            if not linked or not r.get('total_time'):
+                continue
+            got = sorted({sheet_api._sec_num(x.get('section')) for x in linked} - {None})
+            secs = [sheet_api.time_to_sec(x.get('time')) for x in linked]
+            miss = [i for i in range(1, (got[-1] if got else 0) + 1) if i not in got]
+            if miss and all(s not in ('', None, 0) for s in secs) and int(sum(secs)) == int(sheet_api.time_to_sec(r.get('total_time')) or -1):
+                r['_partial'] = {'n': len(got), 'miss': '・'.join(map(str, miss))}
         race_names = sorted({r['_race'] for r in records}, key=lambda n: (n != KENJUDAN_PARENT, n))
         fys = sorted({r['_fy'] for r in records if r['_fy']}, reverse=True)
         f_race, f_fy = request.args.get('race', ''), request.args.get('fy', '')
@@ -1334,8 +1348,16 @@ def team_record_detail(team_record_id):
         legs_sum = hms(legs['sum_sec']) if legs['sum_sec'] and nums == list(range(1, n_sec + 1)) else ''
         legs_diff = (legs['sum_sec'] - legs['total_sec']) if legs['sum_sec'] and legs['total_sec'] else None
         # 区が一部しかない回＝公式の総合と区の小計を分けて書く（穴のまとめ8回目 6）
-        legs_part = {'n': len(section_records), 'all': n_sec if n_sec > 0 else None,
-                     'sum': hms(legs['sum_sec']) if legs['sum_sec'] else ''} if section_records and not legs_sum and legs_diff else None  # 小計＝総合（県縦断の日ごと）は出さない
+        #   same＝登録の『総合』が区の小計とぴったり同じ＋途中の区が抜けている（2018 ベーダー＝1・2・5区の和・3・4区が無い）＝総合ではない
+        #     ★1区から欠けずに揃っている時は言わない（その年の区の数が台帳の数と違うかもしれない＝1〜5区で終わる年）
+        #   diff＝公式の総合と区の小計は別の物／unknown＝小計が出せない。県縦断の日ごと（小計＝その日の総合）は出さない
+        legs_part = None
+        got = sorted({n for n in nums if n})
+        miss = [i for i in range(1, (got[-1] if got else 0) + 1) if i not in got]
+        kind = 'same' if legs_diff == 0 else ('diff' if legs_diff else 'unknown')
+        if section_records and not legs_sum and record.get('total_time') and legs['how'] != 'kenjudan' and (kind != 'same' or miss):
+            legs_part = {'n': len(section_records), 'sum': hms(legs['sum_sec']) if legs['sum_sec'] else '', 'kind': kind,
+                         'secs': '・'.join(map(str, got)), 'miss': '・'.join(map(str, miss))}
 
         return render_template('team_record_detail.html',
                                record=record,

@@ -270,8 +270,8 @@
         </div>
     </div>
     <div class="section-body">
-        {% if legs_part and record.total_time %}
-        <div class="legs-part">区の記録は{% if legs_part.all %}全{{ legs_part.all }}区のうち{% endif %} {{ legs_part.n }}区ぶんだけ{% if legs_part.sum %}（この{{ legs_part.n }}区の小計 {{ legs_part.sum|st }}）{% endif %}。上の {{ record.total_time|st }} は公式の総合タイムで、この小計とは別の物です。</div>
+        {% if legs_part %}
+        <div class="legs-part">区の記録は {{ legs_part.secs }}区{% if legs_part.miss %}（{{ legs_part.miss }}区の記録が無い）{% endif %}。{% if legs_part.kind == 'same' %}<b>上の {{ record.total_time|st }} は、記録のある{{ legs_part.n }}区の合計と同じ＝{{ legs_part.miss }}区の分が入っておらず、チームの総合タイムではありません。</b>{% elif legs_part.kind == 'diff' %}上の {{ record.total_time|st }} は登録されたチームの総合タイム、記録のある{{ legs_part.n }}区の小計は {{ legs_part.sum|st }}（別の物）です。{% else %}上の {{ record.total_time|st }} は登録されたチームの総合タイムです（区の小計は出せません）。{% endif %}</div>
         {% endif %}
         {% if section_records %}
         {% for rec in section_records %}
