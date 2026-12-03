@@ -579,6 +579,19 @@ def player_edit(player_id):
 
 # ============ 記録登録 ============
 
+@app.route("/api/record_check")
+def api_record_check():
+    """登録の前に：同じ人の同じ日の記録（重複の見張り・12-03 穴B9）"""
+    pid, date = request.args.get('player_id', ''), request.args.get('date', '')
+    out = []
+    if pid and date:
+        for r in sheet_api.get_records_by_player(pid):
+            if str(r.get('date') or '')[:10] == date[:10]:
+                out.append({'event': r.get('event_label') or r.get('event') or r.get('section'), 'time': r.get('time'),
+                            'race_name': r.get('race_name')})
+    return jsonify({'same_day': out})
+
+
 @app.route("/record/add", methods=['GET', 'POST'])
 def record_add():
     """記録登録画面"""

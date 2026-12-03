@@ -73,6 +73,7 @@
         font-size: 14px;
         padding: 8px 0;
     }
+    .warn-box { border: 1px solid #f59e0b; background: rgba(245,158,11,0.1); border-radius: 10px; padding: 10px 12px; margin: 0 0 12px 0; font-size: 14px; }
     .submit-area {
         position: sticky;
         bottom: 0;
@@ -311,7 +312,7 @@
     }
 
     @media (min-width: 768px) {
-        .submit-area {
+    .submit-area {
             position: static;
             margin: 16px 0;
             padding: 0;
@@ -529,6 +530,15 @@
         <div class="section-body">
             <textarea class="form-control" id="memo" name="memo" rows="2"
                       placeholder="天候、コンディション、コースなど"></textarea>
+        </div>
+    </div>
+
+    <!-- 登録の前の見張り（速すぎ・遅すぎ・同じ日の記録・12-03 穴B9） -->
+    <div class="warn-box d-none" id="warnBox">
+        <div id="warnMsg"></div>
+        <div class="mt-2 d-flex gap-2">
+            <button type="button" class="btn btn-warning btn-sm" onclick="submitAnyway()">このまま登録する</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="document.getElementById('warnBox').classList.add('d-none')">直す</button>
         </div>
     </div>
 
@@ -796,6 +806,50 @@ document.getElementById('recordForm').addEventListener('submit', function(e) {
         alert('タイムを入力してください');
         return;
     }
+
+    if (warnChecked) return;  // 見張りを見てから「このまま登録する」を押した
+    e.preventDefault();
+    checkBeforeSubmit().then(msgs => {
+        if (!msgs.length) { warnChecked = true; document.getElementById('recordForm').requestSubmit(); return; }
+        document.getElementById('warnMsg').innerHTML = msgs.map(m => '<div>⚠ ' + m + '</div>').join('');
+        document.getElementById('warnBox').classList.remove('d-none');
+        document.getElementById('warnBox').scrollIntoView({block: 'center'});
+    });
 });
+
+let warnChecked = false;
+function submitAnyway() {
+    warnChecked = true;
+    document.getElementById('recordForm').requestSubmit();
+}
+function fmtPace(s) { return Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0'); }
+async function checkBeforeSubmit() {
+    const msgs = [];
+    // 速さ：1kmあたりの時間が人の速さを外れていないか（打ち間違いの見張り）
+    const distanceM = parseFloat(document.getElementById('distance_km').value);
+    const h = parseInt(document.getElementById('time_h').value) || 0;
+    const m = parseInt(document.getElementById('time_m').value) || 0;
+    const s = parseInt(document.getElementById('time_s').value) || 0;
+    const sec = h * 3600 + m * 60 + s;
+    if (distanceM > 0 && sec > 0) {
+        const pace = sec / (distanceM / 1000);
+        const fastest = distanceM <= 1000 ? 110 : (distanceM <= 3000 ? 140 : 160);  // 世界記録より速い所
+        if (pace < fastest) msgs.push('1kmあたり ' + fmtPace(pace) + '＝世界記録より速い速さです。タイムか距離の打ち間違いでは？');
+        else if (pace > 600) msgs.push('1kmあたり ' + fmtPace(pace) + '＝とても遅い速さです。タイムか距離の打ち間違いでは？');
+    }
+    // 同じ人・同じ日の記録が既に在るか
+    const pid = document.getElementById('player_id').value, date = document.getElementById('date').value;
+    if (pid && date) {
+        try {
+            const r = await fetch('/api/record_check?player_id=' + encodeURIComponent(pid) + '&date=' + encodeURIComponent(date));
+            const j = await r.json();
+            if (j.same_day && j.same_day.length) {
+                msgs.push('この人の ' + date + ' の記録が既に ' + j.same_day.length + '本 在ります：' +
+                    j.same_day.slice(0, 3).map(x => (x.race_name || '') + ' ' + (x.event || '') + ' ' + (x.time || '')).join('／') + '。二重の登録ではありませんか？');
+            }
+        } catch (err) { /* 見張りが動かなくても登録は止めない */ }
+    }
+    return msgs;
+}
 </script>
 {% endblock %}

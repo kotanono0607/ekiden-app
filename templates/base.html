@@ -882,7 +882,8 @@
             // Show loading on form submit
             document.addEventListener('submit', function(e) {
                 const form = e.target;
-                if (form.tagName === 'FORM' && !form.hasAttribute('data-no-loading')) {
+                // 頁の見張りが送信を止めた時は出さない（出たまま残ってボタンが押せなくなる・12-03）
+                if (form.tagName === 'FORM' && !form.hasAttribute('data-no-loading') && !e.defaultPrevented) {
                     overlay.classList.add('show');
                 }
             });
