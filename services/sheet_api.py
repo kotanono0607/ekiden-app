@@ -619,6 +619,7 @@ def get_player_stats(player_id):
         out.append({'event': ev, 'n': len(runs), 'best': best['time'], 'best_date': best['date'],
                     'best_race': best['race_name'],
                     'by_fy': [{'fy': fy, 'time': fys[fy]['time']} for fy in sorted(fys)],
+                    'series': [{'d': x['date'], 's': round(x['_sec'], 2), 'r': x['race_name']} for x in runs],  # 折れ線（穴のまとめ3回目 18）
                     'last5': last5})
     return out
 
