@@ -585,7 +585,7 @@
             {% for player in players %}{% set st = (att_by.get(player.id|string) or {}).get('status', '') %}
             <div class="player-row{% if not player.recent and not st %} old-player{% endif %}">
                 {% if player.category %}<span class="player-category">{{ player.category }}</span>{% endif %}
-                <div class="player-name">{{ player.name }}</div>
+                <div class="player-name">{{ player.name }}{% if player.name_unsure %} <span class="badge bg-warning text-dark" style="font-size:12px;font-weight:600;" title="姓しか分かっていません（調べている途中）">下の名前 確認中</span>{% endif %}</div>
                 <div class="status-btns">
                     <button type="button" class="status-btn present{% if st == '出席' %} active{% endif %}" onclick="selectStatus(this, '{{ player.id }}', '出席')">出席</button>
                     <button type="button" class="status-btn absent{% if st == '欠席' %} active{% endif %}" onclick="selectStatus(this, '{{ player.id }}', '欠席')">欠席</button>

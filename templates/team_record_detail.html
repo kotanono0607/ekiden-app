@@ -349,7 +349,7 @@
                             <select class="form-select" name="player_id" required>
                                 <option value="">選択してください</option>
                                 {% for p in players %}
-                                <option value="{{ p.id }}">{{ p.name }}{% if p.affiliation %} ({{ p.affiliation }}){% endif %}</option>
+                                <option value="{{ p.id }}">{{ p.name }}{% if p.name_unsure %}（下の名前 確認中）{% endif %}{% if p.affiliation %} ({{ p.affiliation }}){% endif %}</option>
                                 {% endfor %}
                             </select>
                         </div>

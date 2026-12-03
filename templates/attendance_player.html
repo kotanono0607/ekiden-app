@@ -69,7 +69,7 @@
 </div>
 
 <div class="player-header">
-    <div class="player-name">{{ player.name }}</div>
+    <div class="player-name">{{ player.name }}{% if player.name_unsure %} <span class="badge bg-warning text-dark" style="font-size:12px;font-weight:600;" title="姓しか分かっていません（調べている途中）">下の名前 確認中</span>{% endif %}</div>
     {% if attendance_rate is not none %}
     <div class="attendance-rate">
         出席率 <span class="rate-value">{{ attendance_rate }}%</span>

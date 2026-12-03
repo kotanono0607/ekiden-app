@@ -375,7 +375,7 @@
                         {% for player in players %}
                         <label class="member-check" onclick="toggleMember(this)">
                             <input type="checkbox" value="{{ player.id }}" data-name="{{ player.name }}">
-                            {{ player.name }}
+                            {{ player.name }}{% if player.name_unsure %}（下の名前 確認中）{% endif %}
                         </label>
                         {% endfor %}
                     </div>
