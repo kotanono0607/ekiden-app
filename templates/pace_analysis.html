@@ -745,10 +745,12 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     // ========== ユーティリティ関数 ==========
-    // 回 → 「第70回（2026年）」（第1回＝1957年）
+    // 回 → 「第70回（2026年）」（年は大会の記録から）
+    const KAI_YEAR = {{ kai_year|tojson }};
     function edLabel(ed) {
         const n = parseInt(ed, 10);
-        return isNaN(n) ? `第${ed}回` : `第${n}回（${n + 1956}年）`;
+        const y = KAI_YEAR[String(n)];  // 回→年は大会の記録から（回+1956 は中止の年でずれていた＝穴のまとめ8回目 1）
+        return isNaN(n) ? `第${ed}回` : (y ? `第${n}回（${y}年）` : `第${n}回`);
     }
     // 速さの印は1kmあたりで比べる＝距離の分からない回は比べられない。比べた範囲を添える
     function fastestNote(data, fastestIndex) {
