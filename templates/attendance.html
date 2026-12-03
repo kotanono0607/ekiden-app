@@ -87,6 +87,7 @@
     @media (min-width: 992px) { .save-bar { bottom: 0; } }
     .searching .old-player { display: flex !important; }
     .player-row.no-hit { display: none !important; }
+    .only-unset .player-row.answered { display: none !important; }
     .quick-actions {
         display: flex;
         gap: 8px;
@@ -152,15 +153,15 @@
     }
 
     @media (max-width: 576px) {
-        .player-row, .guest-row {
+        /* 1人＝1行（名前と出席・欠席・未定を横に並べる・穴のまとめ12-03 C18） */
+        .player-row { padding: 6px 10px; }
+        .player-name { min-width: 0; }
+        .player-row .status-btn { padding: 4px 9px; }
+        .guest-row {
             flex-wrap: wrap;
             padding: 8px 12px;
         }
-        .player-name {
-            width: 100%;
-            margin-bottom: 4px;
-        }
-        .status-btns {
+        .guest-row .status-btns {
             width: 100%;
             justify-content: flex-start;
         }
@@ -213,6 +214,9 @@
     </button>
     <button type="button" class="btn btn-outline-secondary btn-sm" onclick="clearAllStatus()">
         <i class="bi bi-x-lg"></i> 全員を未定に
+    </button>
+    <button type="button" class="btn btn-outline-primary btn-sm" id="onlyUnsetBtn" onclick="toggleOnlyUnset(this)">
+        <i class="bi bi-funnel"></i> 未回答だけ出す
     </button>
 </div>
 
@@ -304,6 +308,18 @@ function filterPlayers(q) {
         const n = (r.dataset.name || '').replace(/\s/g, '').toLowerCase();
         r.classList.toggle('no-hit', !!v && !n.includes(v));
     });
+}
+// 未回答だけ出す：押した時に答えた人を隠す（押している間に選んでも、その人はすぐには消さない＝押し違いを直せる）
+function toggleOnlyUnset(btn) {
+    const card = document.getElementById('attCard');
+    const on = !card.classList.contains('only-unset');
+    card.querySelectorAll('.player-row').forEach(r => {
+        const input = r.querySelector('input[id^="status_"]');
+        r.classList.toggle('answered', on && !!(input && input.value));
+    });
+    card.classList.toggle('only-unset', on);
+    btn.classList.toggle('btn-primary', on); btn.classList.toggle('btn-outline-primary', !on);
+    btn.innerHTML = on ? '<i class="bi bi-people"></i> みんなを出す' : '<i class="bi bi-funnel"></i> 未回答だけ出す';
 }
 let guestIndex = {{ guests|length }};
 
