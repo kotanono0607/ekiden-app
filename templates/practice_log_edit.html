@@ -24,7 +24,7 @@
         border-radius: 8px;
         border: 1px solid var(--border-color);
         background: transparent;
-        font-size: 12px;
+        font-size: 13px;
         cursor: pointer;
         color: var(--text-muted);
         transition: all 0.15s;
@@ -81,12 +81,12 @@
         align-items: center;
     }
     .time-cell-label {
-        font-size: 12px;
+        font-size: 13px;
         color: var(--text-muted);
         margin-bottom: 2px;
     }
     .time-hint {
-        font-size: 12px;
+        font-size: 13px;
         color: var(--text-muted);
         margin-top: 4px;
     }
@@ -122,7 +122,7 @@
         border-radius: 8px;
     }
     .numpad-label {
-        font-size: 12px;
+        font-size: 13px;
         color: var(--text-muted);
     }
     .numpad-value {
@@ -179,18 +179,18 @@
     }
     .result-rank {
         width: 40px;
-        font-size: 12px;
+        font-size: 13px;
         padding: 4px 6px;
     }
     .result-player {
         flex: 1;
-        font-size: 12px;
+        font-size: 13px;
         padding: 4px 8px;
         max-width: 100px;
     }
     .result-time {
         width: 80px;
-        font-size: 12px;
+        font-size: 13px;
         padding: 4px 8px;
     }
     .added-menus {
@@ -209,7 +209,7 @@
         flex: 1;
     }
     .added-menu-type {
-        font-size: 12px;
+        font-size: 13px;
         color: #667eea;
         margin-bottom: 2px;
     }
@@ -219,12 +219,12 @@
         color: var(--text-color);
     }
     .added-menu-detail {
-        font-size: 12px;
+        font-size: 13px;
         color: var(--text-muted);
         margin-top: 2px;
     }
     .added-menu-group {
-        font-size: 12px;
+        font-size: 13px;
         color: #f59e0b;
         margin-top: 2px;
     }
@@ -245,7 +245,7 @@
         border-radius: 14px;
         border: 1px solid var(--border-color);
         background: transparent;
-        font-size: 12px;
+        font-size: 13px;
         cursor: pointer;
         color: var(--text-muted);
         transition: all 0.15s;
@@ -277,7 +277,7 @@
         border-radius: 12px;
         background: var(--card-bg);
         border: 1px solid var(--border-color);
-        font-size: 12px;
+        font-size: 13px;
         cursor: pointer;
         color: var(--text-color);
     }
@@ -362,7 +362,7 @@
 
             <!-- グループ選択 -->
             <div class="group-selector">
-                <label class="form-label" style="font-size:12px;margin-bottom:6px;">グループ選択</label>
+                <label class="form-label" style="font-size:13px;margin-bottom:6px;">グループ選択</label>
                 <div class="group-btns">
                     <button type="button" class="group-btn group-a" onclick="selectGroup('A')">A</button>
                     <button type="button" class="group-btn group-b" onclick="selectGroup('B')">B</button>
@@ -370,7 +370,7 @@
                     <button type="button" class="group-btn active" onclick="selectGroup('')">なし</button>
                 </div>
                 <div class="member-selector" id="memberSelector">
-                    <label class="form-label" style="font-size:12px;margin-bottom:4px;margin-top:8px;">参加メンバー（選手から選択）</label>
+                    <label class="form-label" style="font-size:13px;margin-bottom:4px;margin-top:8px;">参加メンバー（選手から選択）</label>
                     <div class="member-checkboxes" id="memberCheckboxes">
                         {% for player in players %}
                         <label class="member-check" onclick="toggleMember(this)">
@@ -392,7 +392,7 @@
             <!-- ペース走フォーム -->
             <div id="menuFormPace" class="menu-form active">
                 <div class="mb-2">
-                    <label class="form-label" style="font-size:12px;">総距離</label>
+                    <label class="form-label" style="font-size:13px;">総距離</label>
                     <div class="row">
                         <div class="col-8">
                             <div class="input-group input-group-sm">
@@ -403,7 +403,7 @@
                     </div>
                 </div>
                 <div class="mb-2">
-                    <label class="form-label" style="font-size:12px;">ラップ間隔</label>
+                    <label class="form-label" style="font-size:13px;">ラップ間隔</label>
                     <div class="input-group input-group-sm" style="max-width: 280px;">
                         <input type="number" class="form-control" id="paceLapInterval" value="1000" placeholder="1000">
                         <span class="input-group-text">mごと</span>
@@ -412,7 +412,7 @@
                 </div>
                 <div id="paceLapsContainer" class="mb-2"></div>
                 <div class="mb-2">
-                    <label class="form-label" style="font-size:12px;">トータルタイム</label>
+                    <label class="form-label" style="font-size:13px;">トータルタイム</label>
                     <input type="text" class="form-control form-control-sm" id="paceTotalTime" placeholder="42:44" readonly>
                 </div>
                 <button type="button" class="btn btn-primary btn-sm" onclick="addPaceMenu()">
@@ -424,26 +424,26 @@
             <div id="menuFormInterval" class="menu-form">
                 <div class="row mb-2">
                     <div class="col-4">
-                        <label class="form-label" style="font-size:12px;">距離</label>
+                        <label class="form-label" style="font-size:13px;">距離</label>
                         <div class="input-group input-group-sm">
                             <input type="number" class="form-control" id="intervalDistance" placeholder="400">
                             <span class="input-group-text">m</span>
                         </div>
                     </div>
                     <div class="col-4">
-                        <label class="form-label" style="font-size:12px;">本数</label>
+                        <label class="form-label" style="font-size:13px;">本数</label>
                         <div class="input-group input-group-sm">
                             <input type="number" class="form-control" id="intervalReps" placeholder="10">
                             <button type="button" class="btn btn-outline-primary" onclick="generateIntervalTimes()">生成</button>
                         </div>
                     </div>
                     <div class="col-4">
-                        <label class="form-label" style="font-size:12px;">設定</label>
+                        <label class="form-label" style="font-size:13px;">設定</label>
                         <input type="text" class="form-control form-control-sm" id="intervalPace" placeholder="70秒">
                     </div>
                 </div>
                 <div class="mb-2">
-                    <label class="form-label" style="font-size:12px;">レスト</label>
+                    <label class="form-label" style="font-size:13px;">レスト</label>
                     <input type="text" class="form-control form-control-sm" id="intervalRest" placeholder="200mジョグ">
                 </div>
                 <div id="intervalTimesContainer" class="mb-2"></div>
@@ -456,11 +456,11 @@
             <div id="menuFormTT" class="menu-form">
                 <div class="row mb-2">
                     <div class="col-6">
-                        <label class="form-label" style="font-size:12px;">種目名</label>
+                        <label class="form-label" style="font-size:13px;">種目名</label>
                         <input type="text" class="form-control form-control-sm" id="ttName" placeholder="1000m TT">
                     </div>
                     <div class="col-6">
-                        <label class="form-label" style="font-size:12px;">距離</label>
+                        <label class="form-label" style="font-size:13px;">距離</label>
                         <div class="input-group input-group-sm">
                             <input type="number" class="form-control" id="ttDistance" placeholder="1000">
                             <span class="input-group-text">m</span>
@@ -468,7 +468,7 @@
                     </div>
                 </div>
                 <div id="ttResultsContainer" class="mb-2">
-                    <label class="form-label" style="font-size:12px;">個人タイム</label>
+                    <label class="form-label" style="font-size:13px;">個人タイム</label>
                 </div>
                 <button type="button" class="btn btn-outline-secondary btn-sm mb-2" onclick="addTTResult()">
                     <i class="bi bi-plus"></i> 選手追加
@@ -798,7 +798,7 @@ function generateIntervalTimes() {
     else if (distance >= 600) placeholder = '1:50';
     else if (distance >= 300) placeholder = '50';
 
-    let html = '<label class="form-label" style="font-size:12px;">各本タイム</label>';
+    let html = '<label class="form-label" style="font-size:13px;">各本タイム</label>';
     html += '<div class="time-hint">タップでキーパッド表示</div>';
     html += '<div class="time-grid">';
     for (let i = 1; i <= reps; i++) {
@@ -909,7 +909,7 @@ function addTTMenu() {
 
     document.getElementById('ttName').value = '';
     document.getElementById('ttDistance').value = '';
-    document.getElementById('ttResultsContainer').innerHTML = '<label class="form-label" style="font-size:12px;">個人タイム</label>';
+    document.getElementById('ttResultsContainer').innerHTML = '<label class="form-label" style="font-size:13px;">個人タイム</label>';
     ttResultIndex = 0;
     resetGroupSelection();
 }
@@ -918,11 +918,11 @@ function addTTMenu() {
 function renderAddedMenus() {
     const container = document.getElementById('addedMenus');
     if (menus.length === 0) {
-        container.innerHTML = '<div class="text-muted text-center py-2" style="font-size:12px;">メニューがありません</div>';
+        container.innerHTML = '<div class="text-muted text-center py-2" style="font-size:13px;">メニューがありません</div>';
         return;
     }
 
-    let html = '<div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">登録済みメニュー:</div>';
+    let html = '<div style="font-size:13px;color:var(--text-muted);margin-bottom:8px;">登録済みメニュー:</div>';
     menus.forEach((menu, idx) => {
         let detail = '';
         if (menu.type === 'pace_run') {

@@ -86,7 +86,7 @@
     .quick-action-btn.info i { color: #06b6d4; }
     .quick-action-btn.secondary i { color: #6b7280; }
     .quick-action-btn span {
-        font-size: 11px;
+        font-size: 13px;
         font-weight: 500;
         text-align: center;
     }
@@ -105,12 +105,12 @@
     /* カレンダーグリッド */
     .calendar-grid {
         display: grid;
-        grid-template-columns: repeat(7, 1fr);
+        grid-template-columns: repeat(7, minmax(0, 1fr));
     }
     .calendar-day-header {
         padding: 12px 4px;
         text-align: center;
-        font-size: 12px;
+        font-size: 13px;
         font-weight: 600;
         color: #64748b;
         border-bottom: 1px solid var(--border-color);
@@ -171,12 +171,14 @@
         gap: 3px;
     }
     .day-event {
-        font-size: 11px;
-        padding: 2px 6px;
+        font-size: 11px;  /* マスの中の札だけは小さいまま（13px だと1字も出ない・12-03） */
+        padding: 2px 3px;
         border-radius: 4px;
-        white-space: nowrap;
+        white-space: normal;
+        word-break: break-all;
+        display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
         overflow: hidden;
-        text-overflow: ellipsis;
+        line-height: 1.25;
         color: white;
         font-weight: 500;
     }
@@ -187,22 +189,24 @@
     .day-event.other { background: linear-gradient(135deg, #8b5cf6, #7c3aed); }
 
     .day-log {
-        font-size: 11px;
-        padding: 2px 6px;
+        font-size: 11px;  /* マスの中の札だけは小さいまま（13px だと1字も出ない・12-03） */
+        padding: 2px 3px;
         border-radius: 4px;
         background: linear-gradient(135deg, #3b82f6, #2563eb);
         color: white;
-        white-space: nowrap;
+        white-space: normal;
+        word-break: break-all;
+        display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
         overflow: hidden;
-        text-overflow: ellipsis;
+        line-height: 1.25;
         font-weight: 500;
     }
     .day-log i {
-        font-size: 11px;
+        font-size: 13px;
     }
 
     .day-more {
-        font-size: 11px;
+        font-size: 13px;
         color: #64748b;
         text-align: center;
         margin-top: 2px;
@@ -224,7 +228,7 @@
         display: flex;
         align-items: center;
         gap: 6px;
-        font-size: 11px;
+        font-size: 13px;
         color: #64748b;
     }
     .legend-dot {
@@ -269,7 +273,7 @@
         color: var(--text-color);
     }
     .event-type-badge {
-        font-size: 11px;
+        font-size: 13px;
         padding: 2px 8px;
         border-radius: 10px;
         color: white;
@@ -319,7 +323,7 @@
         background: rgba(255,255,255,0.05);
     }
     .menu-preview-title {
-        font-size: 11px;
+        font-size: 13px;
         font-weight: 600;
         color: #64748b;
         margin-bottom: 8px;
@@ -341,7 +345,7 @@
         margin-bottom: 0;
     }
     .menu-preview-type {
-        font-size: 11px;
+        font-size: 13px;
         color: #667eea;
         font-weight: 600;
     }
@@ -351,17 +355,17 @@
         color: var(--text-color);
     }
     .menu-preview-detail {
-        font-size: 11px;
+        font-size: 13px;
         color: #64748b;
         margin-top: 2px;
     }
     .menu-preview-group {
-        font-size: 11px;
+        font-size: 13px;
         color: #f59e0b;
         margin-top: 2px;
     }
     .menu-preview-empty {
-        font-size: 12px;
+        font-size: 13px;
         color: #94a3b8;
         text-align: center;
         padding: 8px;
@@ -373,16 +377,16 @@
             padding: 4px;
         }
         .day-number {
-            font-size: 12px;
+            font-size: 13px;
         }
         .day-event, .day-log {
-            font-size: 11px;
+            font-size: 13px;
             padding: 1px 4px;
         }
         .calendar-day.today .day-number {
             width: 24px;
             height: 24px;
-            font-size: 11px;
+            font-size: 13px;
         }
         .quick-actions {
             grid-template-columns: repeat(4, 1fr);
@@ -395,7 +399,7 @@
             font-size: 18px;
         }
         .quick-action-btn span {
-            font-size: 11px;
+            font-size: 13px;
         }
     }
 </style>
