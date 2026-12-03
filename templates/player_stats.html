@@ -46,7 +46,7 @@
         {% for x in s.last5 %}
         <tr><td>{{ x.date }}<div class="ps-sub">{{ x.race_name }}</div></td>
             <td class="text-end">{{ x.time|st }}</td>
-            <td class="text-end {% if x.vs_prev.startswith('−') %}ps-faster{% elif x.vs_prev.startswith('+') %}ps-slower{% endif %}">{{ x.vs_prev or '-' }}</td>
+            <td class="text-end {% if x.vs_prev.startswith('−') %}ps-faster{% elif x.vs_prev.startswith('+') %}ps-slower{% endif %}">{{ x.vs_prev or '-' }}{% if x.vs_prev.startswith('−') %}<small> 速い</small>{% elif x.vs_prev.startswith('+') %}<small> 遅い</small>{% endif %}</td>
             <td class="text-end">{% if x.is_best %}一番{% else %}{{ x.vs_best }}{% endif %}</td></tr>
         {% endfor %}
         </tbody>

@@ -280,7 +280,7 @@
 
     <div id="avgPaceInfo" class="avg-pace-info" style="display: none;">
         対象順位の区間 1km平均ペース: <span id="avgPaceValue">-</span> /km
-        <div id="avgPaceCount" style="font-size: 13px; opacity: 0.85;"></div>
+        <div id="avgPaceCount" style="font-size: 15px;"></div>
     </div>
     <!-- 1・3・5位を並べる（穴のまとめ12-03 D21） -->
     <div id="paceCompare" class="avg-pace-info" style="display: none; text-align: left;"></div>
@@ -473,19 +473,19 @@ document.addEventListener('DOMContentLoaded', function() {
             .then(list => {
                 if (legSelect.value !== leg || !list.some(Boolean)) return;
                 let h = '<div style="font-weight:700;margin-bottom:4px;">この区の 1・3・5位（全部の回の平均）</div><table style="width:100%;font-variant-numeric:tabular-nums;">';
-                h += '<tr style="opacity:0.85;font-size:13px;"><td></td><td style="text-align:right;">平均 /km</td><td style="text-align:right;">一番新しい回</td><td style="text-align:right;">集計</td></tr>';
+                h += '<tr style="font-size:14px;"><td></td><td style="text-align:right;">平均 /km</td><td style="text-align:right;">一番新しい回</td><td style="text-align:right;">集計</td></tr>';
                 [1, 3, 5].forEach((p, i) => {
                     const s = list[i];
                     if (!s) { h += `<tr><td>${p}位</td><td colspan="3" style="text-align:right;">-</td></tr>`; return; }
                     h += `<tr><td>${p}位</td><td style="text-align:right;font-weight:700;">${fmtPace(s.avg)}</td>` +
                          `<td style="text-align:right;">${edLabel(s.latest.edition)} ${s.latest.avg_time}</td>` +
-                         `<td style="text-align:right;font-size:13px;">${s.n}大会${s.left ? '（除いた' + s.left + '）' : ''}</td></tr>`;
+                         `<td style="text-align:right;font-size:14px;">${s.n}大会${s.left ? '（除いた' + s.left + '）' : ''}</td></tr>`;
                 });
                 const lts = [1, 3, 5].map((p, i) => [p, list[i] && list[i].leftText]).filter(x => x[1]);
                 const one = new Set(lts.map(x => x[1])).size === 1;
                 const note = !lts.length ? '' : one ? '除いた回＝' + lts[0][1]
                     : lts.map(([p, t]) => p + '位で除いた回＝' + t).join('<br>');
-                box.innerHTML = h + '</table>' + (note ? '<div style="font-size:13px;opacity:0.85;margin-top:4px;">' + note + '</div>' : '');
+                box.innerHTML = h + '</table>' + (note ? '<div style="font-size:14px;margin-top:6px;">' + note + '</div>' : '');
                 box.style.display = 'block';
             });
     }
