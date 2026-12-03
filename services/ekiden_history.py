@@ -135,7 +135,7 @@ def get_ekiden_history(race):
         tr = '' if kj else str(d.get('team_record_id') or '')
         leg = {'leg': sec, 'day': day, 'player_id': pid if pid in players else '',
                'player_name': names.get(pid) or d.get('player_name') or '（名前不明）',
-               'time': _short(d.get('mark')), 'rank': _rank(d.get('rank')), 'tr': tr}
+               'time': sheet_api.no_mark(d) or _short(d.get('mark')), 'rank': _rank(d.get('rank')), 'tr': tr}
         key = (tr, sec) if tr else sec  # チーム記録の番号が付いた記録＝そのチームの区（A・B が同じ区に居ても重ならない）
         old = e['legs'].get(key)
         if old is None or (old['player_name'] == '（名前不明）' and leg['player_name'] != '（名前不明）'

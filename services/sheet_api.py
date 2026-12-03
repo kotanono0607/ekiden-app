@@ -323,17 +323,27 @@ def _dist_m(d):
     return ''
 
 
+def no_mark(d):
+    """時間が 0（00:00:00）の記録＝走っていない（棄権など）。頁には 0:00 でなく『棄権』等と出し、ベスト・平均・合計に入れない（12-03 ChatGPT 5回目）。
+    返り値＝出す字（走った記録なら ''）"""
+    m = str(d.get('mark') or '').strip()
+    if not m or time_to_sec(m) != 0:
+        return ''
+    note = str(d.get('note') or '').strip()
+    return note if note in ('棄権', '途中棄権', '欠場', 'DNF', 'DNS') else '記録なし'
+
+
 def _record_out(rid, d, names=None):
     r = _blank(RECORD_EXPECTED_HEADERS)
     pid = str(d.get('pid') or '')
     r.update({
         'record_id': rid, 'player_id': pid, 'race_id': d.get('race_id') or '',
         'date': d.get('date') or '', 'event': d.get('event') or '', 'section': str(d.get('section') or ''),
-        'distance_m': _dist_m(d), 'time': d.get('mark') or '', 'time_sec': d.get('mark_sec') if d.get('mark_sec') is not None else '',
+        'distance_m': _dist_m(d), 'time': no_mark(d) or d.get('mark') or '', 'time_sec': '' if no_mark(d) else (d.get('mark_sec') if d.get('mark_sec') is not None else ''),
         'is_pb': d.get('is_pb') or '', 'is_section_record': d.get('is_section_record') or '',
         'split_times_json': d.get('split_times_json') or '',
         'rank_in_section': d.get('rank_in_section') or _rank_text(d.get('rank')),
-        'memo': d.get('note') or '', 'created_at': d.get('created_at') or '', 'updated_at': d.get('updated_at') or '',
+        'memo': '' if no_mark(d) and no_mark(d) == str(d.get('note') or '').strip() else (d.get('note') or ''), 'created_at': d.get('created_at') or '', 'updated_at': d.get('updated_at') or '',
         'player_name': d.get('player_name') or ((names or {}).get(pid, '')),
         'race_name': d.get('meet') or '', 'race_type': d.get('race_type') or guess_race_type(d),
         'event_label': norm_event(d.get('event') or d.get('section')),
@@ -527,6 +537,7 @@ def get_record_by_row(row_index):
     if not d:
         return None
     r = _record_out(rid, d, _names())
+    r['time'], r['memo'] = d.get('mark') or '', d.get('note') or ''  # 編集の頁は元の値のまま（『棄権』の見せ方を保存に混ぜない）
     try:
         r['distance_km'] = str(float(r['distance_m']) / 1000) if r['distance_m'] else ''
     except ValueError:

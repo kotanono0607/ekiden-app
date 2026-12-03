@@ -177,6 +177,10 @@
     .status-btn.absent.active { background: #ef4444; border-color: #ef4444; color: #fff; }
     .status-btn.clear.active { background: #e5e7eb; border-color: #9ca3af; color: #374151; border-style: solid; }
     /* 名前を切らない・1字ずつ縦に折れない（助っ人も・穴のまとめ4回目 7） */
+    /* ボタンは縮めない・字を縦に折らない／長い区分の印（★チーム外（助っ人））は印の中で折る（ChatGPT 5回目・12-03） */
+    .status-btns { flex-shrink: 0; }
+    .status-btn { white-space: nowrap; }
+    .player-row .player-category { white-space: normal; max-width: 5.5em; line-height: 1.2; }
     .player-row .player-name { min-width: 6em; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
     .guest-row { flex-wrap: wrap; }
     .guest-row .guest-name-input { flex: 1 1 10em; min-width: 9em; max-width: none; }
@@ -257,7 +261,7 @@
         {% for player in players %}
         {% set att = attendance_by_player.get(player.id|string, {}) %}
         <div class="player-row{% if not player.recent and not att %} old-player{% endif %}" data-name="{{ player.name }} {{ player.kana or '' }}">
-            {% if player.category %}<span class="player-category">{{ player.category }}</span>{% endif %}
+            {% if player.category %}<span class="player-category" title="{{ player.category }}">{{ '助っ人' if '助っ人' in player.category else player.category }}</span>{% endif %}
             <div class="player-name">{{ player.name }}{% if player.name_unsure %} <span class="badge bg-warning text-dark" style="font-size:12px;font-weight:600;" title="姓しか分かっていません（調べている途中）">下の名前 確認中</span>{% endif %}</div>
             <div class="status-btns">
                 <button type="button" class="status-btn present {% if att.status == '出席' %}active{% endif %}"

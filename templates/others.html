@@ -79,7 +79,7 @@
         <tbody>
         {% set own = (compare|selectattr('team', 'equalto', own_team)|list or [none])[0] %}
         {% for c in compare %}
-        <tr class="{% if c.team == own_team %}own{% endif %}"><td>{{ loop.index }}</td><td>{{ c.team }}</td><td class="text-end">{{ c.n }}</td>
+        <tr class="{% if c.team == own_team %}own{% endif %}"><td>{% if c.top5 %}{{ loop.index }}{% else %}―{% endif %}</td><td>{{ c.team }}</td><td class="text-end">{{ c.n }}</td>
             {% for k in ('top5', 'top10') %}{% set a, b = c[k ~ '_s'], (own[k ~ '_s'] if own else none) %}
             <td class="text-end">{% if c[k] %}{{ c[k] }}{% else %}<span class="short" title="{{ 5 if k == 'top5' else 10 }}人に足りない">人数不足<small>（{{ c.n }}/{{ 5 if k == 'top5' else 10 }}人）</small></span>{% endif %}{% if a is not none and b is not none and c.team != own_team %}{% set d = a - b %}<span class="gap{% if d < 0 %} fast{% endif %}">{{ '%+.1f'|format(d) }}秒</span>{% endif %}</td>{% endfor %}
             <td class="text-end">{{ c.best }}</td></tr>
