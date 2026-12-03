@@ -590,25 +590,32 @@ def get_home_data(today=None):
         return ev
 
     # ★自己ベストは名乗らない＝アプリの記録は陸連の分が 2025 年から（それより前の記録が無い）。
-    # 代わりに「その年の一番」＝同じ年・同じ種目を2本以上走った中で一番速い記録に印を付ける
+    # 代わりに「その年度の一番」＝年度（4月から）・同じ種目の中で一番速い記録（12-03 C14：年ではなく年度に揃えた）
+    def fy_of(d):
+        return int(d[:4]) if int(d[5:7]) >= 4 else int(d[:4]) - 1
+
     best, runs = {}, {}
     for r in recs:
         ev = ev_of(r)
         sec = time_to_sec(r.get('time'))
         if not ev or sec == '' or sec <= 0:
             continue
-        k = (str(r.get('player_id')), ev, r['date'][:4])
+        k = (str(r.get('player_id')), ev, fy_of(r['date']))
         if k not in best or sec < best[k]:
             best[k] = sec
         runs[k] = runs.get(k, 0) + 1
 
-    def pb_flag(r):
+    def is_best(r):
         ev = ev_of(r)
         sec = time_to_sec(r.get('time'))
         if not ev or sec == '' or sec <= 0:
+            return False
+        return sec == best.get((str(r.get('player_id')), ev, fy_of(r['date'])))
+
+    def pb_flag(r):  # 大会の欄の印＝2本以上走った中の一番だけ（1本なら必ず一番になるので印を付けない）
+        if not is_best(r):
             return ''
-        k = (str(r.get('player_id')), ev, r['date'][:4])
-        return 'SB' if sec == best.get(k) and runs.get(k, 0) >= 2 else ''
+        return 'SB' if runs.get((str(r.get('player_id')), ev_of(r), fy_of(r['date'])), 0) >= 2 else ''
 
     groups = {}
     for r in recs:
@@ -622,21 +629,39 @@ def get_home_data(today=None):
         g['entries'].sort(key=lambda e: (e['label'], e['_sec']))
     recent = sorted(groups.values(), key=lambda g: (g['date'], g['race_name']), reverse=True)[:8]
 
-    pb_updates = []
+    fy = fy_of(today.strftime('%Y-%m-%d'))
+    if not any(fy_of(r['date']) == fy for r in recs):  # 年度の初めで0件なら前の年度を出す
+        fy -= 1
+    # 年度のベスト（12-03 C13：1本だけの人も出す。2本以上なら前の同じ種目との差）
+    by_run = {}
+    for r in sorted(recs, key=lambda r: r['date']):
+        ev = ev_of(r)
+        sec = time_to_sec(r.get('time'))
+        if ev and sec != '' and sec > 0:
+            by_run.setdefault((str(r.get('player_id')), ev), []).append((r['date'], sec))
+    pb_updates, seen = [], set()
     for r in sorted(recs, key=lambda r: r['date'], reverse=True):
-        if pb_flag(r) == 'SB' and r['date'][:4] == str(today.year):
-            pb_updates.append({'date': r['date'], 'player_id': r.get('player_id'), 'player_name': r.get('player_name') or '',
-                               'event': ev_of(r), 'time': _short_time(r.get('time')),
-                               'race_name': str(r.get('race_name') or '')})
-        if len(pb_updates) >= 8:
+        if fy_of(r['date']) != fy or not is_best(r):
+            continue
+        pid, ev = str(r.get('player_id')), ev_of(r)
+        if (pid, ev) in seen:  # 同じ記録が2本（同じ秒）なら新しい方だけ
+            continue
+        seen.add((pid, ev))
+        n = runs.get((pid, ev, fy), 0)
+        sec = time_to_sec(r.get('time'))
+        prev = [x for x in by_run.get((pid, ev), []) if x[0] < r['date']]
+        diff = ''
+        if n >= 2 and prev:
+            d = int(round(prev[-1][1] - sec))
+            diff = (f"前の{ev}より {d // 60}:{d % 60:02d} 速い" if d >= 60 else f"前の{ev}より {d}秒 速い") if d > 0 else ''
+        pb_updates.append({'date': r['date'], 'player_id': r.get('player_id'), 'player_name': r.get('player_name') or '',
+                           'event': ev, 'time': _short_time(r.get('time')), 'runs': n, 'diff': diff,
+                           'race_name': str(r.get('race_name') or '')})
+        if len(pb_updates) >= 10:
             break
 
-    year = str(today.year)
-    this_year = [r for r in recs if r['date'].startswith(year)]
-    if not this_year:  # 年の初めで0件なら去年を出す
-        year = str(today.year - 1)
-        this_year = [r for r in recs if r['date'].startswith(year)]
-    counts = {'year': year, 'races': len({(r['date'], r.get('race_name')) for r in this_year}),
+    this_year = [r for r in recs if fy_of(r['date']) == fy]
+    counts = {'year': str(fy), 'races': len({(r['date'], r.get('race_name')) for r in this_year}),
               'runners': len({str(r.get('player_id')) for r in this_year}), 'records': len(this_year)}
     return {'recent': recent, 'pb_updates': pb_updates, 'counts': counts}
 

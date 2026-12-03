@@ -20,6 +20,11 @@
     .count-value { font-size: 1.6rem; font-weight: 700; color: #3b82f6; line-height: 1.1; }
     .count-label { font-size: 0.75rem; color: var(--text-muted); margin-top: 4px; }
 
+    .quick-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+    .quick-grid a { display: block; text-align: center; background: var(--card-bg); border-radius: 12px; padding: 12px 4px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.06); color: var(--text-color); text-decoration: none; font-weight: 700; font-size: 0.9rem; }
+    .quick-grid a i { font-size: 1.4rem; color: #3b82f6; display: block; margin-bottom: 2px; }
+    .pb-diff { font-size: 0.75rem; color: #059669; text-align: right; white-space: nowrap; }
     .home-section-title { font-size: 0.95rem; font-weight: 700; color: var(--text-color); margin: 18px 4px 8px; }
     .home-section-title i { margin-right: 6px; }
 
@@ -29,7 +34,7 @@
     .pb-icon { color: #f59e0b; font-size: 1.2rem; }
     .pb-main { flex: 1; min-width: 0; }
     .pb-name { font-weight: 700; }
-    .pb-sub { font-size: 0.75rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pb-sub { font-size: 0.8rem; color: var(--text-muted); }
     .pb-val { font-family: ui-monospace, monospace; font-weight: 700; color: #f59e0b; text-align: right; }
     .pb-ev { font-size: 0.72rem; color: var(--text-muted); text-align: right; }
 
@@ -60,13 +65,19 @@
     <p>だれが、どのレースで、どう走ったか</p>
 </div>
 
-<div class="count-grid">
-    <div class="count-card"><div class="count-value">{{ home.counts.races }}</div><div class="count-label">{{ home.counts.year }}年のレース</div></div>
-    <div class="count-card"><div class="count-value">{{ home.counts.runners }}</div><div class="count-label">走った人</div></div>
-    <div class="count-card"><div class="count-value">{{ home.counts.records }}</div><div class="count-label">記録</div></div>
+<div class="quick-grid">
+    <a href="{{ url_for('attendance') }}"><i class="bi bi-check2-square"></i>出欠</a>
+    <a href="{{ url_for('practice_logs') }}"><i class="bi bi-journal-text"></i>練習日誌</a>
+    <a href="{{ url_for('calendar_view') }}"><i class="bi bi-calendar3"></i>カレンダー</a>
 </div>
 
-<div class="home-section-title"><i class="bi bi-trophy-fill text-warning"></i>今年のベスト<span style="font-size:0.75rem;font-weight:400;opacity:0.7;margin-left:6px;">同じ種目を今年2本以上走った人の一番速い記録</span></div>
+<div class="count-grid">
+    <div class="count-card"><div class="count-value">{{ home.counts.races }}</div><div class="count-label">{{ home.counts.year }}年度のレース</div></div>
+    <div class="count-card"><div class="count-value">{{ home.counts.runners }}</div><div class="count-label">{{ home.counts.year }}年度に走った人</div></div>
+    <div class="count-card"><div class="count-value">{{ home.counts.records }}</div><div class="count-label">{{ home.counts.year }}年度の記録</div></div>
+</div>
+
+<div class="home-section-title"><i class="bi bi-trophy-fill text-warning"></i>{{ home.counts.year }}年度のベスト<span style="font-size:0.75rem;font-weight:400;opacity:0.7;margin-left:6px;">4月から・1人1種目の一番速い記録</span></div>
 {% if home.pb_updates %}
     {% for p in home.pb_updates %}
     <a class="pb-row" href="/player/{{ p.player_id }}">
@@ -77,7 +88,8 @@
         </div>
         <div>
             <div class="pb-val">{{ p.time|st }}</div>
-            <div class="pb-ev">{{ p.event }}</div>
+            <div class="pb-ev">{{ p.event }}{% if p.runs == 1 %}（1本）{% endif %}</div>
+            {% if p.diff %}<div class="pb-diff">{{ p.diff }}</div>{% endif %}
         </div>
     </a>
     {% endfor %}
@@ -96,7 +108,7 @@
         {% for e in g.entries %}
         <a class="entry" href="/player/{{ e.player_id }}">
             <span class="entry-label">{{ e.label or '-' }}</span>
-            <span class="entry-name">{{ e.player_name }}{% if e.pb == 'SB' %}<span class="badge-pb">今年ベスト</span>{% endif %}</span>
+            <span class="entry-name">{{ e.player_name }}{% if e.pb == 'SB' %}<span class="badge-pb">年度ベスト</span>{% endif %}</span>
             <span class="entry-time">{{ e.time|st }}</span>
         </a>
         {% endfor %}

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}他チームの今年 - 駅伝アプリ{% endblock %}
+{% block title %}他チームの今年度 - 駅伝アプリ{% endblock %}
 
 {% block extra_css %}
 <style>
@@ -34,7 +34,7 @@
 <a href="/ekiden" class="back-link"><i class="bi bi-chevron-left"></i> 駅伝メニュー</a>
 
 <div class="ot-head">
-    <h4>他チームの今年</h4>
+    <h4>他チームの今年度</h4>
     <p>県縦断11チーム（第70回の登録）の陸連の公認記録・1人いちばん良い記録 ／ {{ season }}年度・{{ rows|length }}人・{{ last }} まで</p>
     <div class="ot-own">自チーム（{{ own_team }}）も一緒に並べています＝薄い赤の行</div>
 </div>
