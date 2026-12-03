@@ -1476,7 +1476,15 @@ def practice_log_add():
                         break
 
             if attendance_list:
-                sheet_api.update_attendance_by_date(date, attendance_list)
+                # ★出欠は『出欠』の頁と同じ記録（日付ごと）。ここでは選んだ人だけ入れる＝出欠の頁で先に入れた人を消さない
+                # ゲストは番号がぶつからないよう、その日に既に在る GUEST_n の後ろから振る（穴のまとめ12-03 D23）
+                have = [str(a.get('player_id', '')) for a in sheet_api.get_attendance_by_date(date)]
+                nxt = max([int(h[6:]) for h in have if h.startswith('GUEST_') and h[6:].isdigit()] + [-1]) + 1
+                for a in attendance_list:
+                    if a['player_id'].startswith('GUEST_'):
+                        a['player_id'] = f'GUEST_{nxt}'
+                        nxt += 1
+                sheet_api.add_attendance_bulk(date, attendance_list)
 
             flash('練習日誌を追加しました', 'success')
             return redirect(url_for('practice_log_detail', log_id=log_id))
@@ -1490,7 +1498,9 @@ def practice_log_add():
     all_players = sheet_api.get_all_players()
     players = [p for p in all_players if str(p.get('status', 'TRUE')).upper() != 'FALSE']
 
-    return render_template('practice_log_add.html', weather_list=weather_list, date=date, players=players)
+    # その日に出欠の頁で入れた分を、ここにも出す（同じ記録・穴のまとめ12-03 D23）
+    att_by = {str(a.get('player_id')): a for a in sheet_api.get_attendance_by_date(date)}
+    return render_template('practice_log_add.html', weather_list=weather_list, date=date, players=players, att_by=att_by)
 
 @app.route("/practice_log/<log_id>")
 def practice_log_detail(log_id):
@@ -1614,8 +1624,10 @@ def attendance():
                     'status': att.get('status', '出席')
                 })
 
+        day_logs = [l for l in sheet_api.get_all_practice_logs() if l.get('date') == date]
         return render_template('attendance.html',
                                date=date,
+                               day_logs=day_logs,
                                players=players,
                                attendance_by_player=attendance_by_player,
                                guests=guests)

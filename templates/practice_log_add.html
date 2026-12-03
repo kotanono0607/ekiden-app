@@ -561,6 +561,7 @@
     <div class="card mb-3">
         <div class="card-body">
             <div class="section-title"><i class="bi bi-person-check"></i> 出欠入力</div>
+            <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 6px;">『出欠』の頁と同じ記録です（その日に出欠の頁で入れた分がここに出ています・どちらで入れても同じ）。ここで選ばなかった人の出欠は消しません。</div>
 
             <div class="summary-inline">
                 <span>出席 <span class="count present" id="presentCount">0</span></span>
@@ -569,23 +570,23 @@
 
             <div class="quick-actions">
                 <button type="button" class="btn btn-success btn-sm" onclick="setAllStatus('出席')">
-                    <i class="bi bi-check-all"></i> 全員出席
+                    <i class="bi bi-check-all"></i> 未回答の人を出席に
                 </button>
                 <button type="button" class="btn btn-outline-secondary btn-sm" onclick="clearAllStatus()">
                     <i class="bi bi-x-lg"></i> クリア
                 </button>
             </div>
 
-            {% for player in players %}
+            {% for player in players %}{% set st = (att_by.get(player.id|string) or {}).get('status', '') %}
             <div class="player-row">
                 {% if player.category %}<span class="player-category">{{ player.category }}</span>{% endif %}
                 <div class="player-name">{{ player.name }}</div>
                 <div class="status-btns">
-                    <button type="button" class="status-btn present" onclick="selectStatus(this, '{{ player.id }}', '出席')">出席</button>
-                    <button type="button" class="status-btn absent" onclick="selectStatus(this, '{{ player.id }}', '欠席')">欠席</button>
-                    <button type="button" class="status-btn clear active" onclick="selectStatus(this, '{{ player.id }}', '')">クリア</button>
+                    <button type="button" class="status-btn present{% if st == '出席' %} active{% endif %}" onclick="selectStatus(this, '{{ player.id }}', '出席')">出席</button>
+                    <button type="button" class="status-btn absent{% if st == '欠席' %} active{% endif %}" onclick="selectStatus(this, '{{ player.id }}', '欠席')">欠席</button>
+                    <button type="button" class="status-btn clear{% if not st %} active{% endif %}" onclick="selectStatus(this, '{{ player.id }}', '')">クリア</button>
                 </div>
-                <input type="hidden" name="status_{{ player.id }}" id="status_{{ player.id }}" value="">
+                <input type="hidden" name="status_{{ player.id }}" id="status_{{ player.id }}" value="{{ st }}">
             </div>
             {% else %}
             <div class="text-center py-3 text-muted">選手が登録されていません</div>
@@ -1287,14 +1288,14 @@ function selectGuestStatus(btn, index, status) {
 }
 
 function setAllStatus(status) {
-    document.querySelectorAll('.player-row .status-btns').forEach(btns => {
-        btns.querySelectorAll('.status-btn').forEach(btn => {
-            btn.classList.remove('active');
-            if (btn.textContent.trim() === status) btn.classList.add('active');
-        });
-    });
-    document.querySelectorAll('input[id^="status_"]:not([id^="guest_status_"])').forEach(input => {
+    // 未回答の人だけ（選び済みの欠席を上書きしない・出欠の頁と同じ動き）
+    document.querySelectorAll('.player-row').forEach(row => {
+        const input = row.querySelector('input[id^="status_"]:not([id^="guest_status_"])');
+        if (!input || input.value) return;
         input.value = status;
+        row.querySelectorAll('.status-btns .status-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.textContent.trim() === status);
+        });
     });
     updateSummary();
 }
