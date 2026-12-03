@@ -445,7 +445,21 @@ document.addEventListener('DOMContentLoaded', function() {
         if (!ok.length) return null;
         const avg = ok.reduce((a, r) => a + convertTimeToSeconds(r.avg_time), 0) / ok.length;
         const latest = ok.reduce((a, r) => (parseInt(r.edition) > parseInt(a.edition) ? r : a), ok[0]);
-        return {avg: avg, n: ok.length, left: rows.length - ok.length, latest: latest};
+        const okEd = new Set(ok.map(r => r.edition));
+        const left = new Set(rows.filter(r => !okEd.has(r.edition)).map(r => r.edition)).size;  // 同じ回に同じ順位が2人いても1回と数える
+        return {avg: avg, n: ok.length, left: left, latest: latest, leftText: leftText(rows)};
+    }
+    // 除いた回の内訳（穴のまとめ3回目 15）＝『第56・57・58・59回（距離が分からない）』
+    function leftText(rows) {
+        const bad = (rows || []).filter(r => !(convertTimeToSeconds(r.avg_time) > 0));
+        if (!bad.length) return '';
+        const why = {};
+        bad.forEach(r => {
+            const k = (!r.time || r.time === 'N/A') ? '記録が無い' : '距離が分からない';
+            (why[k] = why[k] || []).push(parseInt(r.edition));
+        });
+        return Object.entries(why).map(([k, eds]) =>
+            '第' + [...new Set(eds)].sort((a, b) => a - b).join('・') + '回（' + k + '）').join('、');
     }
     function fmtPace(sec) {
         const m = Math.floor(sec / 60), s = Math.round(sec % 60);
@@ -467,7 +481,11 @@ document.addEventListener('DOMContentLoaded', function() {
                          `<td style="text-align:right;">${edLabel(s.latest.edition)} ${s.latest.avg_time}</td>` +
                          `<td style="text-align:right;font-size:13px;">${s.n}大会${s.left ? '（除いた' + s.left + '）' : ''}</td></tr>`;
                 });
-                box.innerHTML = h + '</table>';
+                const lts = [1, 3, 5].map((p, i) => [p, list[i] && list[i].leftText]).filter(x => x[1]);
+                const one = new Set(lts.map(x => x[1])).size === 1;
+                const note = !lts.length ? '' : one ? '除いた回＝' + lts[0][1]
+                    : lts.map(([p, t]) => p + '位で除いた回＝' + t).join('<br>');
+                box.innerHTML = h + '</table>' + (note ? '<div style="font-size:13px;opacity:0.85;margin-top:4px;">' + note + '</div>' : '');
                 box.style.display = 'block';
             });
     }
@@ -519,7 +537,7 @@ document.addEventListener('DOMContentLoaded', function() {
             avgPaceValue.textContent = avgMinutes + ':' + (avgSecs < 10 ? '0' : '') + avgSecs;
             const left = data.length - validCount;
             document.getElementById('avgPaceCount').textContent =
-                validCount + '大会で集計' + (left ? '（距離不明・記録なしの ' + left + '大会は除いた）' : '');
+                validCount + '大会で集計' + (left ? '（除いた ' + left + '大会＝' + leftText(data) + '）' : '');
             avgPaceInfo.style.display = 'block';
         } else {
             avgPaceInfo.style.display = 'none';
