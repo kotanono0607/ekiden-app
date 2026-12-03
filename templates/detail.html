@@ -131,7 +131,7 @@
         text-align: center;
     }
     .info-label {
-        font-size: 11px;
+        font-size: 12px;
         color: var(--text-muted);
         text-transform: uppercase;
         margin-bottom: 4px;
@@ -154,7 +154,7 @@
         text-align: center;
     }
     .pb-event {
-        font-size: 11px;
+        font-size: 12px;
         color: var(--text-muted);
         margin-bottom: 2px;
     }
@@ -203,7 +203,7 @@
         border-bottom: none;
     }
     .record-date {
-        font-size: 10px;
+        font-size: 12px;
         color: var(--text-muted);
         width: 58px;
         flex-shrink: 0;
@@ -220,7 +220,7 @@
         width: auto;
     }
     .record-date-col .type-badge {
-        font-size: 9px;
+        font-size: 12px;
         padding: 1px 5px;
     }
     .record-event {
@@ -228,7 +228,7 @@
         color: white;
         padding: 2px 8px;
         border-radius: 4px;
-        font-size: 11px;
+        font-size: 12px;
         font-weight: 600;
         white-space: nowrap;
     }
@@ -242,11 +242,11 @@
         text-align: right;
     }
     .record-time.long {
-        font-size: 10px;
+        font-size: 12px;
         width: 58px;
     }
     .record-pace {
-        font-size: 9px;
+        font-size: 12px;
         color: var(--text-muted);
         font-weight: 400;
     }
@@ -256,7 +256,7 @@
     .recent-date { color: var(--text-muted); font-size: 12px; flex-shrink: 0; }
     .recent-race { flex: 1; min-width: 0; overflow-wrap: anywhere; }
     .recent-time { font-weight: 700; flex-shrink: 0; }
-    .record-edit-label { font-size: 10px; display: block; line-height: 1; text-align: center; }
+    .record-edit-label { font-size: 12px; display: block; line-height: 1; text-align: center; }
     .record-edit {
         color: var(--text-muted);
         padding: 4px;
@@ -289,12 +289,9 @@
         gap: 6px;
     }
     .record-sub {
-        font-size: 10px;
+        font-size: 12px;
         color: var(--text-muted);
         margin-top: 2px;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
     }
     .record-info {
         display: flex;
@@ -304,17 +301,14 @@
         overflow: hidden;
     }
     .record-rank {
-        font-size: 10px;
+        font-size: 12px;
         color: #E53E3E;
         font-weight: 600;
         white-space: nowrap;
     }
     .record-memo {
-        font-size: 10px;
+        font-size: 12px;
         color: var(--text-muted);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
         max-width: 100px;
     }
 
@@ -404,7 +398,7 @@
         border-bottom-color: #3182ce;
     }
     .record-tab .badge {
-        font-size: 10px;
+        font-size: 12px;
         padding: 2px 6px;
         border-radius: 10px;
         background: var(--bg-color);
@@ -426,7 +420,7 @@
         display: inline-block;
         padding: 2px 8px;
         border-radius: 4px;
-        font-size: 10px;
+        font-size: 12px;
         font-weight: 600;
         margin-right: 6px;
     }
@@ -444,12 +438,12 @@
     }
 
     .record-race-name {
-        font-size: 11px;
+        font-size: 12px;
         color: var(--text-muted);
         margin-top: 2px;
     }
     .record-section {
-        font-size: 11px;
+        font-size: 12px;
         color: #ED8936;
         font-weight: 600;
     }
@@ -685,7 +679,7 @@
                 {% endif %}
                     <div class="record-main-row">
                         <span class="record-event">{% if record.race_type == '駅伝' %}{{ record|ekiden_leg }}{% else %}{{ record.event_label }}{% endif %}</span>
-                        {% if record.distance_m %}<span style="font-size: 10px; color: var(--text-muted);">{{ record.distance_m|parse_distance_km }}km</span>{% endif %}
+                        {% if record.distance_m %}<span style="font-size: 12px; color: var(--text-muted);">{{ record.distance_m|parse_distance_km }}km</span>{% endif %}
                         {% if record.rank_in_section %}<span class="record-rank">{% if record.race_type == '駅伝' %}区間{% endif %}{{ record.rank_in_section }}位</span>{% endif %}
                     </div>
                     {% if record.race_name or record.memo %}
@@ -733,7 +727,7 @@
                 {% endif %}
                     <div class="record-main-row">
                         <span class="record-section">{{ record|ekiden_leg }}</span>
-                        {% if record.distance_m %}<span style="font-size: 10px; color: var(--text-muted);">{{ record.distance_m|parse_distance_km }}km</span>{% endif %}
+                        {% if record.distance_m %}<span style="font-size: 12px; color: var(--text-muted);">{{ record.distance_m|parse_distance_km }}km</span>{% endif %}
                         {% if record.rank_in_section %}<span class="record-rank">区間{{ record.rank_in_section }}位</span>{% endif %}
                     </div>
                     {% if record.race_name or record.memo %}
@@ -773,7 +767,7 @@
                 <div class="record-main">
                     <div class="record-main-row">
                         <span class="record-event">{{ record.event_label }}</span>
-                        {% if record.distance_m %}<span style="font-size: 10px; color: var(--text-muted);">{{ record.distance_m|parse_distance_km }}km</span>{% endif %}
+                        {% if record.distance_m %}<span style="font-size: 12px; color: var(--text-muted);">{{ record.distance_m|parse_distance_km }}km</span>{% endif %}
                         {% if record.rank_in_section %}<span class="record-rank">{{ record.rank_in_section }}位</span>{% endif %}
                     </div>
                     {% if record.race_name or record.memo %}
@@ -809,7 +803,7 @@
                 <div class="record-main">
                     <div class="record-main-row">
                         <span class="record-event">{{ record.event_label }}</span>
-                        {% if record.distance_m %}<span style="font-size: 10px; color: var(--text-muted);">{{ record.distance_m|parse_distance_km }}km</span>{% endif %}
+                        {% if record.distance_m %}<span style="font-size: 12px; color: var(--text-muted);">{{ record.distance_m|parse_distance_km }}km</span>{% endif %}
                         {% if record.rank_in_section %}<span class="record-rank">{{ record.rank_in_section }}位</span>{% endif %}
                     </div>
                     {% if record.race_name or record.memo %}

@@ -43,8 +43,8 @@
         text-align: center;
     }
     .stats-label {
-        font-size: 11px;
-        color: #a0aec0;
+        font-size: 12px;
+        color: var(--text-muted);
         text-transform: uppercase;
         margin-bottom: 4px;
     }
@@ -132,12 +132,12 @@
         font-family: 'SF Mono', 'Consolas', monospace;
     }
     .section-rank {
-        font-size: 11px;
+        font-size: 12px;
         color: #e53e3e;
         font-weight: 600;
     }
     .section-pace {
-        font-size: 11px;
+        font-size: 12px;
         color: #718096;
     }
 
@@ -154,7 +154,7 @@
     .empty-state {
         text-align: center;
         padding: 40px 16px;
-        color: #a0aec0;
+        color: var(--text-muted);
     }
     .empty-state i {
         font-size: 48px;
@@ -297,7 +297,7 @@
                     {% if pace %}<div class="section-pace">{{ pace }}/km</div>{% endif %}
                 {% endif %}
                 {% else %}
-                <div class="section-time" style="color: #a0aec0;">-</div>
+                <div class="section-time" style="color: var(--text-muted);">-</div>
                 {% endif %}
             </div>
         </div>
