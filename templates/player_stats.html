@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}選手成績統計 - 駅伝アプリ{% endblock %}
+
+{% block extra_css %}
+<style>
+    .ps-ev { background: var(--card-bg); border-radius: 12px; padding: 12px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+    .ps-ev-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .ps-ev-name { font-weight: 700; font-size: 16px; }
+    .ps-best { font-family: ui-monospace, monospace; font-weight: 700; color: #f59e0b; }
+    .ps-sub { font-size: 13px; color: var(--text-muted); }
+    .ps-fy { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+    .ps-fy span { font-size: 13px; background: rgba(59,130,246,0.08); border-radius: 8px; padding: 2px 8px; font-variant-numeric: tabular-nums; }
+    .ps-table { font-size: 13px; font-variant-numeric: tabular-nums; margin: 0; }
+    .ps-table td { vertical-align: top; }
+    .ps-faster { color: #059669; }
+    .ps-slower { color: #dc2626; }
+</style>
+{% endblock %}
+
+{% block content %}
+<h5 class="mb-2"><i class="bi bi-bar-chart-line text-primary"></i> 選手成績統計</h5>
+<form method="get" class="mb-3">
+    <select name="player" class="form-select" onchange="this.form.submit()">
+        <option value="">選手を選ぶ</option>
+        {% for p in players %}<option value="{{ p.id }}" {% if player and p.id|string == player.id|string %}selected{% endif %}>{{ p.name }}{% if not p.recent %}（しばらく記録なし）{% endif %}</option>{% endfor %}
+    </select>
+</form>
+
+{% if player %}
+<div class="mb-2"><a href="/player/{{ player.id }}">{{ player.name }} の頁へ</a></div>
+{% for s in stats %}
+<div class="ps-ev">
+    <div class="ps-ev-head">
+        <div class="ps-ev-name">{{ s.event }}<span class="ps-sub">　{{ s.n }}本</span></div>
+        <div class="ps-best">{{ s.best|st }}</div>
+    </div>
+    <div class="ps-sub">登録した中の一番＝{{ s.best_date }} {{ s.best_race }}</div>
+    {% if s.by_fy|length > 1 %}
+    <div class="ps-fy">年度ごとの一番：{% for f in s.by_fy %}<span>{{ f.fy }}年度 {{ f.time|st }}</span>{% endfor %}</div>
+    {% endif %}
+    <table class="table table-sm ps-table">
+        <thead><tr><th>直近{{ s.last5|length }}本</th><th class="text-end">記録</th><th class="text-end">前の1本と</th><th class="text-end">一番と</th></tr></thead>
+        <tbody>
+        {% for x in s.last5 %}
+        <tr><td>{{ x.date }}<div class="ps-sub">{{ x.race_name }}</div></td>
+            <td class="text-end">{{ x.time|st }}</td>
+            <td class="text-end {% if x.vs_prev.startswith('−') %}ps-faster{% elif x.vs_prev.startswith('+') %}ps-slower{% endif %}">{{ x.vs_prev or '-' }}</td>
+            <td class="text-end">{% if x.is_best %}一番{% else %}{{ x.vs_best }}{% endif %}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="text-center text-muted py-4">トラック・ロードの記録がまだありません（駅伝の区間は入れていません）</div>
+{% endfor %}
+<div class="ps-sub">★『一番』はこのアプリに登録した記録の中の一番（陸連の記録は2025年から＝それより前の自己ベストとは限らない）。−は速くなった・+は遅くなった。</div>
+{% else %}
+<div class="text-center text-muted py-4">上で選手を選ぶと、種目ごとの推移と直近5本が出ます</div>
+{% endif %}
+{% endblock %}

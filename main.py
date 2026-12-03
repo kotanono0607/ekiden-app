@@ -1009,6 +1009,18 @@ def others():
                            last=O.last_date(), own_team='南陽・東置賜')
 
 
+@app.route("/player_stats")
+def player_stats():
+    """選手成績統計：種目ごとの推移（年度ごとの一番）・直近5本（穴のまとめ12-03 D20）"""
+    pid = request.args.get('player', '')
+    players = sheet_api.mark_recent(sheet_api.get_all_players())
+    players = [p for p in players if str(p.get('status', 'TRUE')).upper() != 'FALSE']
+    players.sort(key=lambda p: (not p['recent'], sheet_api.kana_key(p)))
+    player = next((p for p in players if str(p.get('id')) == pid), None)
+    stats = sheet_api.get_player_stats(pid) if player else []
+    return render_template('player_stats.html', players=players, player=player, stats=stats)
+
+
 @app.route("/ekiden")
 def ekiden_menu():
     """駅伝メニュー画面"""

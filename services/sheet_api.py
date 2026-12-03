@@ -576,6 +576,50 @@ def get_season_form(player_id, today=None):
             break
     return {'fy': fy, 'season': season, 'recent': recent}
 
+def get_player_stats(player_id):
+    """選手成績統計（12-03 D20）：種目ごとに 本数・登録内の一番・年度ごとの一番（推移）・直近5本（前の1本との差・一番との差）。
+    ★『自己ベスト』とは名乗らない＝アプリの記録は陸連の分が 2025 年から"""
+    recs = [r for r in get_records_by_player(player_id) if re.match(r'\d{4}-\d{2}-\d{2}', str(r.get('date', '')))]
+    by = {}
+    for r in sorted(recs, key=lambda r: r['date']):
+        ev = norm_event(r.get('event'))
+        sec = time_to_sec(r.get('time'))
+        if _leg(r) or not ev or ev in ('その他', 'ロードレース') or sec == '' or sec <= 0:
+            continue
+        by.setdefault(ev, []).append({'date': r['date'], 'race_name': str(r.get('race_name') or ''),
+                                      'time': _short_time(r.get('time')), '_sec': sec})
+
+    def gap(d):
+        d = round(d, 2)
+        if d == 0:
+            return '±0'
+        a = abs(d)
+        txt = f"{int(a // 60)}:{a % 60:05.2f}" if a >= 60 else f"{a:.2f}".rstrip('0').rstrip('.') + '秒'
+        return ('+' if d > 0 else '−') + txt
+
+    order = {e: i for i, e in enumerate(PB_ORDER)}
+    out = []
+    for ev in sorted(by, key=lambda e: (order.get(e, 99), e)):
+        runs = by[ev]
+        best = min(runs, key=lambda x: x['_sec'])
+        fys = {}
+        for x in runs:
+            fy = int(x['date'][:4]) if int(x['date'][5:7]) >= 4 else int(x['date'][:4]) - 1
+            if fy not in fys or x['_sec'] < fys[fy]['_sec']:
+                fys[fy] = x
+        last5 = []
+        for i in range(len(runs) - 1, max(-1, len(runs) - 6), -1):
+            x = runs[i]
+            last5.append({'date': x['date'], 'race_name': x['race_name'], 'time': x['time'],
+                          'is_best': x is best,
+                          'vs_prev': gap(x['_sec'] - runs[i - 1]['_sec']) if i > 0 else '',
+                          'vs_best': '' if x is best else gap(x['_sec'] - best['_sec'])})
+        out.append({'event': ev, 'n': len(runs), 'best': best['time'], 'best_date': best['date'],
+                    'best_race': best['race_name'],
+                    'by_fy': [{'fy': fy, 'time': fys[fy]['time']} for fy in sorted(fys)],
+                    'last5': last5})
+    return out
+
 # ============ ホーム（チームの最近）============
 
 def get_home_data(today=None):
