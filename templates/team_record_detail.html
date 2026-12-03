@@ -236,14 +236,14 @@
     </div>
     <div class="stats-item">
         <div class="stats-label">{% if record.team_name %}チーム{% else %}区間数{% endif %}</div>
-        <div class="stats-value">{% if record.team_name %}{{ record.team_name }}{% elif legs_how == 'day_mixed' %}-{% else %}{{ section_records|length }}区間{% endif %}</div>
+        <div class="stats-value">{% if record.team_name %}{{ record.team_name }}{% else %}{{ section_records|length }}区間{% endif %}</div>
     </div>
 </div>
 {% if record.team_name %}
 <div class="stats-grid" style="margin-top: 0;">
     <div class="stats-item" style="grid-column: span 3;">
         <div class="stats-label">区間数</div>
-        <div class="stats-value">{% if legs_how == 'day_mixed' %}-{% else %}{{ section_records|length }}区間{% endif %}</div>
+        <div class="stats-value">{{ section_records|length }}区間</div>
     </div>
 </div>
 {% endif %}
@@ -269,16 +269,6 @@
         </div>
     </div>
     <div class="section-body">
-        {% if legs_how == 'kenjudan' %}
-        <div class="legs-note">県縦断の公式の区間の表から（南陽東置賜の分）</div>
-        {% elif legs_how == 'day' %}
-        <div class="legs-note">同じ日・同じ大会の区間の記録から{% if record.team_name %}（区間の合計がこのチームの時間に合う組）{% endif %}</div>
-        {% elif legs_how == 'day_mixed' %}
-        <div class="legs-note warn">この日の区間の記録（チームの区別なし）＝{% if record.team_name %}A・B など{% endif %}どのチームの分か、記録からは分けられません</div>
-        {% endif %}
-        {% if legs_sum and record.total_time %}
-        <div class="legs-note {% if legs_diff %}warn{% endif %}">区間の合計 {{ legs_sum|st }}{% if legs_diff == 0 %}＝チームの時間と一致{% elif legs_diff %}＝チームの時間と {{ legs_diff|abs }}秒 {% if legs_diff > 0 %}多い{% else %}少ない{% endif %}{% endif %}</div>
-        {% endif %}
         {% if section_records %}
         {% for rec in section_records %}
         {% set player = player_dict.get(rec.player_id|string) %}

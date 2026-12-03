@@ -179,7 +179,7 @@ def get_ekiden_history(race):
         n_extra = sum(len(v) for v in e['extra'].values())
         if n_extra:
             legs = sorted(legs + [x for v in e['extra'].values() for x in v], key=lambda x: (x['leg'], _sec(x['time']) or 1e9))
-        split = _split_teams(legs, e.get('trs') or []) if n_extra else None
+        split = None  # 合計タイムで区の人をチームに分ける推し量りはやめた（12-03・2023 山新杯 A を誤った）。チーム記録の番号で繋ぐ
         if split:
             legs = sorted(legs, key=lambda x: (x.get('team', ''), x['leg']))
         year = e['year'] or (e['date'][:4] if e['date'] else '')
