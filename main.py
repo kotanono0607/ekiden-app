@@ -1463,8 +1463,11 @@ def practice_log_detail(log_id):
                     'status': att.get('status', '出席')
                 })
 
+        same_day = [l for l in sheet_api.get_all_practice_logs()
+                    if l.get('date') == log.get('date') and str(l.get('log_id')) != str(log_id)]
         return render_template('practice_log_detail.html',
                                log=log,
+                               same_day=same_day,
                                attendance=attendance,
                                players=players,
                                player_dict=player_dict,
@@ -1505,6 +1508,19 @@ def practice_log_edit(log_id):
     players = [p for p in all_players if str(p.get('status', 'TRUE')).upper() != 'FALSE']
     attendance_data = sheet_api.get_attendance_by_date(log.get('date', ''))
     return render_template('practice_log_edit.html', log=log, weather_list=weather_list, players=players, attendance_data=attendance_data)
+
+@app.route("/practice_log/<log_id>/merge", methods=['POST'])
+def practice_log_merge(log_id):
+    """同じ日のもう1件をこの日誌へまとめる（もう1件は消える＝中身はこちらへ移る）"""
+    other = request.form.get('other', '')
+    try:
+        if sheet_api.merge_practice_logs(log_id, other):
+            flash('同じ日の日誌を1つにまとめました', 'success')
+        else:
+            flash('まとめられませんでした（日付が違うか、日誌が見つかりません）', 'warning')
+    except Exception as e:
+        flash(f'まとめるのに失敗しました: {str(e)}', 'danger')
+    return redirect(url_for('practice_log_detail', log_id=log_id))
 
 @app.route("/practice_log/<log_id>/delete", methods=['POST'])
 def practice_log_delete(log_id):

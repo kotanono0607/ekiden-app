@@ -311,6 +311,22 @@
     <div class="log-title">{% set t = (log.title or '')|trim %}{% if not t or t.isdigit() %}練習（題なし）{% else %}{{ t }}{% endif %}</div>
 </div>
 
+{% if same_day %}
+<style>.same-box { border: 1px solid #f59e0b; background: rgba(245,158,11,0.1); border-radius: 10px; padding: 10px 12px; margin: 0 0 12px 0; font-size: 14px; }</style>
+{% for o in same_day %}{% set ot = (o.title or '')|trim %}
+<div class="same-box">
+    <div>同じ日（{{ log.date }}）の日誌がもう1件あります：<a href="{{ url_for('practice_log_detail', log_id=o.log_id) }}">{% if not ot or ot.isdigit() %}練習（題なし）{% else %}{{ ot }}{% endif %}</a></div>
+    <button type="button" class="btn btn-outline-warning btn-sm mt-2" onclick="this.nextElementSibling.classList.remove('d-none'); this.classList.add('d-none');">この日誌へまとめる</button>
+    <form method="POST" action="{{ url_for('practice_log_merge', log_id=log.log_id) }}" class="d-none mt-2">
+        <input type="hidden" name="other" value="{{ o.log_id }}">
+        <div class="mb-2">もう1件の本文・メモ・メニューをこの日誌に足し、もう1件は消します。よろしいですか？</div>
+        <button type="submit" class="btn btn-warning btn-sm">まとめる</button>
+        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="this.form.classList.add('d-none'); this.form.previousElementSibling.classList.remove('d-none');">やめる</button>
+    </form>
+</div>
+{% endfor %}
+{% endif %}
+
 <div class="info-grid">
     <div class="info-item">
         <div class="info-icon"><i class="bi bi-cloud-sun"></i></div>

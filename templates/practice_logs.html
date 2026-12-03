@@ -89,7 +89,8 @@
     <a href="{{ url_for('practice_log_detail', log_id=log.log_id) }}" class="log-card">
         <div class="log-date">{{ log.date }}</div>
         <div class="log-title">{% set t = (log.title or '')|trim %}{% if not t or t.isdigit() %}練習（題なし）{% else %}{{ t }}{% endif %}
-            {% set same = logs|selectattr('date', 'equalto', log.date)|list|length %}{% if same > 1 %}<span class="badge bg-warning text-dark ms-1" style="font-size:0.7rem;">同じ日に{{ same }}件</span>{% endif %}</div>
+            {% set same = logs|selectattr('date', 'equalto', log.date)|list|length %}{% if not (log.content or '')|trim and not (log.memo or '')|trim and (log.menu_data or '{"menus":[]}')|replace(' ', '') in ('', '{"menus":[]}') %}<span class="badge bg-secondary ms-1" style="font-size:0.7rem;" title="本文・メモ・メニューがまだ無い">下書き</span>{% endif %}
+            {% if same > 1 %}<span class="badge bg-warning text-dark ms-1" style="font-size:0.7rem;">同じ日に{{ same }}件</span>{% endif %}</div>
         <div class="log-meta">
             {% if log.weather %}
             <span><i class="bi bi-cloud-sun"></i> {{ log.weather }}</span>
@@ -100,9 +101,7 @@
             {% if log.participants %}
             <span><i class="bi bi-people"></i> {{ log.participants }}名</span>
             {% endif %}
-            {% if not (log.content or '')|trim and (log.menu_data or '{"menus":[]}')|replace(' ', '') in ('', '{"menus":[]}') %}
-            <span class="text-muted">（中身なし）</span>
-            {% endif %}
+
         </div>
     </a>
     {% else %}

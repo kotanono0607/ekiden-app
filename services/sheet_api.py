@@ -961,6 +961,51 @@ def update_practice_log(log_id, date, title, content='', weather='', temperature
     return True
 
 
+def merge_practice_logs(keep_id, other_id):
+    """同じ日の日誌2件を1つにする：other の中身を keep へ足し、other を消す（is_deleted）。
+    題は keep が空・数字だけなら other の題。本文・メモは両方を改行でつなぐ。メニューは並べる。
+    天候・気温は keep が空なら other。参加人数は多い方。日付が違えば何もしない。"""
+    import json as _json
+    keep, other = get_practice_log_by_id(keep_id), get_practice_log_by_id(other_id)
+    if not keep or not other or str(keep_id) == str(other_id) or keep.get('date') != other.get('date'):
+        return False
+
+    def _t(v):
+        v = str(v or '').strip()
+        return '' if v.isdigit() else v
+
+    def _join(a, b):
+        a, b = str(a or '').strip(), str(b or '').strip()
+        return a + chr(10) + b if a and b and a != b else (a or b)
+
+    def _menus(v):
+        try:
+            return list((_json.loads(v) if v else {}).get('menus') or [])
+        except Exception:
+            return []
+
+    def _num(v):
+        try:
+            return int(float(str(v).strip()))
+        except Exception:
+            return 0
+    n = max(_num(keep.get('participants')), _num(other.get('participants')))
+    fields = {
+        'title': _t(keep.get('title')) or _t(other.get('title')) or str(keep.get('title') or ''),
+        'content': _join(keep.get('content'), other.get('content')),
+        'memo': _join(keep.get('memo'), other.get('memo')),
+        'menu_data': _json.dumps({'menus': _menus(keep.get('menu_data')) + _menus(other.get('menu_data'))}, ensure_ascii=False),
+        'weather': keep.get('weather') or other.get('weather') or '',
+        'temperature': keep.get('temperature') or other.get('temperature') or '',
+        'participants': str(n) if n else '',
+        'merged_from': str(other_id),
+    }
+    snap = _snaps['practice_logs']
+    _write_update(snap, 'practice_logs', str(keep_id), fields)
+    _write_update(snap, 'practice_logs', str(other_id), {'is_deleted': True, 'merged_into': str(keep_id)})
+    return True
+
+
 def delete_practice_log(log_id):
     snap = _snaps['practice_logs']
     if str(log_id) not in snap.get():
