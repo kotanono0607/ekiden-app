@@ -1092,7 +1092,23 @@ def team_records():
                                     'date': h.get('date') or h.get('year') or '', 'total_time': h.get('total_time'),
                                     'rank': h.get('rank'), 'total_teams': h.get('total_teams'), 'days': h.get('days') or [], 'note': h.get('note')})
         records.sort(key=lambda r: str(r.get('date') or ''), reverse=True)  # 新しい順
-        return render_template('team_records.html', records=records, race_dict=race_dict, hidden_count=0)
+        # 大会・年度で絞る（穴のまとめ12-03 D22）。大会＝頭の『第N回』を外した名前、年度＝4月から
+        for r in records:
+            if r.get('kj'):
+                r['_race'] = KENJUDAN_PARENT
+            else:
+                rc = race_dict.get(r.get('race_id'))
+                nm = (rc.get('race_name') if rc else '') or r.get('race_name') or str(r.get('race_id') or '')
+                r['_race'] = re.sub(r'^第\s*\d+\s*回\s*', '', nm).strip()
+            d = str(r.get('date') or '')
+            m = re.match(r'(\d{4})(?:-(\d{2}))?', d)
+            r['_fy'] = '' if not m else str(int(m.group(1)) - (1 if m.group(2) and int(m.group(2)) < 4 else 0))
+        race_names = sorted({r['_race'] for r in records}, key=lambda n: (n != KENJUDAN_PARENT, n))
+        fys = sorted({r['_fy'] for r in records if r['_fy']}, reverse=True)
+        f_race, f_fy = request.args.get('race', ''), request.args.get('fy', '')
+        shown = [r for r in records if (not f_race or r['_race'] == f_race) and (not f_fy or r['_fy'] == f_fy)]
+        return render_template('team_records.html', records=shown, race_dict=race_dict, hidden_count=0,
+                               race_names=race_names, fys=fys, f_race=f_race, f_fy=f_fy, n_all=len(records))
     except Exception as e:
         flash(f'エラーが発生しました: {str(e)}', 'danger')
         return render_template('team_records.html', records=[], race_dict={}, hidden_count=0)

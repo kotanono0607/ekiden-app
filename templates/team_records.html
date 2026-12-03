@@ -118,6 +118,18 @@
     </a>
 </div>
 
+<form method="get" class="d-flex gap-2 mb-2">
+    <select name="race" class="form-select form-select-sm" onchange="this.form.submit()">
+        <option value="">すべての大会</option>
+        {% for n in race_names %}<option value="{{ n }}" {% if n == f_race %}selected{% endif %}>{{ n }}</option>{% endfor %}
+    </select>
+    <select name="fy" class="form-select form-select-sm" style="max-width: 9.5em;" onchange="this.form.submit()">
+        <option value="">すべての年度</option>
+        {% for y in fys %}<option value="{{ y }}" {% if y == f_fy %}selected{% endif %}>{{ y }}年度</option>{% endfor %}
+    </select>
+</form>
+{% if f_race or f_fy %}<div class="mb-2" style="font-size: 13px; color: var(--text-muted);">{{ records|length }}件（全部で{{ n_all }}件）　<a href="{{ url_for('team_records') }}">絞りを外す</a></div>{% endif %}
+
 <div class="card">
     {% if hidden_count %}
     <a href="/ekiden" class="record-card">
