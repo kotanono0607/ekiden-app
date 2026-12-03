@@ -128,13 +128,28 @@ def _rows():
             continue
         groups.setdefault((d['kai'], int(d['kukan'])), []).append((sec, d))
 
+    # 自チームの走者は名簿の書き方に揃える（公式の表の「下条乃将」→ 名簿の「下條 乃將」・1人に決まる時だけ・12-03 穴A3）
+    own_name = {}
+    try:
+        from services import sheet_api
+        from services.ekiden_history import name_key, OWN_TEAMS_KJ
+        hit = {}
+        for p in sheet_api.get_all_players():
+            hit.setdefault(name_key(p.get('name')), []).append(p.get('name'))
+        own_name = {k: v[0] for k, v in hit.items() if len(v) == 1 and k}
+    except Exception:
+        OWN_TEAMS_KJ = ()
+
     rows = []
     for (kai, kukan), lst in groups.items():
         for sec, d in lst:
             rank = d.get('ku_rank') or str(1 + sum(1 for s2, _ in lst if s2 < sec))
+            name = d.get('runner', '')
+            if d.get('team') in OWN_TEAMS_KJ and name:
+                name = own_name.get(name_key(name), name)
             rows.append({
                 'kai': kai, 'kukan': kukan, 'team': d.get('team', ''), 'time': d['ku_time'],
-                'sec': sec, 'rank': rank, 'name': d.get('runner', ''), 'affiliation': d.get('affil', ''),
+                'sec': sec, 'rank': rank, 'name': name, 'affiliation': d.get('affil', ''),
             })
     _index_cache.update(stamp=stamp, rows=rows)
     return rows

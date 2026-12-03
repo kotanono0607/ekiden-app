@@ -7,6 +7,16 @@
   区の順位・日ごとの順位・総合の順位を計算する。
 """
 import re
+import unicodedata
+
+# 名前の突き合わせ用：旧字と新字・半角カナ・空白と中黒を揃える（公式の表の「下条乃将」と名簿の「下條 乃將」を同じ人に・12-03 穴A3）
+_VARIANT = str.maketrans({'條': '条', '將': '将', '髙': '高', '﨑': '崎', '邊': '辺', '邉': '辺', '澤': '沢', '齋': '斎', '齊': '斉',
+                          '濱': '浜', '廣': '広', '櫻': '桜', '嶋': '島', '德': '徳', '惠': '恵', '藏': '蔵', '實': '実', '淺': '浅'})
+
+
+def name_key(s):
+    s = unicodedata.normalize('NFKC', str(s or '')).translate(_VARIANT)
+    return re.sub(r'[\s・･.]', '', s)
 from collections import defaultdict
 
 from services import store
@@ -79,7 +89,7 @@ def _same_leg(a, b):
     """同じ走りの重複か（同じタイムで、選手IDか空白を除いた名前が同じ＝名簿の二重登録も同じと見る）"""
     if a['time'] != b['time']:
         return False
-    nm = lambda x: str(x['player_name']).replace(' ', '').replace('　', '')
+    nm = lambda x: name_key(x['player_name'])
     return (a['player_id'] and a['player_id'] == b['player_id']) or nm(a) == nm(b)
 
 
@@ -247,7 +257,7 @@ def _fill_kenjudan(eds, players=None, names=None):
     # 公式の記録の走者 → 選手：no が選手IDならそれ、無ければ空白を除いた名前が1人だけ合う時
     by_name = defaultdict(list)
     for i, n in names.items():
-        by_name[str(n).replace(' ', '').replace('　', '')].append(i)
+        by_name[name_key(n)].append(i)
     for kai, rs in by_kai.items():
         own = [d for d in rs if d.get('team') in OWN_TEAMS_KJ]
         if not own:
@@ -269,7 +279,7 @@ def _fill_kenjudan(eds, players=None, names=None):
                 leg['player_name'] = str(d.get('runner'))
             if not leg.get('player_id'):
                 no = str(d.get('no') or '')
-                hit = by_name.get(str(d.get('runner') or '').replace(' ', '').replace('　', ''), [])
+                hit = by_name.get(name_key(d.get('runner')), [])
                 pid = no if no in players else (hit[0] if len(hit) == 1 else '')
                 if pid:
                     leg['player_id'], leg['player_name'] = pid, names.get(pid) or leg['player_name']
