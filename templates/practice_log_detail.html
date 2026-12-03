@@ -341,17 +341,17 @@
     <div class="info-item">
         <div class="info-icon"><i class="bi bi-cloud-sun"></i></div>
         <div class="info-label">天候</div>
-        <div class="info-value">{{ log.weather or '-' }}</div>
+        <div class="info-value">{{ log.weather or '未入力' }}</div>
     </div>
     <div class="info-item">
         <div class="info-icon"><i class="bi bi-thermometer-half"></i></div>
         <div class="info-label">気温</div>
-        <div class="info-value">{{ log.temperature + '℃' if log.temperature else '-' }}</div>
+        <div class="info-value">{{ log.temperature + '℃' if log.temperature else '未入力' }}</div>
     </div>
     <div class="info-item">
         <div class="info-icon"><i class="bi bi-people"></i></div>
         <div class="info-label">参加</div>
-        <div class="info-value" id="participantCount">{{ log.participants + '名' if log.participants else '-' }}</div>
+        <div class="info-value" id="participantCount">{{ log.participants + '名' if log.participants else '未入力' }}</div>
     </div>
 </div>
 
@@ -497,7 +497,7 @@ function updateSummary() {
     document.getElementById('absentCount').textContent = absent;
     // Update participant count in info grid
     const total = present;
-    document.getElementById('participantCount').textContent = total > 0 ? total + '名' : '-';
+    document.getElementById('participantCount').textContent = total > 0 ? total + '名' : '未入力';
 }
 
 function addGuest() {

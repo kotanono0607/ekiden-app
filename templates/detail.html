@@ -684,6 +684,8 @@
                     <span class="type-badge track">トラック</span>
                     {% elif record.race_type == 'ロード' %}
                     <span class="type-badge road">ロード</span>
+                    {% elif record.race_type %}
+                    <span class="type-badge" style="background:#718096;color:#fff;">{{ record.race_type }}</span>
                     {% endif %}
                 </div>
                 {% if record.race_type == '駅伝' and record.race_name and record.section %}

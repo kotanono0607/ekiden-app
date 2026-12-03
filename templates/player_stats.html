@@ -15,6 +15,8 @@
     .ps-table td { vertical-align: top; white-space: nowrap; }
     .ps-table tr.ps-race td { white-space: normal; border-bottom: 0; padding-bottom: 0; color: var(--text-muted); font-size: 12px; }  /* 大会名は別の行・数の欄を広く（穴のまとめ8回目 10） */
     .ps-faster { color: #059669; }
+    .ps-jump { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .ps-jump a { font-size: 13px; padding: 4px 10px; border-radius: 14px; background: rgba(59,130,246,0.10); text-decoration: none; }
     .ps-slower { color: #dc2626; }
 </style>
 {% endblock %}
@@ -30,8 +32,9 @@
 
 {% if player %}
 <div class="mb-2"><a href="/player/{{ player.id }}">{{ player.name }} の頁へ</a></div>
+{% if stats|length > 2 %}<div class="ps-jump">{% for s in stats %}<a href="#ev{{ loop.index }}">{{ s.event }}</a>{% endfor %}</div>{% endif %}{# 種目へ飛ぶ（ChatGPT 8回目 ⑨） #}
 {% for s in stats %}
-<div class="ps-ev">
+<div class="ps-ev" id="ev{{ loop.index }}" style="scroll-margin-top: 70px;">
     <div class="ps-ev-head">
         <div class="ps-ev-name">{{ s.event }}<span class="ps-sub">　{{ s.n }}本</span></div>
         <div class="ps-best">{{ s.best|st }}</div>

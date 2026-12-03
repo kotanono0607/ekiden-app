@@ -138,6 +138,12 @@
 
 <div id="fNone" class="text-center py-4 text-muted" style="display:none;">当てはまる日誌はありません</div>
 <script>
+// 下書き・書いた物の件数を選びに出す（ChatGPT 8回目 ⑦）
+(function () {
+    const cards = [...document.querySelectorAll('a.log-card')], nd = cards.filter(a => a.dataset.draft === '1').length;
+    const o = document.getElementById('fD').options;
+    o[0].text = `下書きも（全${cards.length}件）`; o[1].text = `下書きだけ（${nd}件）`; o[2].text = `書いた物だけ（${cards.length - nd}件）`;
+})();
 // 練習日誌を年度・月・語で探す（穴のまとめ3回目 17）
 function filterLogs() {
     const fy = document.getElementById('fFy').value, m = document.getElementById('fM').value, dr = document.getElementById('fD').value;  // 下書きを絞る（穴のまとめ7回目 11）

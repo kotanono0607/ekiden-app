@@ -23,6 +23,8 @@
         box-shadow: 0 1px 3px rgba(0,0,0,0.08);
         overflow: hidden;
     }
+    .req-mark { font-size: 11px; font-weight: 700; color: #fff; background: #e53e3e; border-radius: 4px; padding: 0 5px; margin-left: 6px; vertical-align: middle; }  /* 必須・任意の印（ChatGPT 8回目 ⑧） */
+    .opt-mark { font-size: 11px; color: var(--text-muted); border: 1px solid var(--border-color, #cbd5e0); border-radius: 4px; padding: 0 5px; margin-left: 6px; vertical-align: middle; }
     .section-title {
         padding: 12px 16px;
         font-size: 14px;
@@ -340,7 +342,7 @@
     <!-- 選手選択 -->
     <div class="form-section">
         <div class="section-title">
-            <i class="bi bi-person text-primary"></i> 選手
+            <i class="bi bi-person text-primary"></i> 選手 <span class="req-mark">必須</span>
         </div>
         <div class="section-body">
             <select class="form-select" id="player_id" name="player_id" required>
@@ -357,7 +359,7 @@
     <!-- 大会タイプ -->
     <div class="form-section">
         <div class="section-title">
-            <i class="bi bi-tag text-info"></i> 大会タイプ
+            <i class="bi bi-tag text-info"></i> 大会タイプ <span class="req-mark">必須</span>
         </div>
         <div class="section-body">
             <input type="hidden" id="race_type" name="race_type" value="">
@@ -381,7 +383,7 @@
     <!-- 大会名 -->
     <div class="form-section">
         <div class="section-title">
-            <i class="bi bi-trophy text-warning"></i> 大会名
+            <i class="bi bi-trophy text-warning"></i> 大会名 <span class="opt-mark">任意</span>
         </div>
         <div class="section-body">
             <input type="text" class="form-control" id="race_name" name="race_name"
@@ -396,7 +398,7 @@
     <!-- 日付 -->
     <div class="form-section">
         <div class="section-title">
-            <i class="bi bi-calendar3 text-info"></i> 日付
+            <i class="bi bi-calendar3 text-info"></i> 日付 <span class="req-mark">必須</span>
         </div>
         <div class="section-body">
             <input type="date" class="form-control" id="date" name="date" value="{{ today }}" required>
@@ -407,7 +409,7 @@
     <!-- 駅伝用：区間選択 -->
     <div class="form-section conditional-section" id="ekiden-section">
         <div class="section-title">
-            <i class="bi bi-signpost text-warning"></i> 区間
+            <i class="bi bi-signpost text-warning"></i> 区間 <span class="req-mark">必須</span>
         </div>
         <div class="section-body">
             <input type="hidden" id="section" name="section" value="">
@@ -423,7 +425,7 @@
     <!-- トラック用：種目選択 -->
     <div class="form-section conditional-section" id="track-section">
         <div class="section-title">
-            <i class="bi bi-flag text-primary"></i> 種目
+            <i class="bi bi-flag text-primary"></i> 種目 <span class="req-mark">必須</span>
         </div>
         <div class="section-body">
             <input type="hidden" id="event_track" name="event_track" value="">
@@ -441,7 +443,7 @@
     <!-- ロード用：種目選択 -->
     <div class="form-section conditional-section" id="road-section">
         <div class="section-title">
-            <i class="bi bi-signpost-2 text-success"></i> 種目
+            <i class="bi bi-signpost-2 text-success"></i> 種目 <span class="req-mark">必須</span>
         </div>
         <div class="section-body">
             <input type="hidden" id="event_road" name="event_road" value="">
@@ -460,7 +462,7 @@
     <!-- 距離・順位 -->
     <div class="form-section conditional-section" id="detail-section">
         <div class="section-title">
-            <i class="bi bi-info-circle text-secondary"></i> 詳細情報
+            <i class="bi bi-info-circle text-secondary"></i> 詳細情報 <span class="opt-mark">任意</span>
         </div>
         <div class="section-body">
             <!-- 距離プリセット -->
@@ -491,7 +493,7 @@
     <!-- タイム -->
     <div class="form-section">
         <div class="section-title">
-            <i class="bi bi-clock text-success"></i> タイム
+            <i class="bi bi-clock text-success"></i> タイム <span class="req-mark">必須</span>
         </div>
         <div class="section-body">
             <input type="hidden" id="time" name="time" value="">
@@ -529,7 +531,7 @@
     <!-- メモ -->
     <div class="form-section">
         <div class="section-title">
-            <i class="bi bi-chat-text text-secondary"></i> メモ
+            <i class="bi bi-chat-text text-secondary"></i> メモ <span class="opt-mark">任意</span>
         </div>
         <div class="section-body">
             <textarea class="form-control" id="memo" name="memo" rows="2"

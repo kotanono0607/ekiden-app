@@ -258,6 +258,8 @@
     <input type="hidden" name="date" value="{{ date }}">
     <input type="search" class="form-control att-search" id="attSearch" placeholder="名前で探す（よみ・漢字）"
            oninput="filterPlayers(this.value)" autocomplete="off">
+    {% set n_recent = players|selectattr('recent')|list|length %}{% set n_old0 = players|length - n_recent %}
+    <div class="text-muted mb-2" style="font-size:13px;">並べているのは活動中の {{ n_recent }}名（直近2年に記録・出欠のある人）{% if n_old0 %}。ほかの {{ n_old0 }}名は一番下の『ほかの人も出す』で{% endif %}</div>{# ChatGPT 8回目 ③ #}
 
     <div class="card mb-3 hide-old" id="attCard">
         {% for player in players %}
