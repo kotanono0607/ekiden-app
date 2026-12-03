@@ -1198,15 +1198,23 @@ def team_record_detail(team_record_id):
             return redirect(url_for('team_records'))
 
         race = sheet_api.get_race_by_id(record.get('race_id'))
-        # Recordsテーブルから区間記録を取得（section順でソート済み）
-        section_records = sheet_api.get_records_by_team_record(team_record_id)
+        # 区間記録＝番号で繋いだ記録・無ければ県縦断の公式の表／同じ日・同じ大会の記録で補う（穴のまとめ4回目 1・2）
+        legs = sheet_api.get_team_record_legs(record, race)
+        section_records = legs['legs']
         players = sheet_api.get_all_players()
         player_dict = {str(p.get('id')): p for p in players}
+
+        def hms(v):
+            v = int(v)
+            return f"{v // 3600}:{v % 3600 // 60:02d}:{v % 60:02d}"
+        legs_sum = hms(legs['sum_sec']) if legs['sum_sec'] else ''
+        legs_diff = (legs['sum_sec'] - legs['total_sec']) if legs['sum_sec'] and legs['total_sec'] else None
 
         return render_template('team_record_detail.html',
                                record=record,
                                race=race,
                                section_records=section_records,
+                               legs_how=legs['how'], legs_sum=legs_sum, legs_diff=legs_diff,
                                player_dict=player_dict,
                                players=players)
     except Exception as e:

@@ -201,6 +201,8 @@
         border-top: 1px solid #e2e8f0;
         padding: 16px 20px;
     }
+    .legs-note { font-size: 13px; color: #555; padding: 8px 16px 0; }
+    .legs-note.warn { color: #9a5b00; }
 </style>
 {% endblock %}
 
@@ -212,7 +214,8 @@
 <!-- ヘッダー -->
 <div class="record-header">
     <h5>{% if record.edition %}第{{ record.edition }}回 {% endif %}{% if race %}{{ race.race_name }}{% else %}{{ record.race_id }}{% endif %}</h5>
-    <div class="record-time">{{ record.total_time|st }}</div>
+    <div class="record-time">{% if record.total_time %}{{ record.total_time|st }}{% elif legs_sum %}{{ legs_sum|st }}{% else %}-{% endif %}</div>
+    {% if not record.total_time and legs_sum %}<div class="legs-note" style="color:#fff;opacity:.9;">区間の合計（チームの時間は未登録）</div>{% endif %}
     {% if record.rank %}
     <div class="record-rank">
         <i class="bi bi-trophy"></i> {{ record.rank }}位
@@ -233,14 +236,14 @@
     </div>
     <div class="stats-item">
         <div class="stats-label">{% if record.team_name %}チーム{% else %}区間数{% endif %}</div>
-        <div class="stats-value">{% if record.team_name %}{{ record.team_name }}{% else %}{{ section_records|length }}区間{% endif %}</div>
+        <div class="stats-value">{% if record.team_name %}{{ record.team_name }}{% elif legs_how == 'day_mixed' %}-{% else %}{{ section_records|length }}区間{% endif %}</div>
     </div>
 </div>
 {% if record.team_name %}
 <div class="stats-grid" style="margin-top: 0;">
     <div class="stats-item" style="grid-column: span 3;">
         <div class="stats-label">区間数</div>
-        <div class="stats-value">{{ section_records|length }}区間</div>
+        <div class="stats-value">{% if legs_how == 'day_mixed' %}-{% else %}{{ section_records|length }}区間{% endif %}</div>
     </div>
 </div>
 {% endif %}
@@ -266,6 +269,16 @@
         </div>
     </div>
     <div class="section-body">
+        {% if legs_how == 'kenjudan' %}
+        <div class="legs-note">県縦断の公式の区間の表から（南陽東置賜の分）</div>
+        {% elif legs_how == 'day' %}
+        <div class="legs-note">同じ日・同じ大会の区間の記録から{% if record.team_name %}（区間の合計がこのチームの時間に合う組）{% endif %}</div>
+        {% elif legs_how == 'day_mixed' %}
+        <div class="legs-note warn">この日の区間の記録（チームの区別なし）＝{% if record.team_name %}A・B など{% endif %}どのチームの分か、記録からは分けられません</div>
+        {% endif %}
+        {% if legs_sum and record.total_time %}
+        <div class="legs-note {% if legs_diff %}warn{% endif %}">区間の合計 {{ legs_sum|st }}{% if legs_diff == 0 %}＝チームの時間と一致{% elif legs_diff %}＝チームの時間と {{ legs_diff|abs }}秒 {% if legs_diff > 0 %}多い{% else %}少ない{% endif %}{% endif %}</div>
+        {% endif %}
         {% if section_records %}
         {% for rec in section_records %}
         {% set player = player_dict.get(rec.player_id|string) %}
@@ -276,11 +289,11 @@
                     {% if player %}
                     <a href="/player/{{ player.id }}">{{ player.name }}</a>
                     {% else %}
-                    {{ rec.player_id }}
+                    {{ rec.player_name or rec.player_id or '名前なし' }}
                     {% endif %}
                 </div>
                 <div class="section-meta">
-                    {{ rec.section|ku }}
+                    {{ rec.section|ku }}{% if rec.route %} {{ rec.route }}{% endif %}
                     {% if rec.distance_m %}
                         {% set dist_km = rec.distance_m|parse_distance_km %}
                         {% if dist_km %}({{ dist_km }}km){% endif %}

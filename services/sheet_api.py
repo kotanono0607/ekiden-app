@@ -401,6 +401,148 @@ def get_records_by_team_record(team_record_id):
     return sorted(filtered, key=lambda x: int(x.get('section') or 0) if str(x.get('section') or '0').isdigit() else 999)
 
 
+def _sec_num(s):
+    import unicodedata
+    m = re.fullmatch(r'第?(\d+)区?', unicodedata.normalize('NFKC', str(s or '')).strip())
+    return int(m.group(1)) if m else None
+
+
+def _race_day(race_name):
+    """『山形県縦断駅伝競走大会 ３日目』→ 3（日の札が無い＝None）"""
+    import unicodedata
+    m = re.search(r'(\d)日目', unicodedata.normalize('NFKC', str(race_name or '')))
+    return int(m.group(1)) if m else None
+
+
+def _race_base(race_name):
+    import unicodedata
+    v = unicodedata.normalize('NFKC', str(race_name or ''))
+    return re.sub(r'\s*\d日目\s*$', '', v).strip()
+
+
+def _pick_team(pool, total_sec, limit=50000):
+    """区ごとに1本ずつ選び、合計がチームの時間ちょうどになる組を探す。1通りだけ在る時だけ返す（無い・2通り以上＝None）"""
+    from itertools import product
+    by = {}
+    for r in pool:
+        by.setdefault(r['section_num'], []).append(r)
+    keys = sorted(by)
+    n = 1
+    for k in keys:
+        n *= len(by[k])
+    if not keys or n > limit:
+        return None
+    hit = None
+    for combo in product(*(by[k] for k in keys)):
+        if sum(r['sec'] for r in combo) == total_sec:
+            if hit is not None:
+                return None
+            hit = list(combo)
+    return hit
+
+
+def get_team_record_legs(record, race=None):
+    """チーム記録の詳細の区間の記録（穴のまとめ4回目 1・2）。
+    記録にチーム記録の番号が付いていない（今は84件どれも付いていない）＝ここで補う：
+      県縦断＝公式の区間の表（自チーム・その回・その日）
+      ほか　＝同じ日・同じ大会の自チームの区間の記録。A・B など2チーム以上の日は、区ごとに1本ずつ選んで
+              合計がチームの時間ちょうどになる組が1通りだけ在る時だけそのチームの分とし、決まらない時は
+              『この日の区間の記録（チームの区別なし）』として全部出す。
+    返り値＝{'legs': [...], 'how': 'link'|'kenjudan'|'day'|'day_mixed'|'', 'sum_sec': int|None, 'total_sec': int|None}"""
+    from services import ekiden_data
+    tid = str(record.get('team_record_id') or '')
+    race_name = (race or {}).get('race_name') or ''
+    total_sec = time_to_sec(record.get('total_time')) if record.get('total_time') else None
+    total_sec = int(total_sec) if total_sec else None
+    out = {'legs': [], 'how': '', 'sum_sec': None, 'total_sec': total_sec}
+
+    linked = get_records_by_team_record(tid)
+    if linked:
+        out.update(legs=linked, how='link')
+    elif '県縦断' in race_name and record.get('edition'):
+        ids = {}
+        for p in get_all_players():
+            ids.setdefault(p.get('name'), []).append(str(p.get('id')))
+        legs = []
+        for r in ekiden_data.own_team_legs(record.get('edition'), _race_day(race_name)):
+            info = ekiden_data.leg_info(record.get('edition'), r['kukan'])
+            km = info.get('km')
+            pid = ids.get(r['name'], [])
+            legs.append({
+                'section': str(r['kukan']), 'player_id': pid[0] if len(pid) == 1 else '', 'player_name': r['name'],
+                'time': r['time'], 'sec': r['sec'], 'rank_in_section': r['rank'],
+                'distance_m': str(int(round(float(km) * 1000))) if km and str(km).replace('.', '', 1).isdigit() else '',
+                'route': info.get('route') or '',
+            })
+        if legs:
+            out.update(legs=legs, how='kenjudan')
+    elif record.get('date'):
+        day = str(record.get('date'))[:10]
+        base = _race_base(race_name)
+        ed = str(record.get('edition') or '').strip()
+
+        def same_race(meet):
+            import unicodedata
+            m = unicodedata.normalize('NFKC', str(meet or ''))
+            if base and base not in m:
+                return False
+            em = re.match(r'第(\d+)回', m)
+            return not (ed and em and em.group(1) != ed)
+
+        pool = []
+        for r in get_all_records():
+            if str(r.get('date') or '')[:10] != day or not same_race(r.get('race_name')):
+                continue
+            n = _sec_num(r.get('section'))
+            sec = time_to_sec(r.get('time')) if r.get('time') else None
+            if n is None or not sec:
+                continue
+            pool.append(dict(r, section_num=n, sec=int(sec)))
+        if pool:
+            sibs = [t for t in get_all_team_records()
+                    if str(t.get('date') or '')[:10] == day and str(t.get('race_id')) == str(record.get('race_id'))]
+            nums = [r['section_num'] for r in pool]
+            if len(sibs) <= 1 and len(nums) == len(set(nums)):
+                out.update(legs=pool, how='day')
+            else:
+                # 合計で分けられるか：時間の在る兄弟のチームを順に（区の数が同じ組だけを選ぶ）
+                # 決まったチームの分を除くと残りが決まることがある＝決まらなくなるまで回す
+                got = {}
+                rest = list(pool)
+                todo = sorted(sibs, key=lambda t: str(t.get('team_name') or ''))
+                moved = True
+                while moved and todo:
+                    moved = False
+                    for t in list(todo):
+                        ts = time_to_sec(t.get('total_time')) if t.get('total_time') else None
+                        pick = _pick_team(rest, int(ts)) if ts else None
+                        if pick is None:
+                            continue
+                        got[str(t.get('team_record_id'))] = pick
+                        ids_ = {id(x) for x in pick}
+                        rest = [x for x in rest if id(x) not in ids_]
+                        todo.remove(t)
+                        moved = True
+                # 残りが1チーム・残りの記録が区ごとに1本ずつ＝そのチームの分（合計の差は頁に出す）
+                rn = [x['section_num'] for x in rest]
+                if len(todo) == 1 and got and rn and len(rn) == len(set(rn)):
+                    got[str(todo[0].get('team_record_id'))] = rest
+                mine = got.get(tid)
+                if mine:
+                    out.update(legs=mine, how='day')
+                else:
+                    out.update(legs=pool, how='day_mixed')
+        for r in out['legs']:
+            r['section'] = str(r['section_num'])
+
+    out['legs'] = sorted(out['legs'], key=lambda x: (_sec_num(x.get('section')) or 999, x.get('sec') or 0))
+    if out['how'] in ('kenjudan', 'day') and out['legs']:
+        secs = [x.get('sec') for x in out['legs']]
+        if all(secs):
+            out['sum_sec'] = int(sum(secs))
+    return out
+
+
 def _record_fields(player_id, event, time, memo, date, race_id, distance_km, section, rank_in_section,
                    player_name, race_name, race_type, is_pb, is_section_record):
     distance_m = ''

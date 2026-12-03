@@ -83,7 +83,7 @@ def _build_sections():
         if d.get('is_deleted'):
             continue
         out[doc_id] = {k: _s(d.get(k)) for k in
-                       ('kai', 'kukan', 'team', 'ku_time', 'ku_rank', 'runner', 'affil')}
+                       ('kai', 'kukan', 'team', 'ku_time', 'ku_rank', 'runner', 'affil', 'day')}
     return out
 
 
@@ -111,7 +111,7 @@ def _build_distance():
     return out
 
 
-_SECTIONS = store.Snapshot('ekiden_sections', _build_sections, version='2')  # 2＝第60〜69回に選手名（runner）を足した
+_SECTIONS = store.Snapshot('ekiden_sections', _build_sections, version='3')  # 3＝日（day）を足した（チーム記録の詳細）  # 2＝第60〜69回に選手名（runner）を足した
 _DISTANCE = store.Snapshot('ekiden_distance', _build_distance, version='3')  # 3＝区間名（route）も持つ  # 2＝ekiden_sections の km も読む（第70回）
 
 # 写しから作る索引（プロセスの中だけ。写しが作り直されたら作り直す）
@@ -155,7 +155,7 @@ def _rows():
                 name = own_name.get(name_key(name), name)
             rows.append({
                 'kai': kai, 'kukan': kukan, 'team': d.get('team', ''), 'time': d['ku_time'],
-                'sec': sec, 'rank': rank, 'name': name, 'affiliation': d.get('affil', ''),
+                'sec': sec, 'rank': rank, 'name': name, 'affiliation': d.get('affil', ''), 'day': d.get('day', ''),
             })
     _index_cache.update(stamp=stamp, rows=rows)
     return rows
@@ -333,6 +333,15 @@ def get_ekiden_section_results(edition, leg):
         'records': results,
         'record_count': len(results),
     }
+
+
+def own_team_legs(edition, day=None):
+    """自チーム（南陽東置賜）の第edition回の区間の記録（day＝1〜3 の日だけ・None＝全部）。区の順。
+    チーム記録の詳細の頁が、区間の記録を公式の表から出す（穴のまとめ4回目 1・2）"""
+    from services.ekiden_history import OWN_TEAMS_KJ
+    hits = [r for r in _rows() if r['team'] in OWN_TEAMS_KJ and str(r['kai']) == str(edition)
+            and (day is None or str(r.get('day')) == str(day))]
+    return sorted(hits, key=lambda r: r['kukan'])
 
 
 def get_team_edition_sections(team_name, edition):
