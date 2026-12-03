@@ -425,7 +425,13 @@ def calc_pace(time_str, distance_m):
 def home():
     """ホーム＝チームの最近（kota 11-29：選手が見て気持ちが上がる）"""
     try:
-        return render_template("home.html", home=sheet_api.get_home_data())
+        # 次の予定（カレンダーの今日から先・3件・穴のまとめ3回目 11）
+        today = datetime.now().strftime('%Y-%m-%d')
+        try:
+            upcoming = [e for e in sheet_api.get_all_events() if str(e.get('date') or '') >= today][:3]
+        except Exception:
+            upcoming = []
+        return render_template("home.html", home=sheet_api.get_home_data(), upcoming=upcoming, today=today)
     except Exception as e:
         flash(f'エラーが発生しました: {str(e)}', 'danger')
         return render_template('home.html', home={'recent': [], 'pb_updates': [], 'counts': {'year': '', 'races': 0, 'runners': 0, 'records': 0}})
