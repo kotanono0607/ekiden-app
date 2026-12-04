@@ -784,14 +784,72 @@ def get_home_data(today=None):
             diff = (f"前の1本（{pd}）より {d // 60}:{d % 60:02d} 速い" if d >= 60 else f"前の1本（{pd}）より {d}秒 速い") if d > 0 else ''
         pb_updates.append({'date': r['date'], 'player_id': r.get('player_id'), 'player_name': r.get('player_name') or '',
                            'event': ev, 'time': _short_time(r.get('time')), 'runs': n, 'diff': diff,
-                           'race_name': str(r.get('race_name') or '')})
-        if len(pb_updates) >= 10:
+                           'race_name': str(r.get('race_name') or ''), 'group': player_group(get_player_by_id(r.get('player_id')) or {}, fy)})
+        if len(pb_updates) >= 400:  # 区分の札で切り替える＝年度の分は全部取る（見せるのは札ごとに5件＋もっと見る）
             break
 
     this_year = [r for r in recs if fy_of(r['date']) == fy]
     counts = {'year': str(fy), 'races': len({(r['date'], r.get('race_name')) for r in this_year}),
               'runners': len({str(r.get('player_id')) for r in this_year}), 'records': len(this_year)}
-    return {'recent': recent, 'pb_updates': pb_updates, 'counts': counts}
+    return {'recent': recent, 'pb_updates': pb_updates, 'counts': counts, 'team_recent': team_recent_activity()}
+
+
+# ============ ホームの線（kota 12-04『案のとおりでオーケー』＝ChatGPT 相談の C 案）============
+# ホームの上＝南陽・東置賜として出た大会（所属を問わず全員）。個人の年度ベストは一般社会人をはじめに出し、
+# 実業団・学生は札で切り替える（名簿104名はそのまま）。区分は所属の字から推し量る＝名簿の欄は書き換えない。
+JITSUGYODAN = ('NDソフト', 'デンソー', '第一貨物')  # 置賜の実業団（12-04 時点の名簿に出る物）
+_STUDENT_AFF = re.compile(r'(高|中|大|大院|高専)(\s*\d年)?$')
+_STUDENT_YEARS = {'高': 3, '中': 6, '大': 4, '大院': 2, '高専': 5}  # その大会の年からこの年数たてば卒業＝社会人に数える
+
+
+def player_group(p, fy):
+    """ホームの札の区分＝'社会人'・'実業団'・'学生'・'助っ人'"""
+    if '助っ人' in str(p.get('category') or ''):
+        return '助っ人'
+    aff = str(p.get('affiliation') or '').strip()
+    m = re.fullmatch(r'(.+?)（(\d{4})年の大会(?:・同じ名前から)?）', aff)
+    name, year = (m.group(1), int(m.group(2))) if m else (aff, None)
+    name = name.strip()
+    if name.startswith(JITSUGYODAN):
+        return '実業団'
+    sm = _STUDENT_AFF.search(name)
+    if sm:
+        if year is None or fy - year < _STUDENT_YEARS.get(sm.group(1), 4):
+            return '学生'
+    return '社会人'
+
+
+def team_recent_activity(n=4):
+    """南陽・東置賜として出た大会（チーム記録）の新しい順。区の記録に名の在る人の数も"""
+    out = []
+    trs = [t for t in get_all_team_records() if str(t.get('category') or '') == '南陽・東置賜' and str(t.get('date') or '')[:4].isdigit()]
+    seen = {}
+    for t in sorted(trs, key=lambda t: str(t.get('date') or ''), reverse=True):
+        r = get_race_by_id(t.get('race_id')) or {}
+        name = r.get('race_name') or str(t.get('race_id') or '')
+        dm = re.search(r'\s*([１２３123])日目$', name)
+        base = name[:dm.start()] if dm else name
+        key = (base, str(t.get('edition') or ''), str(t.get('team_name') or '').strip())
+        if dm and key in seen:  # 県縦断＝3日を1行にまとめ、日ごとの順位を並べる
+            e = seen[key]
+            e['date_from'] = str(t.get('date') or '')[:10]
+            e['days'].insert(0, {'day': '１２３123'.index(dm.group(1)) % 3 + 1, 'rank': str(t.get('rank') or '').strip()})
+            continue
+        if len(out) >= n:
+            continue
+        e = {'id': t.get('team_record_id'), 'date': str(t.get('date') or '')[:10], 'date_from': '', 'edition': t.get('edition') or '',
+             'race_name': base, 'race_id': t.get('race_id'), 'team': key[2],
+             'total_time': '' if dm else _short_time(t.get('total_time')), 'rank': '' if dm else str(t.get('rank') or '').strip(),
+             'total_teams': str(t.get('total_teams') or '').strip(), 'days': []}
+        e['link'] = '/team_record/%s' % e['id']
+        if dm:  # 県縦断＝日ごとの記録ではなく大会の頁へ
+            pr = next((x for x in get_all_races() if x.get('race_name') == base), None)
+            e['link'] = '/ekiden/%s' % pr['race_id'] if pr else e['link']
+        if dm:
+            e['days'].append({'day': '１２３123'.index(dm.group(1)) % 3 + 1, 'rank': str(t.get('rank') or '').strip()})
+            seen[key] = e
+        out.append(e)
+    return out
 
 # ============ Masters ============
 
