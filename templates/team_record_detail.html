@@ -276,7 +276,11 @@
         <div class="legs-part">区の記録は {{ legs_part.secs }}区{% if legs_part.miss %}（{{ legs_part.miss }}区の記録が無い）{% endif %}。{% if legs_part.kind == 'same' %}<b>登録の {{ record.total_time|st }} は、記録のある{{ legs_part.n }}区の合計と同じ＝{{ legs_part.miss }}区の分が入っておらず、チームの総合タイムではありません。</b>{% elif legs_part.kind == 'diff' %}上の {{ record.total_time|st }} は登録されたチームの総合タイム、記録のある{{ legs_part.n }}区の小計は {{ legs_part.sum|st }}（別の物）です。{% else %}上の {{ record.total_time|st }} は登録されたチームの総合タイムです（区の小計は出せません）。{% endif %}</div>
         {% endif %}
         {% if section_records %}
+        {% set ns = namespace(done=[]) %}
         {% for rec in section_records %}
+        {% for m in miss_legs if m < rec._n and m not in ns.done %}{% set ns.done = ns.done + [m] %}
+        <div class="section-item" style="opacity:.6;"><div class="section-badge">{{ m }}</div><div class="section-info"><div class="section-player text-muted">記録なし</div><div class="section-meta">{{ m }}区＝この回の区の記録が登録されていない</div></div><div class="section-time-box"><div class="section-time" style="color: var(--text-muted);">-</div></div></div>
+        {% endfor %}
         {% set player = player_dict.get(rec.player_id|string) %}
         <div class="section-item">
             <div class="section-badge">{{ rec.section }}</div>

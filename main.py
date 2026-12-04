@@ -1336,7 +1336,7 @@ def _partial_legs(legs, total):
     secs = [sheet_api.time_to_sec(l.get('time')) for l in legs]
     miss = [i for i in range(1, (got[-1] if got else 0) + 1) if i not in got]
     if miss and all(s not in ('', None, 0) for s in secs) and int(sum(secs)) == int(sheet_api.time_to_sec(total) or -1):
-        return {'n': len(got), 'miss': '・'.join(map(str, miss))}
+        return {'n': len(got), 'of': got[-1], 'miss': '・'.join(map(str, miss))}  # of＝最後の区（『3/5区』＝何区のうちか・ChatGPT 14回目 軽い）
     return None
 
 
@@ -1405,10 +1405,14 @@ def team_record_detail(team_record_id):
             legs_part = {'n': len(section_records), 'sum': hms(legs['sum_sec']) if legs['sum_sec'] else '', 'kind': kind,
                          'secs': '・'.join(map(str, got)), 'miss': '・'.join(map(str, miss))}
 
+        # 記録の無い途中の区も『記録なし』の行で並べる（ChatGPT 14回目 軽い・県縦断の日ごとは除く）
+        miss_legs = miss if legs['how'] != 'kenjudan' else []
+        for x in section_records:
+            x['_n'] = sheet_api._sec_num(x.get('section')) or 0
         return render_template('team_record_detail.html',
                                record=record,
                                race=race,
-                               section_records=section_records,
+                               section_records=section_records, miss_legs=miss_legs,
                                legs_how=legs['how'], legs_sum=legs_sum, legs_diff=legs_diff, legs_part=legs_part,
                                player_dict=player_dict,
                                players=players)
@@ -1673,7 +1677,8 @@ def practice_logs():
     """練習日誌一覧画面"""
     try:
         logs = sheet_api.get_all_practice_logs()
-        return render_template('practice_logs.html', logs=logs)
+        att_dates = {a.get('date') for a in sheet_api.get_all_attendance() if a.get('status')}  # 中身の無い日誌でも出欠がある日は『出欠だけ』（ChatGPT 14回目 軽い）
+        return render_template('practice_logs.html', logs=logs, att_dates=att_dates)
     except Exception as e:
         flash(f'エラーが発生しました: {str(e)}', 'danger')
         return render_template('practice_logs.html', logs=[])

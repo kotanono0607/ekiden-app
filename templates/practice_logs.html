@@ -110,7 +110,7 @@
        data-q="{{ ((log.title or '') ~ ' ' ~ (log.content or '') ~ ' ' ~ (log.memo or '') ~ ' ' ~ (log.menu_data or ''))|lower }}">
         <div class="log-date">{{ log.date }}</div>
         <div class="log-title">{% set t = (log.title or '')|trim %}{% if not t or t.isdigit() %}練習（題なし）{% else %}{{ t }}{% endif %}
-            {% set same = logs|selectattr('date', 'equalto', log.date)|list|length %}{% if not (log.content or '')|trim and not (log.memo or '')|trim and (log.menu_data or '{"menus":[]}')|replace(' ', '') in ('', '{"menus":[]}') %}<span class="badge bg-secondary ms-1" style="font-size:13px;" title="本文・メモ・メニューがまだ無い">下書き</span>{% endif %}
+            {% set same = logs|selectattr('date', 'equalto', log.date)|list|length %}{% if not (log.content or '')|trim and not (log.memo or '')|trim and (log.menu_data or '{"menus":[]}')|replace(' ', '') in ('', '{"menus":[]}') %}{% if att_dates and log.date in att_dates %}<span class="badge bg-info text-dark ms-1" style="font-size:13px;" title="本文・メモ・メニューは無く、この日の出欠だけが入っている">出欠だけ</span>{% else %}<span class="badge bg-secondary ms-1" style="font-size:13px;" title="本文・メモ・メニューがまだ無い">下書き</span>{% endif %}{% endif %}
             {% if same > 1 %}<span class="badge bg-warning text-dark ms-1" style="font-size:13px;">同じ日に{{ same }}件</span>{% endif %}</div>
         <div class="log-meta">
             {% if log.weather %}

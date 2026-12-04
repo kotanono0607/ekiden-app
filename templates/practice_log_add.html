@@ -752,6 +752,7 @@
 
 <div class="text-muted" style="font-size:12px;margin-bottom:6px;">本文もメニューも空のまま登録すると、一覧に『下書き』として残ります。あとで日誌の頁の『編集』から書き足せます。メニューの欄に入力が残っている（『〜を追加』を押していない）時は、登録の前に聞きます。</div>{# ChatGPT 9回目 後半6・登録ボタンの直前へ（12回目 軽い） #}
     <div class="text-muted mb-1" style="font-size:13px;" id="menuCountNote">追加済みメニュー：<b id="menuCount">0</b>件</div>{# 登録の近くに数（ChatGPT 13回目 軽い） #}
+    <div id="pendingNote" class="mb-1" style="display:none;font-size:13px;color:#c53030;font-weight:600;"><i class="bi bi-exclamation-triangle"></i> メニューの欄に入力が残っています（『〜を追加』を押していません）</div>{# 押し忘れを登録の近くにも（ChatGPT 14回目 軽い） #}
     <div class="d-grid">
         <button type="submit" class="btn btn-primary">
             <i class="bi bi-check-lg"></i> 登録
@@ -1384,6 +1385,19 @@ function removeGuest(btn) {
     document.getElementById('guestCount').value = document.querySelectorAll('.guest-row').length;
     updateSummary();
 }
+
+// 押し忘れを登録の近くに出す（ChatGPT 14回目 軽い）
+(function () {
+    const note = document.getElementById('pendingNote');
+    if (!note) return;
+    const chk = () => {
+        const p = [...document.querySelectorAll('.menu-form input, .menu-form textarea')]
+            .some(el => el.type !== 'hidden' && el.value.trim() !== '' && el.value !== el.defaultValue);
+        note.style.display = p ? '' : 'none';
+    };
+    document.addEventListener('input', chk);
+    document.addEventListener('click', () => setTimeout(chk, 0));
+})();
 
 // 送信前処理
 function prepareSubmit() {

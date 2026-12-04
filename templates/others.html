@@ -31,7 +31,7 @@
     [data-theme="dark"] .ot-pos, [data-theme="dark"] .ot-sub, [data-theme="dark"] .ot-mark small, [data-theme="dark"] .ot-head p { color: var(--text-muted); }
     .ot-note { font-size: 13px; color: var(--text-muted); margin-top: 14px; }
     .ot-cmp .short { color: #374151; font-size: 14px; white-space: nowrap; }
-    .ot-cmp .short small { font-size: 12px; }
+    .ot-cmp .short small { font-size: 13px; }
 </style>
 {% endblock %}
 
@@ -40,10 +40,10 @@
     .ot-cmp { background: var(--card-bg); border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
     .ot-cmp-title { font-weight: 700; font-size: 14px; margin-bottom: 6px; }
     .ot-cmp table { font-size: 15px; font-variant-numeric: tabular-nums; }
-    .ot-cmp .gap { display: block; font-size: 13px; color: var(--text-muted); }
+    .ot-cmp .gap { display: block; font-size: 14px; color: var(--text-muted); }
     .ot-cmp .gap.fast { color: #c53030; }
     .ot-cmp tr.own td { background: rgba(229,62,62,0.10); }
-    .ot-cmp-note { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+    .ot-cmp-note { font-size: 14px; color: var(--text-muted); margin-top: 4px; }
 </style>
 <a href="/ekiden" class="back-link"><i class="bi bi-chevron-left"></i> 駅伝メニュー</a>
 
@@ -78,8 +78,9 @@
 {% if compare %}
 <div class="ot-cmp">
     <div class="ot-cmp-title">チームの比べ（{{ event }}{% if grade %}・{{ grade }}{% endif %}）＝上位5人・10人の平均</div>
+    <div class="ot-cmp-note" style="margin:0 0 6px 0;">★集めた記録での比べ（各チームの全部の記録ではない）</div>
     <table class="table table-sm mb-0">
-        <thead><tr><th title="上位5人の平均タイムの順">順位<div style="font-size:11px;font-weight:400;">上位5人平均の順</div></th><th>チーム</th><th class="text-end">記録者数</th><th class="text-end">上位5人平均</th><th class="text-end">上位10人平均</th><th class="text-end">最速記録</th></tr></thead>
+        <thead><tr><th title="上位5人の平均タイムの順">順位<div style="font-size:12px;font-weight:400;">上位5人平均の順</div></th><th>チーム</th><th class="text-end">記録者数</th><th class="text-end">上位5人平均</th><th class="text-end">上位10人平均</th><th class="text-end">最速記録</th></tr></thead>
         <tbody>
         {% set own = (compare|selectattr('team', 'equalto', own_team)|list or [none])[0] %}
         {% for c in compare %}

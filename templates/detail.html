@@ -108,6 +108,7 @@
         box-shadow: 0 1px 3px rgba(0,0,0,0.08);
         overflow: hidden;
     }
+    #records-list { overflow: clip; }  /* hidden だと中の絞りが留まらない（ChatGPT 14回目 軽い） */
     .section-header {
         padding: 12px 16px;
         font-size: 14px;
@@ -664,7 +665,7 @@
     <!-- 年度・種目で絞る（穴のまとめ4回目 13） -->
     {% set fys = [] %}{% set evs = [] %}
     {% for record in records %}{% set y = (record.date or '')[:4]|int %}{% set mo = (record.date or '')[5:7]|int %}{% if y %}{% set fy = y if mo >= 4 else y - 1 %}{% if fy not in fys %}{% set _ = fys.append(fy) %}{% endif %}{% endif %}{% set ev = '駅伝' if record.race_type == '駅伝' else (record.event_label or '') %}{% if ev and ev not in evs %}{% set _ = evs.append(ev) %}{% endif %}{% endfor %}
-    <div class="d-flex gap-2 px-3 pt-2">
+    <div class="d-flex gap-2 px-3 pt-2 pb-2" id="recFilter" style="position:sticky;top:var(--nav-h,56px);z-index:20;background:var(--card-bg);">{# 絞りを留める（ChatGPT 14回目 軽い） #}
         <select class="form-select form-select-sm" id="recFy" aria-label="年度で絞る">
             <option value="">すべての年度</option>
             {% for fy in fys|sort(reverse=true) %}<option value="{{ fy }}">{{ fy }}年度</option>{% endfor %}

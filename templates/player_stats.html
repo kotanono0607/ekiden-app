@@ -38,9 +38,9 @@
 <div class="ps-ev" id="ev{{ loop.index }}" style="scroll-margin-top: 70px;">
     <div class="ps-ev-head">
         <div class="ps-ev-name">{{ s.event }}<span class="ps-sub">　{{ s.n }}本</span></div>
-        <div class="ps-best">{{ s.best|st }}</div>
+        <div class="ps-best text-end">{{ s.best|st }}<div class="ps-sub" style="font-family:inherit;font-weight:400;">{{ s.best_date }}</div></div>{# ベストの日をタイムの下に（ChatGPT 14回目 軽い） #}
     </div>
-    <div class="ps-sub">登録した中の一番＝{{ s.best_date }} {{ s.best_race }}</div>
+    <div class="ps-sub">登録した中の一番＝{{ s.best_race }}</div>
     {% set l = s.last5[0] if s.last5 else none %}{% if l %}<div class="ps-sub" style="margin-top:2px;">直近 <b>{{ l.time|st }}</b>（{% if l.is_best %}自己ベスト{% elif l.vs_best.startswith('+') %}自己ベストまで あと{{ l.vs_best[1:] }}{% else %}自己ベストとの差 {{ l.vs_best }}{% endif %}）</div>{% endif %}
     <details class="ps-more"{% if loop.index <= 2 %} open{% endif %}><summary>グラフ・年度ごと・直近{{ s.last5|length }}本</summary>{# 種目ごとに畳む＝種目の多い人で頁が長い（ChatGPT 12回目 軽い） #}
     {% if s.series|length > 1 %}<div style="height:170px;margin:6px 0;"><canvas class="ps-chart" data-series='{{ s.series|tojson }}' aria-label="{{ s.event }}の推移"></canvas></div><div class="ps-sub" style="margin-top:-2px;">グラフは上ほど速い（良い記録）</div>{% endif %}

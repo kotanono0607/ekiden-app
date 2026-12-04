@@ -103,6 +103,7 @@
         position: sticky; top: var(--att-top, 56px); z-index: 25;  /* 集計を上に留める（穴のまとめ8回目 11） */
         background: var(--bg-color); padding: 6px 0; box-shadow: 0 2px 4px rgba(0,0,0,0.06);
     }
+    #kanaJump { position: sticky; top: calc(var(--att-top, 56px) + var(--sum-h, 40px)); z-index: 24; background: var(--bg-color); padding: 4px 0; flex-wrap: nowrap !important; overflow-x: auto; align-items: center; }  /* 五十音の札も留める（ChatGPT 14回目 軽い） */
     .summary-item {
         display: flex;
         align-items: center;
@@ -343,7 +344,8 @@
 // 集計を留める高さ＝上の帯の高さ（穴のまとめ8回目 11）
 (function () {
     const nav = document.querySelector('.top-navbar');
-    const set = () => document.documentElement.style.setProperty('--att-top', (nav ? nav.offsetHeight : 0) + 'px');
+    const sum = document.getElementById('summary');
+    const set = () => { document.documentElement.style.setProperty('--att-top', (nav ? nav.offsetHeight : 0) + 'px'); document.documentElement.style.setProperty('--sum-h', (sum ? sum.offsetHeight : 0) + 'px'); };
     set(); window.addEventListener('resize', set);
 })();
 // 名前で探す：探している間は「しばらく記録の無い人」も含めて探す
@@ -372,7 +374,7 @@ function filterPlayers(q) {
     const rows = [...document.querySelectorAll('#attCard .player-row')];
     const have = new Set(rows.map(r => gyou(r.dataset.kana)).filter(g => g >= 0));
     if (have.size < 2) return;
-    box.insertAdjacentHTML('afterbegin', '<span class="text-muted w-100">五十音で飛ぶ</span>');
+    box.insertAdjacentHTML('afterbegin', '<span class="text-muted text-nowrap me-1">五十音</span>');
     heads.forEach((h, i) => {
         if (!have.has(i)) return;
         const b = document.createElement('button');
@@ -382,7 +384,7 @@ function filterPlayers(q) {
             if (!r) return;
             const top = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--att-top')) || 56;
             const sum = document.getElementById('summary');
-            window.scrollTo({ top: r.getBoundingClientRect().top + window.scrollY - top - (sum ? sum.offsetHeight : 0) - 8, behavior: 'smooth' });
+            window.scrollTo({ top: r.getBoundingClientRect().top + window.scrollY - top - (sum ? sum.offsetHeight : 0) - box.offsetHeight - 8, behavior: 'smooth' });
         };
         box.appendChild(b);
     });

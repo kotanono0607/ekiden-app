@@ -309,9 +309,9 @@
                     {% endif %}
                 </div>
                 {% if h.split %}
-                <div class="record-date">{{ h.split|length }}チーム出場{% for t in h.split %}<div class="ed-team-row"><span class="tn">{{ t.name }}</span><span class="tt">{{ t.total_time|st }}{% if t.partial %}<small class="d-block text-warning-emphasis" title="{{ t.partial.miss }}区の記録が無い＝チームの総合タイムではない">{{ t.partial.n }}区の小計</small>{% endif %}</span><span class="tr">{% if t.rank %}総合 {{ t.rank }}位{% endif %}</span></div>{% endfor %}</div>
+                <div class="record-date">{{ h.split|length }}チーム出場{% for t in h.split %}<div class="ed-team-row"><span class="tn">{{ t.name }}</span><span class="tt">{{ t.total_time|st }}{% if t.partial %}<small class="d-block text-warning-emphasis" title="{{ t.partial.miss }}区の記録が無い＝チームの総合タイムではない">{{ t.partial.n }}/{{ t.partial.of }}区の小計</small>{% endif %}</span><span class="tr">{% if t.rank %}総合 {{ t.rank }}位{% endif %}</span></div>{% endfor %}</div>
                 {% elif h.multi and h.n_team_totals >= 2 %}
-                <div class="record-date">{{ h.n_team_totals }}チーム出場{% for t in h.team_totals %}<div class="ed-team-row"><span class="tn">{{ t.name }}</span><span class="tt">{{ t.total_time|st }}{% if t.partial %}<small class="d-block text-warning-emphasis" title="{{ t.partial.miss }}区の記録が無い＝チームの総合タイムではない">{{ t.partial.n }}区の小計</small>{% endif %}</span><span class="tr">{% if t.rank %}総合 {{ t.rank }}位{% endif %}</span></div>{% endfor %}</div>
+                <div class="record-date">{{ h.n_team_totals }}チーム出場{% for t in h.team_totals %}<div class="ed-team-row"><span class="tn">{{ t.name }}</span><span class="tt">{{ t.total_time|st }}{% if t.partial %}<small class="d-block text-warning-emphasis" title="{{ t.partial.miss }}区の記録が無い＝チームの総合タイムではない">{{ t.partial.n }}/{{ t.partial.of }}区の小計</small>{% endif %}</span><span class="tr">{% if t.rank %}総合 {{ t.rank }}位{% endif %}</span></div>{% endfor %}</div>
                 {% endif %}
                 {% if h.days %}
                 <div class="ed-days">

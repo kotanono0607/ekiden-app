@@ -385,4 +385,14 @@ def latest_leg_count(history):
         h['leg_label'] = (f'全{full}区間・第{sk}区なし' if sk else f'{full}区間') if full else (f'区の記録 {nk}区ぶん' if nk else '')  # 12-04『5区の記録』が5区のタイムに見えた
         if full and out == (None, None):
             out = (h.get('kai'), full)
+    if out[1]:  # 欠けた回は『5/7区』＝何区のうちか（12-04 ChatGPT 14回目 軽い・区の数は揃った一番新しい回か、その回の最後の区の大きい方）
+        for h in history or []:
+            lab = h.get('leg_label') or ''
+            if lab.startswith('区の記録 '):
+                nk = len({x.get('leg') for x in h.get('legs') or []})
+                try:
+                    mx = max(int(x.get('leg')) for x in h.get('legs') or [])
+                except (TypeError, ValueError):
+                    continue
+                h['leg_label'] = f'区の記録 {nk}/{max(mx, out[1])}区'
     return out
