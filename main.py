@@ -1772,7 +1772,7 @@ def practice_log_detail(log_id):
 
         # その日の出欠データ取得
         attendance = sheet_api.get_attendance_by_date(log.get('date', ''))
-        all_players = sheet_api.get_all_players()
+        all_players = sheet_api.mark_recent(sheet_api.get_all_players())  # 未回答の数を出欠の頁と同じ人の範囲で（ChatGPT 13回目 重い4）
         # statusがFALSE（非アクティブ）の選手は非表示
         players = [p for p in all_players if str(p.get('status', 'TRUE')).upper() != 'FALSE']
         player_dict = {str(p.get('id')): p for p in all_players}

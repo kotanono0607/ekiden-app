@@ -169,6 +169,7 @@ def get_ekiden_history(race):
             e['rank'] = _rank(t.get('rank')) or e['rank']
             e['total_teams'] = _rank(t.get('total_teams')) or e['total_teams']
         e['team_record_id'] = t.get('team_record_id')
+        e.setdefault('cats', set()).add(str(t.get('category') or '').strip())  # どのチームとして出たか（南陽市役所・NDソフトウェアなど）
         if kj:
             continue  # 県縦断のチーム記録は日ごと（1〜3日目）の行＝チームの数ではない（数えると総合が隠れる・12-03）
         e.setdefault('trs', []).append({'id': str(t.get('team_record_id') or ''), 'name': str(t.get('team_name') or '').strip(), 'total_time': _short(t.get('total_time')),
@@ -214,6 +215,13 @@ def get_ekiden_history(race):
                                     for t in e.get('trs') or [] if t.get('sec')],
                     'named': sum(1 for x in legs if x['player_name'] != '（名前不明）'),
                     'note': kj_note(kai, len(legs)) if kj else ''})
+    # 回によって出たチームの名が違う大会（東日本実業団＝南陽市役所の回と NDソフトウェアの回）は、回ごとに『◯◯として出場』を出す
+    # （同じチームの歴代に見える・ChatGPT 13回目 重い1）。名が1つだけの大会では出さない
+    for h, (kai, e) in zip(out, eds.items()):
+        h['entry'] = '・'.join(sorted(c for c in e.get('cats') or () if c))
+    if len({h['entry'] for h in out if h['entry']}) < 2:
+        for h in out:
+            h['entry'] = ''
     return sorted(out, key=lambda x: x['kai'], reverse=True)
 
 
