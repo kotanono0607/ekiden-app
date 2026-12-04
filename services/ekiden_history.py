@@ -353,15 +353,24 @@ def _fill_kenjudan(eds, players=None, names=None):
             e['rank'] = str(1 + sum(1 for t, v in totals.items() if full[t] == ndays and v < tot))
 
 
+def _skipped_leg(h):
+    """行われなかった区（県縦断 第69回＝第8区・注に『第n区（…）が無かった』と書いた回）。無ければ None"""
+    import re as _re
+    m = _re.search(r'第(\d+)区（[^）]*）が無かった', str(h.get('note') or ''))
+    return int(m.group(1)) if m else None
+
+
 def _legs_full(h):
-    """その回の区が1区から最後の区まで揃っていれば区の数・欠けていれば None"""
+    """その回の区が1区から最後の区まで揃っていれば区の数・欠けていれば None（行われなかった区は欠けに数えない）"""
     nums = set()
     for x in h.get('legs') or []:
         try:
             nums.add(int(x.get('leg')))
         except (TypeError, ValueError):
             return None
-    return max(nums) if nums and nums == set(range(1, max(nums) + 1)) else None
+    sk = _skipped_leg(h)
+    want = set(range(1, max(nums) + 1)) - ({sk} if sk else set()) if nums else set()
+    return len(want) if nums and nums == want else None
 
 
 def latest_leg_count(history):
@@ -372,7 +381,8 @@ def latest_leg_count(history):
     for h in history or []:
         full = _legs_full(h)
         nk = len({x.get('leg') for x in h.get('legs') or []})
-        h['leg_label'] = f'{full}区間' if full else (f'区の記録 {nk}区ぶん' if nk else '')  # 12-04『5区の記録』が5区のタイムに見えた
+        sk = _skipped_leg(h) if full else None
+        h['leg_label'] = (f'全{full}区間・第{sk}区なし' if sk else f'{full}区間') if full else (f'区の記録 {nk}区ぶん' if nk else '')  # 12-04『5区の記録』が5区のタイムに見えた
         if full and out == (None, None):
             out = (h.get('kai'), full)
     return out

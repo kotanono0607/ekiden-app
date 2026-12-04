@@ -178,6 +178,7 @@
     </div>
 </div>
 
+<div id="kanaJump" class="d-flex flex-wrap gap-1 mb-2" style="font-size:13px;"></div>{# 五十音で飛ぶ（ChatGPT 13回目 軽い・出欠の頁と同じ） #}
 <!-- 選手リスト -->
 <div class="card">
     <div id="playerList">
@@ -186,7 +187,7 @@
         {% if loop.first and player.this_year %}<div class="px-3 pt-2 pb-1 small text-muted fw-bold roster-group">今年度 記録・出欠のある人（{{ players|selectattr('this_year')|list|length }}名）</div>{% endif %}
         {% if not player.this_year and (loop.first or loop.previtem.this_year) %}<div class="px-3 pt-3 pb-1 small text-muted fw-bold roster-group">去年度まで（{{ players|rejectattr('this_year')|list|length }}名）</div>{% endif %}
         <a href="/player/{{ player.id }}" class="player-card player-item player-active"
-           data-name="{{ player.name }}" data-category="{{ player.category or '' }}" data-status="active">
+           data-name="{{ player.name }}" data-kana="{{ (player.kana or '')|trim }}" data-category="{{ player.category or '' }}" data-status="active">
             <div class="player-avatar">
                 {{ player.name[:1] if player.name else '?' }}
             </div>
@@ -212,7 +213,7 @@
         <!-- 非現役選手（デフォルトでは非表示） -->
         {% for player in inactive_players %}
         <a href="/player/{{ player.id }}" class="player-card player-item player-inactive"
-           data-name="{{ player.name }}" data-category="{{ player.category or '' }}" data-status="inactive" style="display: none;">
+           data-name="{{ player.name }}" data-kana="{{ (player.kana or '')|trim }}" data-category="{{ player.category or '' }}" data-status="inactive" style="display: none;">
             <div class="player-avatar" style="opacity: 0.6;">
                 {{ player.name[:1] if player.name else '?' }}
             </div>
@@ -284,5 +285,35 @@ function filterPlayers() {
     // 表示件数を更新
     document.getElementById('playerCount').textContent = visibleCount + '名';
 }
+// 五十音で飛ぶ：読みの頭の行ごとに、今 見えている最初の人へ（出欠の頁と同じ作り）
+(function () {
+    const box = document.getElementById('kanaJump');
+    if (!box) return;
+    const heads = ['あ', 'か', 'さ', 'た', 'な', 'は', 'ま', 'や', 'ら', 'わ'];
+    const starts = [0x3041, 0x304B, 0x3055, 0x305F, 0x306A, 0x306F, 0x307E, 0x3083, 0x3089, 0x308E];
+    const gyou = k => {
+        let c = (k || '').charCodeAt(0);
+        if (c >= 0x30A1 && c <= 0x30F6) c -= 0x60;
+        if (!(c >= 0x3041 && c <= 0x3096)) return -1;
+        let g = 0; starts.forEach((s, i) => { if (c >= s) g = i; });
+        return g;
+    };
+    const rows = [...document.querySelectorAll('#playerList .player-item')];
+    const have = new Set(rows.map(r => gyou(r.dataset.kana)).filter(g => g >= 0));
+    if (have.size < 2) return;
+    box.insertAdjacentHTML('afterbegin', '<span class="text-muted w-100">五十音で飛ぶ</span>');
+    heads.forEach((h, i) => {
+        if (!have.has(i)) return;
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'btn btn-outline-secondary btn-sm py-0 px-2'; b.textContent = h;
+        b.onclick = () => {
+            const r = rows.find(x => gyou(x.dataset.kana) === i && x.offsetParent !== null);
+            if (!r) return;
+            const nav = document.querySelector('.navbar, header');
+            window.scrollTo({ top: r.getBoundingClientRect().top + window.scrollY - (nav ? nav.offsetHeight : 56) - 8, behavior: 'smooth' });
+        };
+        box.appendChild(b);
+    });
+})();
 </script>
 {% endblock %}

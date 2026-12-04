@@ -50,7 +50,7 @@
 <div class="ot-head">
     <h4>他チームの今年度</h4>
     <p>県縦断11チーム（第70回の登録）の陸連の公認記録・1人いちばん良い記録 ／ {{ season }}年度・{{ rows|length }}人・{{ last }} まで</p>
-    <div class="ot-scope"><b>対象＝第70回 県縦断（2026年）の名簿に載っている人の、{{ season }}年度の記録</b>（年度を変えても名簿は第70回のまま。名簿に無い人・同姓同名の恐れがある人の記録は出ません）</div>
+    <details class="ot-scope"><summary><b>対象＝第70回 県縦断（2026年）の名簿に載っている人の、{{ season }}年度の記録</b></summary>（年度を変えても名簿は第70回のまま。名簿に無い人・同姓同名の恐れがある人の記録は出ません）</details>{# 注意を畳む（ChatGPT 13回目 軽い） #}
     <div class="ot-own">自チーム（{{ own_team }}）も一緒に並べています＝薄い赤の行</div>
 </div>
 
@@ -79,7 +79,7 @@
 <div class="ot-cmp">
     <div class="ot-cmp-title">チームの比べ（{{ event }}{% if grade %}・{{ grade }}{% endif %}）＝上位5人・10人の平均</div>
     <table class="table table-sm mb-0">
-        <thead><tr><th title="上位5人の平均タイムの順">順位</th><th>チーム</th><th class="text-end">記録者数</th><th class="text-end">上位5人平均</th><th class="text-end">上位10人平均</th><th class="text-end">最速記録</th></tr></thead>
+        <thead><tr><th title="上位5人の平均タイムの順">順位<div style="font-size:11px;font-weight:400;">上位5人平均の順</div></th><th>チーム</th><th class="text-end">記録者数</th><th class="text-end">上位5人平均</th><th class="text-end">上位10人平均</th><th class="text-end">最速記録</th></tr></thead>
         <tbody>
         {% set own = (compare|selectattr('team', 'equalto', own_team)|list or [none])[0] %}
         {% for c in compare %}
