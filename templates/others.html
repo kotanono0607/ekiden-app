@@ -79,7 +79,7 @@
 <div class="ot-cmp">
     <div class="ot-cmp-title">チームの比べ（{{ event }}{% if grade %}・{{ grade }}{% endif %}）＝上位5人・10人の平均</div>
     <table class="table table-sm mb-0">
-        <thead><tr><th title="上位5人の平均タイムの順">順位</th><th>チーム</th><th class="text-end">記録者数</th><th class="text-end">上位5人</th><th class="text-end">上位10人</th><th class="text-end">最速記録</th></tr></thead>
+        <thead><tr><th title="上位5人の平均タイムの順">順位</th><th>チーム</th><th class="text-end">記録者数</th><th class="text-end">上位5人平均</th><th class="text-end">上位10人平均</th><th class="text-end">最速記録</th></tr></thead>
         <tbody>
         {% set own = (compare|selectattr('team', 'equalto', own_team)|list or [none])[0] %}
         {% for c in compare %}

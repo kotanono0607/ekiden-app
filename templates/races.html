@@ -101,14 +101,14 @@
     /* タイプ別フィルター */
     .filter-tabs {
         display: flex;
-        gap: 6px;
+        gap: 4px;
         margin-bottom: 16px;
-        flex-wrap: wrap;  /* 札を折り返す＝右に隠れた『その他』も見える（ChatGPT 8回目） */
+        flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch;  /* 1行の横スクロール＝『その他』だけ下に落ちない（ChatGPT 12回目 軽い） */  /* 札を折り返す＝右に隠れた『その他』も見える（ChatGPT 8回目） */
         padding-bottom: 4px;
     }
     .filter-tab {
-        padding: 6px 10px;
-        border-radius: 16px;
+        padding: 6px 8px;
+        border-radius: 16px; flex: 0 0 auto;
         font-size: 13px;
         font-weight: 600;
         background: var(--bg-color);

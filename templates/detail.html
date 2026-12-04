@@ -159,7 +159,7 @@
         color: var(--text-muted);
         margin-bottom: 2px;
     }
-    .pb-race { font-size: 12px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pb-race { font-size: 12px; color: var(--text-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-all; }  /* 大会名は2行まで（ChatGPT 12回目 軽い） */
     .pb-time {
         font-size: 14px;
         font-weight: 700;
@@ -511,7 +511,7 @@
         {% endif %}
     </div>
 </div>
-{% if records %}<div style="text-align:right;margin:-4px 4px 8px;"><a href="#records-list" class="small"><i class="bi bi-arrow-down-circle"></i> 記録一覧へ（{{ records|length }}件）</a></div>{% endif %}
+{% if records %}<div style="margin:12px 0;"><a href="#records-list" class="btn btn-outline-primary btn-sm w-100"><i class="bi bi-arrow-down-circle"></i> 記録一覧へ（{{ records|length }}件）</a></div>{% endif %}{# 上のカードから離した独立のボタン（ChatGPT 12回目 軽い） #}
 
 <!-- 基本情報（空の欄は出さない・全部空ならこの札ごと出さない） -->
 {% if player.affiliation or player.grade or player.category or player.birth_date or player.birth_year %}

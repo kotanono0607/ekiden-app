@@ -36,6 +36,7 @@
     .pb-mark small { font-size: 11px; color: var(--text-muted); white-space: nowrap; line-height: 1.2; }  /* 星・矢印に字を添える（穴のまとめ8回目 4） */
     .pb-main { flex: 1; min-width: 0; }
     .pb-name { font-weight: 700; }
+    .pb-date { font-size: 13px; color: var(--text-muted); }  /* 日付は別の行＝大会名に2行を使う（ChatGPT 12回目 軽い） */
     .pb-sub { font-size: 13px; color: var(--text-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }  /* 長い大会名は2行まで（ChatGPT 8回目 ⑨） */
     .pb-val { font-family: ui-monospace, monospace; font-weight: 700; color: #b45309; text-align: right; }  /* 橙を濃く（ChatGPT 11回目） */
     .pb-ev { font-size: 13px; color: var(--text-muted); text-align: right; }
@@ -114,7 +115,7 @@
         <span class="pb-mark">{% if p.diff %}<i class="bi bi-arrow-up-circle-fill pb-icon" title="今年度の一番・この種目の前の1本より速い"></i><small>更新</small>{% else %}<i class="bi bi-star-fill pb-icon" title="今年度の一番（更新ではない）"></i><small>今年度初</small>{% endif %}</span>
         <div class="pb-main">
             <div class="pb-name">{{ p.player_name }}</div>
-            <div class="pb-sub">{{ p.date }}　{{ p.race_name }}</div>
+            <div class="pb-date">{{ p.date }}</div><div class="pb-sub" title="{{ p.race_name }}">{{ p.race_name }}</div>
         </div>
         <div>
             <div class="pb-val">{{ p.time|st }}</div>

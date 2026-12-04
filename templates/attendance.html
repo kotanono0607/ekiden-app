@@ -226,6 +226,7 @@
         <span>未回答</span>
         <span class="summary-count" id="unsetCount">0</span>
     </div>
+    <div class="summary-item" style="color:var(--text-muted);">／ 対象 <b id="shownCountTop" style="color:var(--text-color);">-</b>名</div>{# 対象の人数を数字の横に（ChatGPT 12回目 軽い） #}
 </div>
 <div class="text-muted" style="font-size:12px;margin:-4px 0 6px;" id="summaryScope">未回答＝並べている <b id="shownCount">-</b>名のうち（名簿は全 {{ players|length }}名）。『未回答の人を出席に』もこの人たちだけ。</div>{# ChatGPT 10回目 重い3 #}
 
@@ -271,10 +272,11 @@
     {% set n_recent = players|selectattr('recent')|list|length %}{% set n_old0 = players|length - n_recent %}
     <div class="text-muted mb-2" style="font-size:13px;">並べているのは直近2年に記録・出欠のある {{ n_recent }}名{% if n_old0 %}。ほかの {{ n_old0 }}名は <button type="button" class="btn btn-link btn-sm p-0 align-baseline" id="showOldTop" onclick="showOldAtt()">ここで出す</button>{% endif %}</div>{# ChatGPT 8回目 ③ #}
 
+    <div id="kanaJump" class="d-flex flex-wrap gap-1 mb-2" style="font-size:13px;"></div>{# 五十音で飛ぶ（ChatGPT 12回目 軽い＝63名の移動が多い） #}
     <div class="card mb-3 hide-old" id="attCard">
         {% for player in players %}
         {% set att = attendance_by_player.get(player.id|string, {}) %}
-        <div class="player-row{% if not player.recent and not att %} old-player{% endif %}" data-name="{{ player.name }} {{ player.kana or '' }}">
+        <div class="player-row{% if not player.recent and not att %} old-player{% endif %}" data-name="{{ player.name }} {{ player.kana or '' }}" data-kana="{{ (player.kana or '')|trim }}">
             {% if player.category %}<span class="player-category" title="{{ player.category }}">{{ '助っ人' if '助っ人' in player.category else player.category }}</span>{% endif %}
             <div class="player-name">{{ player.name }}{% if player.name_unsure %} <span class="badge bg-warning text-dark" style="font-size:12px;font-weight:600;" title="姓しか分かっていません（調べている途中）">下の名前 確認中</span>{% endif %}</div>
             <div class="status-btns">
@@ -354,6 +356,37 @@ function filterPlayers(q) {
         r.classList.toggle('no-hit', !!v && !n.includes(v));
     });
 }
+// 五十音で飛ぶ：読みの頭の行（あ・か・さ…）ごとに、今 見えている最初の人へ（ChatGPT 12回目 軽い）
+(function () {
+    const box = document.getElementById('kanaJump');
+    if (!box) return;
+    const heads = ['あ', 'か', 'さ', 'た', 'な', 'は', 'ま', 'や', 'ら', 'わ'];
+    const starts = [0x3041, 0x304B, 0x3055, 0x305F, 0x306A, 0x306F, 0x307E, 0x3083, 0x3089, 0x308E];
+    const gyou = k => {
+        let c = (k || '').charCodeAt(0);
+        if (c >= 0x30A1 && c <= 0x30F6) c -= 0x60;  // カタカナ→ひらがな
+        if (!(c >= 0x3041 && c <= 0x3096)) return -1;
+        let g = 0; starts.forEach((s, i) => { if (c >= s) g = i; });
+        return g;
+    };
+    const rows = [...document.querySelectorAll('#attCard .player-row')];
+    const have = new Set(rows.map(r => gyou(r.dataset.kana)).filter(g => g >= 0));
+    if (have.size < 2) return;
+    box.insertAdjacentHTML('afterbegin', '<span class="text-muted me-1" style="align-self:center;">五十音で飛ぶ</span>');
+    heads.forEach((h, i) => {
+        if (!have.has(i)) return;
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'btn btn-outline-secondary btn-sm py-0 px-2'; b.textContent = h;
+        b.onclick = () => {
+            const r = rows.find(x => gyou(x.dataset.kana) === i && x.offsetParent !== null);
+            if (!r) return;
+            const top = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--att-top')) || 56;
+            const sum = document.getElementById('summary');
+            window.scrollTo({ top: r.getBoundingClientRect().top + window.scrollY - top - (sum ? sum.offsetHeight : 0) - 8, behavior: 'smooth' });
+        };
+        box.appendChild(b);
+    });
+})();
 // ほかの人も出す（上と一番下の2か所・ChatGPT 9回目 後半4）
 function showOldAtt() {
     document.getElementById('attCard').classList.remove('hide-old');
@@ -509,7 +542,7 @@ function updateSummary() {
     document.getElementById('absentCount').textContent = absent;
     document.getElementById('unsetCount').textContent = unsetRows().length;
     const card = document.getElementById('attCard');
-    document.getElementById('shownCount').textContent = [...card.querySelectorAll('.player-row')].filter(r => !(card.classList.contains('hide-old') && r.classList.contains('old-player'))).length;
+    document.getElementById('shownCount').textContent = document.getElementById('shownCountTop').textContent = [...card.querySelectorAll('.player-row')].filter(r => !(card.classList.contains('hide-old') && r.classList.contains('old-player'))).length;
 }
 
 function addGuest() {

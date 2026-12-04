@@ -194,7 +194,7 @@
                 <div class="player-name">{{ player.name }} {% if player.name_unsure %}<span class="badge bg-warning text-dark" style="font-size:13px;font-weight:600;vertical-align:middle;" title="姓しか分かっていません（調べている途中）">下の名前 確認中</span>{% endif %}</div>
                 <div class="player-meta">
                     {% if player.category %}<span><i class="bi bi-tag"></i> {{ player.category }}</span>{% endif %}
-                    {% if player.aff_now %}<span><i class="bi bi-building"></i> {{ player.aff_now }}</span>{% elif player.aff_then %}<span class="text-muted"><i class="bi bi-building"></i> {{ player.aff_then }}</span>{% endif %}
+                    {% if player.aff_now %}<span>{{ player.aff_now }}</span>{% elif player.aff_then %}<span class="text-muted">{{ player.aff_then }}</span>{% endif %}
                     {% if player.pb_5000m %}<span><i class="bi bi-stopwatch"></i> {{ player.pb_5000m }}</span>{% endif %}
                 </div>
             </div>
@@ -221,7 +221,7 @@
                 <div class="player-meta">
                     {% if player.status %}<span><i class="bi bi-person-dash"></i> {{ player.status }}</span>{% endif %}
                     {% if player.category %}<span><i class="bi bi-tag"></i> {{ player.category }}</span>{% endif %}
-                    {% if player.aff_now %}<span><i class="bi bi-building"></i> {{ player.aff_now }}</span>{% elif player.aff_then %}<span class="text-muted"><i class="bi bi-building"></i> {{ player.aff_then }}</span>{% endif %}
+                    {% if player.aff_now %}<span>{{ player.aff_now }}</span>{% elif player.aff_then %}<span class="text-muted">{{ player.aff_then }}</span>{% endif %}
                 </div>
             </div>
             <i class="bi bi-chevron-right player-arrow"></i>

@@ -15,6 +15,7 @@
     .ps-table td { vertical-align: top; white-space: nowrap; }
     .ps-table tr.ps-race td { white-space: normal; border-bottom: 0; padding-bottom: 0; color: var(--text-muted); font-size: 12px; }  /* 大会名は別の行・数の欄を広く（穴のまとめ8回目 10） */
     .ps-faster { color: #059669; }
+    .ps-more > summary { font-size: 13px; color: #2b6cb0; cursor: pointer; margin-top: 6px; }
     .ps-jump { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
     .ps-jump a { font-size: 13px; padding: 4px 10px; border-radius: 14px; background: rgba(59,130,246,0.10); text-decoration: none; }
     .ps-slower { color: #dc2626; }
@@ -41,6 +42,7 @@
     </div>
     <div class="ps-sub">登録した中の一番＝{{ s.best_date }} {{ s.best_race }}</div>
     {% set l = s.last5[0] if s.last5 else none %}{% if l %}<div class="ps-sub" style="margin-top:2px;">直近 <b>{{ l.time|st }}</b>（{% if l.is_best %}自己ベスト{% elif l.vs_best.startswith('+') %}自己ベストまで あと{{ l.vs_best[1:] }}{% else %}自己ベストとの差 {{ l.vs_best }}{% endif %}）</div>{% endif %}
+    <details class="ps-more"{% if loop.index <= 2 %} open{% endif %}><summary>グラフ・年度ごと・直近{{ s.last5|length }}本</summary>{# 種目ごとに畳む＝種目の多い人で頁が長い（ChatGPT 12回目 軽い） #}
     {% if s.series|length > 1 %}<div style="height:170px;margin:6px 0;"><canvas class="ps-chart" data-series='{{ s.series|tojson }}' aria-label="{{ s.event }}の推移"></canvas></div><div class="ps-sub" style="margin-top:-2px;">グラフは上ほど速い（良い記録）</div>{% endif %}
     {% if s.by_fy|length > 1 %}
     <div class="ps-fy">年度ごとの一番：{% for f in s.by_fy %}<span>{{ f.fy }}年度 {{ f.time|st }}</span>{% endfor %}</div>
@@ -57,6 +59,7 @@
         {% endfor %}
         </tbody>
     </table>
+    </details>
 </div>
 {% else %}
 <div class="text-center text-muted py-4">トラック・ロードの記録がまだありません（駅伝の区間は入れていません）</div>
@@ -81,6 +84,10 @@
                           x: { type: 'linear', ticks: { maxTicksLimit: 5, font: { size: 12 }, color: dark ? '#cbd5e1' : '#4a5568', callback: v => { const t = new Date(v); return t.getFullYear() + '/' + (t.getMonth() + 1); } } } } }
         });
     });
+    // 畳んだ種目を開いた時にグラフの大きさを合わせ直す
+    document.querySelectorAll('details.ps-more').forEach(dt => dt.addEventListener('toggle', () => {
+        if (dt.open) dt.querySelectorAll('canvas.ps-chart').forEach(c => { const ch = Chart.getChart(c); if (ch) ch.resize(); });
+    }));
 })();
 </script>
 <div class="ps-sub">−は速くなった・+は遅くなった</div>
