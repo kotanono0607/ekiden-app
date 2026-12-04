@@ -177,13 +177,16 @@
 <div class="menu-section">
     <div class="menu-section-title">大会を選択</div>
     <div class="race-list">
-        {% for race in ekiden_races %}
-        <a href="/ekiden/{{ race.race_id }}" class="race-item">
+        {# 県縦断＝チームの主の大会を先頭に・印を付ける（ChatGPT 14回目 軽い） #}
+        {% set main_races = [] %}{% set rest = [] %}{% for r in ekiden_races %}{% if '縦断' in (r.race_name or '') %}{% set _ = main_races.append(r) %}{% else %}{% set _ = rest.append(r) %}{% endif %}{% endfor %}
+        {% for race in main_races + rest %}
+        {% set is_main = race in main_races %}
+        <a href="/ekiden/{{ race.race_id }}" class="race-item"{% if is_main %} style="border:2px solid #e53e3e;"{% endif %}>
             <div class="race-icon">
                 <i class="bi bi-flag-fill"></i>
             </div>
             <div class="race-info">
-                <div class="race-name">{{ race.race_name }}</div>
+                <div class="race-name">{{ race.race_name }}{% if is_main %} <span class="badge bg-danger" style="font-size:12px;vertical-align:middle;">主の大会</span>{% endif %}</div>
                 <div class="race-meta">
                     {% if race.location %}{{ race.location }}{% endif %}
                     {% if race.leg_n %}{{ race.leg_n }}区間（区がそろった最新＝第{{ race.leg_kai }}回）{% endif %}{% if race.last_kai and race.last_kai != race.leg_kai %}・記録の最新＝第{{ race.last_kai }}回{% endif %}

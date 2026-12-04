@@ -135,19 +135,20 @@
         <button type="button" class="btn btn-sm btn-outline-secondary py-0" data-k="first">今年度初だけ</button>
     </div>
     <div class="text-muted mb-1" style="font-size:12px;">社会人＝実業団・学生のほかの人（陸協・役場・会社など）。区分は所属から推し量っています。助っ人は『すべて』に入ります。</div>
-    {% for p in home.pb_updates %}
-    <a class="pb-row" data-k="{{ 'up' if p.diff else 'first' }}" data-g="{{ p.group }}" href="/player/{{ p.player_id }}">
-        <span class="pb-mark">{% if p.diff %}<i class="bi bi-arrow-up-circle-fill pb-icon" title="今年度の一番・この種目の前の1本より速い"></i><small>更新</small>{% else %}<i class="bi bi-star-fill pb-icon" title="今年度の一番（更新ではない）"></i><small>今年度初</small>{% endif %}</span>
-        <div class="pb-main">
-            <div class="pb-name">{{ p.player_name }}</div>
-            <div class="pb-date">{{ p.date }}</div><div class="pb-sub" title="{{ p.race_name }}">{{ p.race_name }}</div>
-        </div>
-        <div>
-            <div class="pb-val">{{ p.time|st }}</div>
-            <div class="pb-ev">{{ p.event }}{% if p.runs == 1 %}（今年度1本目）{% endif %}</div>
-            {% if p.diff %}<div class="pb-diff">{{ p.diff }}</div>{% endif %}
-        </div>
-    </a>
+    {% for p in home.pb_updates %}
+    <a class="pb-row" data-k="{{ 'up' if p.diff else 'first' }}" data-g="{{ p.group }}" href="/player/{{ p.player_id }}">
+        <span class="pb-mark">{% if p.diff %}<i class="bi bi-arrow-up-circle-fill pb-icon" title="今年度の一番・この種目の前の1本より速い"></i><small>更新</small>{% else %}<i class="bi bi-star-fill pb-icon" title="今年度の一番（更新ではない）"></i><small>今年度初</small>{% endif %}</span>
+        <div class="pb-main">
+            <div class="pb-name">{{ p.player_name }}</div>
+            <div class="pb-date">{{ p.date }}</div><div class="pb-sub" title="{{ p.race_name }}">{{ p.race_name }}</div>
+        </div>
+        <div>
+            <div class="pb-val">{{ p.time|st }}</div>
+            <div class="pb-ev">{{ p.event }}{% if p.runs == 1 %}（今年度1本目）{% endif %}</div>
+            {% if p.diff %}<div class="pb-diff">{{ p.diff }}</div>{% endif %}
+            {% if p.vs_fy %}<div class="pb-ev">{{ p.vs_fy }}</div>{% endif %}{# 前年度の一番との差（ChatGPT 14回目 軽い） #}
+        </div>
+    </a>
     {% endfor %}
     <button type="button" class="btn btn-link w-100" id="pbMoreBtn"></button>
     <div class="empty-note d-none" id="pbNone">この区分の今年度の記録はまだありません</div>

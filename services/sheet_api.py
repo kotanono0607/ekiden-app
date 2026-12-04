@@ -782,8 +782,16 @@ def get_home_data(today=None):
             d = int(round(prev[-1][1] - sec))
             pd = prev[-1][0][5:].replace('-', '/').lstrip('0').replace('/0', '/')  # 比べた相手＝この種目の直前の1本（ChatGPT 8回目 ④）
             diff = (f"前の1本（{pd}）より {d // 60}:{d % 60:02d} 速い" if d >= 60 else f"前の1本（{pd}）より {d}秒 速い") if d > 0 else ''
+        # 前の年度の一番との差（ChatGPT 14回目 軽い）
+        pfy = [x[1] for x in by_run.get((pid, ev), []) if fy_of(x[0]) == fy - 1]
+        vs_fy = ''
+        if pfy:
+            d2 = int(round(min(pfy) - sec))
+            a = abs(d2)
+            s2 = f"{a // 60}:{a % 60:02d}" if a >= 60 else f"{a}秒"
+            vs_fy = f"前年度の一番より {s2} 速い" if d2 > 0 else (f"前年度の一番まで あと{s2}" if d2 < 0 else '前年度の一番と同じ')
         pb_updates.append({'date': r['date'], 'player_id': r.get('player_id'), 'player_name': r.get('player_name') or '',
-                           'event': ev, 'time': _short_time(r.get('time')), 'runs': n, 'diff': diff,
+                           'event': ev, 'time': _short_time(r.get('time')), 'runs': n, 'diff': diff, 'vs_fy': vs_fy,
                            'race_name': str(r.get('race_name') or ''), 'group': player_group(get_player_by_id(r.get('player_id')) or {}, fy)})
         if len(pb_updates) >= 400:  # 区分の札で切り替える＝年度の分は全部取る（見せるのは札ごとに5件＋もっと見る）
             break
