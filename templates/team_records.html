@@ -130,6 +130,9 @@
 </form>
 {% if f_race or f_fy %}<div class="mb-2" style="font-size: 13px; color: var(--text-muted);">{{ records|length }}件（全部で{{ n_all }}件）　<a href="{{ url_for('team_records') }}">絞りを外す</a></div>{% endif %}
 
+{% if f_race != '山形県縦断駅伝競走大会' %}
+<div class="text-muted" style="font-size:13px;margin:0 4px 10px;"><i class="bi bi-info-circle"></i> 年ごとのコースや区の距離が同じかは確かめていません。年をまたいだタイムの比べは目安です。</div>
+{% endif %}
 <div class="card">
     {% if hidden_count %}
     <a href="/ekiden" class="record-card">

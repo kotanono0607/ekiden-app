@@ -196,7 +196,7 @@
 <div class="race-header">
     <h1>{{ race.race_name }}</h1>
     <div class="race-meta-header">
-        <span><i class="bi bi-calendar3"></i>{{ race.date }}</span>
+        <span><i class="bi bi-calendar3"></i>{{ race.date_span or race.date }}</span>
         {% if race.race_type %}
         <span>
             {% if race.race_type == '駅伝' %}
@@ -247,6 +247,7 @@
                 {% endif %}
             </div>
             <div class="record-detail">
+                {% if record.date %}<span class="me-2">{{ record.date }}</span>{% endif %}
                 {% if record.event %}{{ record.event }}{% endif %}
                 {% if record.section %}{{ record.section|ku }}{% endif %}
                 {% set aff = player|aff_at(race.date) %}{% if aff %} / {{ aff }}{% endif %}

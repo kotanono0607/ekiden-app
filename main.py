@@ -977,6 +977,19 @@ def export_records():
 
 # ============ 大会管理 ============
 
+def _race_date_span(race):
+    """大会の記録の日付から表示用の期間を作る。"""
+    days = {str(r.get('date') or '')[:10] for r in race.get('records') or []}
+    days = {d for d in days if re.fullmatch(r'\d{4}-\d{2}-\d{2}', d)}
+    if len(days) < 2:
+        return race.get('date') or ''
+    first, last = min(days), max(days)
+    # 2日以上にまたがる1つの大会（例：日体大 11-28・29）だけ。7日を超える＝同じ札に別の年の回が入っている＝期間にしない
+    if (datetime.strptime(last, '%Y-%m-%d') - datetime.strptime(first, '%Y-%m-%d')).days > 7:
+        return race.get('date') or ''
+    return f"{first}〜{last[5:] if first[:4] == last[:4] else last}"
+
+
 @app.route("/races")
 def races():
     """大会一覧画面（Recordsから集計）"""
@@ -986,6 +999,7 @@ def races():
         from collections import Counter
         ev_count = Counter()
         for r in race_list:
+            r['date_span'] = _race_date_span(r)
             evs = set()
             for x in r.get('records') or []:
                 e = str(x.get('event_label') or '').strip()
@@ -1018,6 +1032,7 @@ def race_detail(race_name):
         players = sheet_api.get_all_players()
         player_dict = {str(p.get('id')): p for p in players}
 
+        race['date_span'] = _race_date_span(race)
         return render_template('race_detail.html', race=race, player_dict=player_dict)
     except Exception as e:
         flash(f'エラーが発生しました: {str(e)}', 'danger')

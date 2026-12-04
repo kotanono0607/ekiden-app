@@ -233,7 +233,7 @@
     <button type="button" class="btn btn-success btn-sm" onclick="askAllPresent()">
         <i class="bi bi-check-all"></i> 未回答の人を出席に
     </button>
-    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="clearAllStatus()">
+    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="askAllClear()">
         <i class="bi bi-x-lg"></i> 全員を未回答に
     </button>
     <button type="button" class="btn btn-outline-primary btn-sm" id="onlyUnsetBtn" onclick="toggleOnlyUnset(this)">
@@ -246,6 +246,14 @@
     <div id="allPresentMsg"></div>
     <div class="mt-2 d-flex gap-2">
         <button type="button" class="btn btn-success btn-sm" onclick="setAllStatus('出席'); hideAsk();">出席にする</button>
+        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="hideAsk()">やめる</button>
+    </div>
+</div>
+
+<div class="ask-box d-none" id="allClearAsk">
+    <div id="allClearMsg"></div>
+    <div class="mt-2 d-flex gap-2">
+        <button type="button" class="btn btn-primary btn-sm" onclick="clearAllStatus(); hideAsk();">未回答に戻す</button>
         <button type="button" class="btn btn-outline-secondary btn-sm" onclick="hideAsk()">やめる</button>
     </div>
 </div>
@@ -391,6 +399,7 @@ function unsetRows() {
 }
 
 function askAllPresent() {
+    hideAsk();
     const n = unsetRows().length;
     const msg = document.getElementById('allPresentMsg');
     if (!n) {
@@ -403,8 +412,28 @@ function askAllPresent() {
     document.getElementById('allPresentAsk').classList.remove('d-none');
 }
 
+function answeredRows() {
+    const card = document.getElementById('attCard');
+    return [...card.querySelectorAll('.player-row')].filter(row => {
+        if (card.classList.contains('hide-old') && row.classList.contains('old-player')) return false;
+        const input = row.querySelector('input[id^="status_"]');
+        return input && (input.value === '出席' || input.value === '欠席');
+    });
+}
+
+function askAllClear() {
+    hideAsk();
+    const n = answeredRows().length;
+    document.getElementById('allClearMsg').textContent = n
+        ? '並べている ' + n + '人の出欠を未回答に戻します（畳んでいる人はそのまま）。よいですか？'
+        : '出席・欠席を選んでいる人はいません。';
+    document.querySelector('#allClearAsk .btn-primary').classList.toggle('d-none', !n);
+    document.getElementById('allClearAsk').classList.remove('d-none');
+}
+
 function hideAsk() {
     document.getElementById('allPresentAsk').classList.add('d-none');
+    document.getElementById('allClearAsk').classList.add('d-none');
 }
 
 // 一括の取り消し（穴のまとめ3回目 5）：押す前の値を覚えて、1回だけ戻せる
@@ -449,13 +478,14 @@ function setAllStatus(status) {
 }
 
 function clearAllStatus() {
+    const rows = answeredRows();
+    if (!rows.length) return;
     undoSnap = snapStatus();
-    const n = Object.values(undoSnap).filter(v => v).length;
-    if (!n) { undoSnap = null; return; }
-    showUndo(n + '人の出欠を未回答に戻しました。');
-    document.querySelectorAll('.player-row .status-btn').forEach(btn => btn.classList.remove('active'));
-    document.querySelectorAll('input[id^="status_"]:not([id^="guest_status_"])').forEach(input => input.value = '');
-    document.querySelectorAll('.player-row .status-btn.clear').forEach(btn => btn.classList.add('active'));
+    showUndo(rows.length + '人の出欠を未回答に戻しました。');
+    rows.forEach(row => {
+        row.querySelector('input[id^="status_"]').value = '';
+        row.querySelectorAll('.status-btn').forEach(btn => btn.classList.toggle('active', btn.classList.contains('clear')));
+    });
     updateSummary();
 }
 
