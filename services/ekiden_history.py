@@ -364,7 +364,7 @@ def latest_leg_count(history):
     for h in history or []:
         full = _legs_full(h)
         nk = len({x.get('leg') for x in h.get('legs') or []})
-        h['leg_label'] = f'{full}区間' if full else (f'{nk}区の記録' if nk else '')
+        h['leg_label'] = f'{full}区間' if full else (f'区の記録 {nk}区ぶん' if nk else '')  # 12-04『5区の記録』が5区のタイムに見えた
         if full and out == (None, None):
             out = (h.get('kai'), full)
     return out

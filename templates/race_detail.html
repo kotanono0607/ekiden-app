@@ -214,7 +214,7 @@
 <!-- 統計 -->
 <div class="stats-grid">
     <div class="stats-item">
-        <div class="stats-label">出場選手</div>
+        <div class="stats-label">記録のある選手</div>
         <div class="stats-value">{{ race.player_count }}<span class="unit">名</span></div>
     </div>
     <div class="stats-item">
@@ -229,11 +229,12 @@
         <i class="bi bi-list-ol text-primary"></i> 記録一覧
     </div>
     {% if race.records %}
-    {% for record in race.records|sort(attribute='time') %}
+    <div class="text-muted" style="font-size:12px;margin:0 4px 6px;">種目ごとに、このアプリに在る記録を速い順に並べています（大会の順位ではありません）。</div>
+    {% for g in race.records|groupby('event') %}
+    <div class="ed-day-head" style="font-size:13px;font-weight:700;margin:10px 4px 2px;">{{ g.grouper or '種目の記載なし' }}（{{ g.list|length }}件）</div>
+    {% for record in g.list|sort(attribute='time') %}
     <div class="record-item">
-        <div class="record-rank {% if loop.index == 1 %}top1{% elif loop.index == 2 %}top2{% elif loop.index == 3 %}top3{% endif %}">
-            {{ loop.index }}
-        </div>
+        <div class="record-rank" style="background:transparent;color:#94a3b8;font-size:18px;">・</div>
         <div class="record-info">
             <div class="record-player">
                 {% set player_id = record.player_id|string %}
@@ -256,6 +257,7 @@
         </div>
         <div class="record-time">{{ record.time|st }}</div>
     </div>
+    {% endfor %}
     {% endfor %}
     {% else %}
     <div class="empty-state">

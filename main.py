@@ -1219,7 +1219,10 @@ def ekiden_menu():
         # 区間数＝区の記録が在る一番新しい回の実数（大会の登録の数は全部 7 のままだった・12-03）＝大会の頁と同じ
         from services.ekiden_history import get_ekiden_history, latest_leg_count
         for r in ekiden_races:
-            r['leg_kai'], r['leg_n'] = latest_leg_count(get_ekiden_history(r))
+            hist = get_ekiden_history(r)
+            r['leg_kai'], r['leg_n'] = latest_leg_count(hist)
+            # 記録の最新の回（区がそろっていなくても）＝区がそろった回と分けて出す（ChatGPT 12回目 重い1：東日本の第67回が第58回に見えた）
+            r['last_kai'] = hist[0].get('kai') if hist else None
         return render_template('ekiden_menu.html', ekiden_races=ekiden_races)
     except Exception as e:
         flash(f'エラーが発生しました: {str(e)}', 'danger')
