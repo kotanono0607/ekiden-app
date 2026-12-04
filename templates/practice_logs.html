@@ -142,7 +142,7 @@
 (function () {
     const cards = [...document.querySelectorAll('a.log-card')], nd = cards.filter(a => a.dataset.draft === '1').length;
     const o = document.getElementById('fD').options;
-    o[0].text = `下書きも（全${cards.length}件）`; o[1].text = `下書きだけ（${nd}件）`; o[2].text = `書いた物だけ（${cards.length - nd}件）`;
+    o[0].text = `すべて（${cards.length}件）`; o[1].text = `下書きだけ（${nd}件）`; o[2].text = `書いた物だけ（${cards.length - nd}件）`;
 })();
 // 練習日誌を年度・月・語で探す（穴のまとめ3回目 17）
 function filterLogs() {

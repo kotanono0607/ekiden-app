@@ -226,6 +226,7 @@
     [data-theme="dark"] .ed-day { background: rgba(255,255,255,0.06); color: var(--text-color); }
     .ed-legs { padding: 4px 12px 12px 12px; border-top: 1px solid rgba(0,0,0,0.06); }
     [data-theme="dark"] .ed-legs { border-top-color: rgba(255,255,255,0.08); }
+    .ed-team-row { padding: 2px 0 2px 8px; border-left: 3px solid rgba(59,130,246,0.35); margin-top: 3px; }  /* 複数チームを1チーム1行に（ChatGPT 11回目） */
     .ed-day-head { font-size: 13px; font-weight: 700; color: #e53e3e; margin: 10px 0 2px 0; }
     .leg-row { display: flex; align-items: baseline; gap: 8px; padding: 6px 0; border-bottom: 1px dashed rgba(0,0,0,0.06); font-size: 14px; }
     [data-theme="dark"] .leg-row { border-bottom-color: rgba(255,255,255,0.06); }
@@ -306,9 +307,9 @@
                     {% endif %}
                 </div>
                 {% if h.split %}
-                <div class="record-date">{{ h.split|length }}チーム出場：{% for t in h.split %}{{ t.name }} {{ t.total_time|st }}{% if t.partial %}<span class="text-warning-emphasis" title="{{ t.partial.miss }}区の記録が無い＝チームの総合タイムではない">（{{ t.partial.n }}区ぶんの合計）</span>{% endif %}{% if t.rank %} {{ t.rank }}位{% endif %}{% if not loop.last %}／{% endif %}{% endfor %}</div>
+                <div class="record-date">{{ h.split|length }}チーム出場{% for t in h.split %}<div class="ed-team-row">{{ t.name }} {{ t.total_time|st }}{% if t.partial %}<span class="text-warning-emphasis" title="{{ t.partial.miss }}区の記録が無い＝チームの総合タイムではない">（{{ t.partial.n }}区ぶんの合計）</span>{% endif %}{% if t.rank %} {{ t.rank }}位{% endif %}</div>{% endfor %}</div>
                 {% elif h.multi and h.n_team_totals >= 2 %}
-                <div class="record-date">{{ h.n_team_totals }}チーム出場：{% for t in h.team_totals %}{{ t.name }} {{ t.total_time|st }}{% if t.partial %}<span class="text-warning-emphasis" title="{{ t.partial.miss }}区の記録が無い＝チームの総合タイムではない">（{{ t.partial.n }}区ぶんの合計）</span>{% endif %}{% if t.rank %} {{ t.rank }}位{% endif %}{% if not loop.last %}／{% endif %}{% endfor %}</div>
+                <div class="record-date">{{ h.n_team_totals }}チーム出場{% for t in h.team_totals %}<div class="ed-team-row">{{ t.name }} {{ t.total_time|st }}{% if t.partial %}<span class="text-warning-emphasis" title="{{ t.partial.miss }}区の記録が無い＝チームの総合タイムではない">（{{ t.partial.n }}区ぶんの合計）</span>{% endif %}{% if t.rank %} {{ t.rank }}位{% endif %}</div>{% endfor %}</div>
                 {% endif %}
                 {% if h.days %}
                 <div class="ed-days">

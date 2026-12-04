@@ -212,12 +212,16 @@
             font-size: 20px;
             margin-bottom: 2px;
         }
-        .bottom-nav-item:hover,
-        .bottom-nav-item.active {
+        .bottom-nav-item:hover {
             color: #5a9fd4;
         }
         .bottom-nav-item.active {
-            background: rgba(116, 185, 255, 0.15);
+            color: #1d4ed8;  /* 選択中を濃く（ChatGPT 11回目） */
+            font-weight: 700;
+            background: rgba(37, 99, 235, 0.14);
+        }
+        [data-theme="dark"] .bottom-nav-item.active {
+            color: #93c5fd;
         }
 
         /* Mobile Menu Overlay */

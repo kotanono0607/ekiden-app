@@ -385,6 +385,8 @@
     <div class="att-view" style="font-size:14px;margin-bottom:8px;">
         <div><span class="badge" style="background:#10b981;">出席 {{ present_names|length }}</span> {{ present_names|join('・') if present_names else 'まだ誰も入っていません' }}</div>
         {% if absent_names %}<div style="margin-top:4px;"><span class="badge" style="background:#ef4444;">欠席 {{ absent_names|length }}</span> {{ absent_names|join('・') }}</div>{% endif %}
+        {% set answered = namespace(n=0) %}{% for player in players %}{% if attendance_by_player.get(player.id|string, {}).status in ('出席', '欠席') %}{% set answered.n = answered.n + 1 %}{% endif %}{% endfor %}
+        <div style="margin-top:4px;"><span class="badge" style="background:#94a3b8;">未回答 {{ players|length - answered.n }}</span> <span class="text-muted">（名簿 {{ players|length }}人のうち）</span></div>
         <button type="button" class="btn btn-outline-primary btn-sm mt-2" onclick="document.getElementById('attEdit').classList.remove('d-none'); this.remove();"><i class="bi bi-pencil"></i> 出欠を直す（全員のボタンを出す）</button>
     </div>
     <div id="attEdit" class="d-none">

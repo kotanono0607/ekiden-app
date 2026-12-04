@@ -40,6 +40,7 @@
         <div class="ps-best">{{ s.best|st }}</div>
     </div>
     <div class="ps-sub">登録した中の一番＝{{ s.best_date }} {{ s.best_race }}</div>
+    {% set l = s.last5[0] if s.last5 else none %}{% if l %}<div class="ps-sub" style="margin-top:2px;">直近 <b>{{ l.time|st }}</b>（{% if l.is_best %}自己ベスト{% elif l.vs_best.startswith('+') %}自己ベストまで あと{{ l.vs_best[1:] }}{% else %}自己ベストとの差 {{ l.vs_best }}{% endif %}）</div>{% endif %}
     {% if s.series|length > 1 %}<div style="height:170px;margin:6px 0;"><canvas class="ps-chart" data-series='{{ s.series|tojson }}' aria-label="{{ s.event }}の推移"></canvas></div><div class="ps-sub" style="margin-top:-2px;">グラフは上ほど速い（良い記録）</div>{% endif %}
     {% if s.by_fy|length > 1 %}
     <div class="ps-fy">年度ごとの一番：{% for f in s.by_fy %}<span>{{ f.fy }}年度 {{ f.time|st }}</span>{% endfor %}</div>

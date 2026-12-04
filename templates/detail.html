@@ -511,6 +511,7 @@
         {% endif %}
     </div>
 </div>
+{% if records %}<div style="text-align:right;margin:-4px 4px 8px;"><a href="#records-list" class="small"><i class="bi bi-arrow-down-circle"></i> 記録一覧へ（{{ records|length }}件）</a></div>{% endif %}
 
 <!-- 基本情報（空の欄は出さない・全部空ならこの札ごと出さない） -->
 {% if player.affiliation or player.grade or player.category or player.birth_date or player.birth_year %}
@@ -639,7 +640,7 @@
 {% endif %}
 
 <!-- 記録一覧 -->
-<div class="section-card">
+<div class="section-card" id="records-list" style="scroll-margin-top:70px;">
     <div class="section-header">
         <i class="bi bi-list-ul text-primary"></i> 記録一覧
     </div>

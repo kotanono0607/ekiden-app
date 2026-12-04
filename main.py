@@ -563,8 +563,13 @@ def player_detail(player_id):
             pb = personal_bests.get(ev)
             a_, b_ = sheet_api.time_to_sec(sb.get('time')), sheet_api.time_to_sec((pb or {}).get('time'))
             if pb and a_ not in ('', 0) and b_ not in ('', 0):
-                d = round(a_ - b_, 1)
-                sb['gap'] = 'pb' if d <= 0 else (f'{int(d // 60)}分{d % 60:04.1f}秒'.replace('.0秒', '秒') if d >= 60 else f'{d:.1f}秒'.replace('.0秒', '秒'))
+                d = round(a_ - b_, 2)  # 7.65秒が7.6秒に切れないよう小数第2位まで（成績統計の頁と同じ）
+                if d <= 0:
+                    sb['gap'] = 'pb'
+                elif d >= 60:
+                    sb['gap'] = f'{int(d // 60)}分' + f'{d % 60:.2f}'.rstrip('0').rstrip('.') + '秒'
+                else:
+                    sb['gap'] = f'{d:.2f}'.rstrip('0').rstrip('.') + '秒'
 
         return render_template('detail.html',
                                form=form,

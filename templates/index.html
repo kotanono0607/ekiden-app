@@ -127,7 +127,10 @@
         opacity: 0.5;
     }
 
+    .player-list-end { height: 90px; }  /* 追加ボタンが最後の選手に重ならない余白（ChatGPT 11回目） */
+
     @media (min-width: 768px) {
+        .player-list-end { display: none; }
         .search-bar {
             position: static;
             margin: 0 0 1rem 0;
@@ -226,6 +229,7 @@
         {% endfor %}
     </div>
 </div>
+<div class="player-list-end" aria-hidden="true"></div>
 
 <!-- FAB（モバイル用追加ボタン） -->
 <a href="/player/add" class="fab-button fab-cap-btn d-md-none" title="選手を追加">
