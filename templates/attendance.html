@@ -372,7 +372,7 @@ function filterPlayers(q) {
     const rows = [...document.querySelectorAll('#attCard .player-row')];
     const have = new Set(rows.map(r => gyou(r.dataset.kana)).filter(g => g >= 0));
     if (have.size < 2) return;
-    box.insertAdjacentHTML('afterbegin', '<span class="text-muted me-1" style="align-self:center;">五十音で飛ぶ</span>');
+    box.insertAdjacentHTML('afterbegin', '<span class="text-muted w-100">五十音で飛ぶ</span>');
     heads.forEach((h, i) => {
         if (!have.has(i)) return;
         const b = document.createElement('button');

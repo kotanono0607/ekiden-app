@@ -103,12 +103,12 @@
         display: flex;
         gap: 4px;
         margin-bottom: 16px;
-        flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch;  /* 1行の横スクロール＝『その他』だけ下に落ちない（ChatGPT 12回目 軽い） */  /* 札を折り返す＝右に隠れた『その他』も見える（ChatGPT 8回目） */
+        flex-wrap: nowrap;  /* 1行に5つ全部（件数は字の下へ）＝『その他』だけ下に落ちず、右にも隠れない（ChatGPT 8回目・12回目 軽い） */  /* 札を折り返す＝右に隠れた『その他』も見える（ChatGPT 8回目） */
         padding-bottom: 4px;
     }
     .filter-tab {
-        padding: 6px 8px;
-        border-radius: 16px; flex: 0 0 auto;
+        padding: 4px 6px;
+        border-radius: 12px; flex: 1 1 0; min-width: 0; text-align: center; line-height: 1.2;
         font-size: 13px;
         font-weight: 600;
         background: var(--bg-color);
@@ -118,6 +118,7 @@
         white-space: nowrap;
         transition: all 0.2s;
     }
+    .filter-tab .count { display: block; font-size: 11px; font-weight: 500; }
     .filter-tab:hover {
         background: var(--border-color);
     }
@@ -126,7 +127,7 @@
         color: white;
     }
     .filter-tab .count {
-        margin-left: 4px;
+        margin-left: 0;
         opacity: 0.8;
     }
 </style>
