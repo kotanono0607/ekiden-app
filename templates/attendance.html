@@ -265,7 +265,7 @@
 </div>
 <div class="d-none" id="unsavedNote" style="font-size:13px;color:#b45309;margin:4px 0;"><i class="bi bi-exclamation-circle"></i> まだ保存していません（下の『保存』で入ります）</div>
 
-<form method="POST" action="{{ url_for('attendance_save') }}">
+<form method="POST" action="{{ url_for('attendance_save') }}"><input type="hidden" name="merge" value="1"><input type="hidden" name="orig_guests" value="{% for g in guests %}{{ g.name }}:{{ g.status }}{% if not loop.last %}|{% endif %}{% endfor %}">{# 2人が同じ日を同時に入れても、相手の分を消さない（変えた人だけ書く・ChatGPT 14回目） #}
     <input type="hidden" name="date" value="{{ date }}">
     <input type="search" class="form-control att-search" id="attSearch" placeholder="名前で探す（よみ・漢字）"
            oninput="filterPlayers(this.value)" autocomplete="off">
@@ -287,7 +287,7 @@
                 <button type="button" class="status-btn clear {% if not att.status %}active{% endif %}"
                         onclick="selectStatus(this, '{{ player.id }}', '')">未回答</button>
             </div>
-            <input type="hidden" name="status_{{ player.id }}" id="status_{{ player.id }}" value="{{ att.status or '' }}">
+            <input type="hidden" name="status_{{ player.id }}" id="status_{{ player.id }}" value="{{ att.status or '' }}"><input type="hidden" name="orig_{{ player.id }}" value="{{ att.status or '' }}">
         </div>
         {% else %}
         <div class="text-center py-3 text-muted">

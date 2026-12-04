@@ -1946,8 +1946,26 @@ def attendance_save():
                 if not has_more:
                     break
 
-        sheet_api.update_attendance_by_date(date, attendance_list)
-        flash('出欠を保存しました', 'success')
+        if request.form.get('merge') == '1':
+            # 変えた人だけ書く（読み込んだ時の値＝orig_ と違う人）＝同じ日を2人が同時に入れても、相手の分を消さない（ChatGPT 14回目）
+            sets, clears = [], []
+            for player in players:
+                pid = str(player.get('id'))
+                if f'orig_{pid}' not in request.form:
+                    continue
+                st, orig = request.form.get(f'status_{pid}', ''), request.form.get(f'orig_{pid}', '')
+                if st == orig:
+                    continue
+                if st:
+                    sets.append({'player_id': pid, 'status': st, 'memo': ''})
+                else:
+                    clears.append(pid)
+            guests = [a for a in attendance_list if str(a['player_id']).startswith('GUEST_')]
+            clash = sheet_api.merge_attendance_by_date(date, sets, clears, guests, request.form.get('orig_guests', '').split('|'))
+            flash('出欠を保存しました' + ('（ほかの人が同じ日に助っ人を入れていたので、消さずに足しました）' if clash else ''), 'success')
+        else:
+            sheet_api.update_attendance_by_date(date, attendance_list)
+            flash('出欠を保存しました', 'success')
     except Exception as e:
         flash(f'保存に失敗しました: {str(e)}', 'danger')
 

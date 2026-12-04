@@ -1212,6 +1212,36 @@ def add_attendance_bulk(date, attendance_list):
         add_attendance(date, att['player_id'], att['status'], att.get('memo', ''))
 
 
+def merge_attendance_by_date(date, sets, clears, guests, orig_guests):
+    """その日の出欠を、この人が変えた所だけ書く（2人が同時に入れても相手の分を消さない）。
+    sets＝[{player_id, status}]（変えた人）・clears＝[player_id]（未回答に戻した人）。
+    助っ人は、読み込んだ時から誰も変えていなければ渡された物に揃える。変わっていたら（ほかの人が足した）
+    名前の無い分だけ後ろに足す（消さない）。返す＝助っ人がぶつかったか"""
+    cur = get_attendance_by_date(date)
+    by_pid = {str(a.get('player_id')): a for a in cur}
+    for pid in clears:
+        a = by_pid.get(str(pid))
+        if a:
+            _write_update(_snaps['attendance'], 'attendance', a['attendance_id'], {'is_deleted': True})
+    add_attendance_bulk(date, sets)
+    cur_g = [a for a in cur if str(a.get('player_id', '')).startswith('GUEST_')]
+    sig = sorted(f"{a.get('memo', '')}:{a.get('status', '')}" for a in cur_g)
+    if sig == sorted(x for x in orig_guests if x):
+        keep = {str(g['player_id']) for g in guests}
+        for a in cur_g:
+            if str(a.get('player_id')) not in keep:
+                _write_update(_snaps['attendance'], 'attendance', a['attendance_id'], {'is_deleted': True})
+        add_attendance_bulk(date, guests)
+        return False
+    have = {a.get('memo', '') for a in cur_g}
+    nxt = 1 + max([int(str(a.get('player_id'))[6:]) for a in cur_g if str(a.get('player_id'))[6:].isdigit()] or [-1])
+    for g in guests:
+        if g.get('memo', '') not in have:
+            add_attendance(date, f'GUEST_{nxt}', g['status'], g.get('memo', ''))
+            nxt += 1
+    return True
+
+
 def update_attendance_by_date(date, attendance_list):
     """その日の出欠を、渡された物に揃える（渡されなかった人は消した印）"""
     keep = {str(a['player_id']) for a in attendance_list}
