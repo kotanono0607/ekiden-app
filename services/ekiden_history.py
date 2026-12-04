@@ -52,15 +52,16 @@ def _build_legs():
     for rid, d in store.backend().where_eq('records', 'src', 'sheet'):
         if str(d.get('section') or '').strip().isdigit():
             out[rid] = store._clean(d)
-    # インスタ・写真・アプリで足した記録は、チーム記録の番号が付いた物だけ（ほかのチームで走った人の記録も在る）
-    for src in ('instagram', 'photo', 'app'):
+    # インスタ・写真・アプリ・Facebook で足した記録は、チーム記録の番号が付いた物だけ（ほかのチームで走った人の記録も在る）
+    # ★facebook＝12-04 東日本実業団2026 NDソフトウェア（TR089）の区の記録
+    for src in ('instagram', 'photo', 'app', 'facebook'):
         for rid, d in store.backend().where_eq('records', 'src', src):
             if d.get('team_record_id') and str(d.get('section') or '').strip().isdigit():
                 out[rid] = store._clean(d)
     return out
 
 
-_LEGS = store.Snapshot('ekiden_legs', _build_legs, version='2')  # 2＝チーム記録の番号が付いた記録（インスタ・写真も）を読む
+_LEGS = store.Snapshot('ekiden_legs', _build_legs, version='3')  # 2＝チーム記録の番号が付いた記録（インスタ・写真も）を読む
 # 県縦断の公式の区間記録（全チーム・日・通算・走った人も持つ。ekiden_data の写しは欄を絞っているので別に持つ）
 _KJ = store.Snapshot('kj_sections_full', store.collection_builder('ekiden_sections'))
 
