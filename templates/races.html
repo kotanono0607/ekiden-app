@@ -60,7 +60,7 @@
         color: white;
     }
     .type-badge.road {
-        background: var(--brand);
+        background: #38A169;
         color: white;
     }
     .race-meta {
@@ -191,7 +191,7 @@
                 {% elif race.race_type == 'ロード' %}
                 <span class="type-badge road">ロード</span>
                 {% elif race.race_type %}
-                <span class="type-badge" style="background: var(--brand); color: white;">{{ race.race_type }}</span>
+                <span class="type-badge" style="background: #718096; color: white;">{{ race.race_type }}</span>
                 {% endif %}
                 <i class="bi bi-chevron-right" style="color: var(--text-muted); margin-left: 4px;"></i>
             </div>

@@ -134,7 +134,7 @@
     .quick-action-btn i {
         font-size: 28px;
         margin-bottom: 8px;
-        color: var(--brand-text);
+        color: #e53e3e;
     }
     .quick-action-btn span {
         font-size: 13px;
@@ -177,7 +177,7 @@
         {% set main_races = [] %}{% set rest = [] %}{% for r in ekiden_races %}{% if '縦断' in (r.race_name or '') %}{% set _ = main_races.append(r) %}{% else %}{% set _ = rest.append(r) %}{% endif %}{% endfor %}
         {% for race in main_races + rest %}
         {% set is_main = race in main_races %}
-        <a href="/ekiden/{{ race.race_id }}" class="race-item"{% if is_main %} style="border:2px solid var(--brand);"{% endif %}>
+        <a href="/ekiden/{{ race.race_id }}" class="race-item"{% if is_main %} style="border:2px solid #e53e3e;"{% endif %}>
             <div class="race-icon">
                 <i class="bi bi-flag-fill"></i>
             </div>

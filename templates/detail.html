@@ -94,7 +94,7 @@
         font-size: 13px;
     }
     .profile-tag.active {
-        background: var(--brand);
+        background: #48BB78;
     }
 
     .section-card {
@@ -305,7 +305,7 @@
     }
     .record-rank {
         font-size: 13px;
-        color: var(--brand-text);
+        color: #E53E3E;
         font-weight: 600;
         white-space: nowrap;
     }
@@ -434,11 +434,11 @@
         color: white;
     }
     .type-badge.track {
-        background: var(--brand);
+        background: #E53E3E;
         color: white;
     }
     .type-badge.road {
-        background: var(--brand);
+        background: #38A169;
         color: white;
     }
 
@@ -688,7 +688,7 @@
                     {% elif record.race_type == 'ロード' %}
                     <span class="type-badge road">ロード</span>
                     {% elif record.race_type %}
-                    <span class="type-badge" style="background:var(--brand);color:#fff;">{{ record.race_type }}</span>
+                    <span class="type-badge" style="background:#718096;color:#fff;">{{ record.race_type }}</span>
                     {% endif %}
                 </div>
                 {% if record.race_type == '駅伝' and record.race_name and record.section %}
