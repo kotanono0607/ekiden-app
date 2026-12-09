@@ -515,7 +515,7 @@
 {% if player.affiliation or player.grade or player.category or player.birth_date or player.birth_year %}
 <div class="section-card">
     <div class="section-header">
-        <i class="bi bi-person text-primary"></i> 基本情報
+        基本情報
     </div>
     <div class="section-body">
         <div class="info-grid">
@@ -551,7 +551,7 @@
 <!-- 今の調子（今年度のベスト・直近3本）-->
 <div class="section-card">
     <div class="section-header">
-        <i class="bi bi-activity text-info"></i> 今年度のベストと直近3本<span class="header-note">{{ form.fy }}年4月から</span>
+        今年度のベストと直近3本<span class="header-note">{{ form.fy }}年4月から</span>
     </div>
     <div class="section-body">
         {% if form.season %}
@@ -586,7 +586,7 @@
 <!-- 自己ベスト -->
 <div class="section-card">
     <div class="section-header">
-        <i class="bi bi-trophy text-warning"></i> 自己ベスト<span class="header-note">登録した記録の中の一番。非公認も含みます。</span>
+        自己ベスト<span class="header-note">登録した記録の中の一番。非公認も含みます。</span>
     </div>
     <div class="section-body">
         {% if personal_bests %}
@@ -609,7 +609,7 @@
 <!-- 通算成績 -->
 <div class="section-card">
     <div class="section-header">
-        <i class="bi bi-bar-chart text-success"></i> 通算成績
+        通算成績
     </div>
     <div class="section-body">
         <div class="stats-row">
@@ -629,7 +629,7 @@
 {% if player.comment %}
 <div class="section-card">
     <div class="section-header">
-        <i class="bi bi-chat-quote text-info"></i> コメント
+        コメント
     </div>
     <div class="section-body">
         <div class="comment-text">{{ player.comment }}</div>
@@ -640,7 +640,7 @@
 <!-- 記録一覧 -->
 <div class="section-card" id="records-list" style="scroll-margin-top:70px;">
     <div class="section-header">
-        <i class="bi bi-list-ul text-primary"></i> 記録一覧
+        記録一覧
     </div>
     {% if records %}
     <!-- タブナビゲーション -->

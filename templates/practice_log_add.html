@@ -496,7 +496,7 @@
 <!-- 復元確認モーダル -->
 <div class="restore-modal-overlay" id="restoreModal">
     <div class="restore-modal">
-        <div class="restore-modal-title"><i class="bi bi-clock-history"></i> 入力途中のデータがあります</div>
+        <div class="restore-modal-title">入力途中のデータがあります</div>
         <div class="restore-modal-info" id="restoreInfo">
             前回の入力を復元しますか？
         </div>
@@ -512,7 +512,7 @@
 </div>
 
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <h5><i class="bi bi-journal-plus text-primary"></i> 練習日誌追加</h5>
+    <h5>練習日誌追加</h5>
     <a href="{{ url_for('practice_logs') }}" class="btn btn-outline-secondary btn-sm">
         <i class="bi bi-arrow-left"></i> 戻る
     </a>
@@ -522,7 +522,7 @@
     <!-- 練習日誌情報 -->
     <div class="card mb-3">
         <div class="card-body">
-            <div class="section-title"><i class="bi bi-journal-text"></i> 練習情報</div>
+            <div class="section-title">練習情報</div>
 
             <div class="mb-3">
                 <label class="form-label">日付 <span class="text-danger">*</span></label>
@@ -574,7 +574,7 @@
     <!-- 出欠入力（練習情報の直後に移動） -->
     <div class="card mb-3 att-fold folded" id="attFold">
         <div class="card-body">
-            <div class="section-title" role="button" style="cursor:pointer;" onclick="document.getElementById('attFold').classList.toggle('folded')"><i class="bi bi-chevron-down fold-icon"></i> <i class="bi bi-person-check"></i> 出欠入力 <span style="font-size:13px;font-weight:normal;color:var(--text-muted);">（出席 <span id="presentCountHead">0</span>・欠席 <span id="absentCountHead">0</span>）</span> <span class="fold-hint" style="font-size:13px;font-weight:normal;color:var(--primary,#0d6efd);"></span></div>
+            <div class="section-title" role="button" style="cursor:pointer;" onclick="document.getElementById('attFold').classList.toggle('folded')"><i class="bi bi-chevron-down fold-icon"></i> 出欠入力 <span style="font-size:13px;font-weight:normal;color:var(--text-muted);">（出席 <span id="presentCountHead">0</span>・欠席 <span id="absentCountHead">0</span>）</span> <span class="fold-hint" style="font-size:13px;font-weight:normal;color:var(--primary,#0d6efd);"></span></div>
             <div class="att-body hide-old" id="attBody">
             <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 6px;">出欠の頁と同じ記録です。ここで選ばなかった人の出欠は消しません。</div>
 
@@ -626,7 +626,7 @@
     <!-- 練習メニュー -->
     <div class="card mb-3">
         <div class="card-body">
-            <div class="section-title"><i class="bi bi-list-check"></i> 練習メニュー</div>
+            <div class="section-title">練習メニュー</div>
 
             <!-- グループ選択（先に表示） -->
             <div class="group-selector">

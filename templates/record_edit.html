@@ -335,14 +335,14 @@
 </a>
 
 <div class="form-header">
-    <h5><i class="bi bi-pencil"></i> 記録編集</h5>
+    <h5>記録編集</h5>
 </div>
 
 <form action="/record/{{ record.row_index }}/edit" method="POST" id="recordForm">
     <!-- 選手選択 -->
     <div class="form-section">
         <div class="section-title">
-            <i class="bi bi-person text-primary"></i> 選手
+            選手
         </div>
         <div class="section-body">
             <select class="form-select" id="player_id" name="player_id" required>
@@ -359,7 +359,7 @@
     <!-- 大会タイプ -->
     <div class="form-section">
         <div class="section-title">
-            <i class="bi bi-tag text-info"></i> 大会タイプ
+            大会タイプ
         </div>
         <div class="section-body">
             <input type="hidden" id="race_type" name="race_type" value="{{ record.race_type or '' }}">
@@ -387,7 +387,7 @@
     <!-- 大会名 -->
     <div class="form-section">
         <div class="section-title">
-            <i class="bi bi-trophy text-warning"></i> 大会名
+            大会名
         </div>
         <div class="section-body">
             <input type="text" class="form-control" id="race_name" name="race_name"
@@ -403,7 +403,7 @@
     <!-- 日付 -->
     <div class="form-section">
         <div class="section-title">
-            <i class="bi bi-calendar3 text-info"></i> 日付
+            日付
         </div>
         <div class="section-body">
             <input type="date" class="form-control" id="date" name="date" value="{{ record.date }}" required>
@@ -413,7 +413,7 @@
     <!-- 駅伝用：区間選択 -->
     <div class="form-section conditional-section {% if record.race_type == '駅伝' %}active{% endif %}" id="ekiden-section">
         <div class="section-title">
-            <i class="bi bi-signpost text-warning"></i> 区間
+            区間
         </div>
         <div class="section-body">
             <input type="hidden" id="section" name="section" value="{{ record.section or '' }}">
@@ -429,7 +429,7 @@
     <!-- トラック用：種目選択 -->
     <div class="form-section conditional-section {% if record.race_type == 'トラック' %}active{% endif %}" id="track-section">
         <div class="section-title">
-            <i class="bi bi-flag text-primary"></i> 種目
+            種目
         </div>
         <div class="section-body">
             <input type="hidden" id="event_track" name="event_track" value="{{ record.event or '' }}">
@@ -447,7 +447,7 @@
     <!-- ロード用：種目選択 -->
     <div class="form-section conditional-section {% if record.race_type == 'ロード' %}active{% endif %}" id="road-section">
         <div class="section-title">
-            <i class="bi bi-signpost-2 text-success"></i> 種目
+            種目
         </div>
         <div class="section-body">
             <input type="hidden" id="event_road" name="event_road" value="{{ record.event or '' }}">
@@ -463,7 +463,7 @@
     <!-- その他（クロカン など）：区分と種目を書く（ChatGPT 9回目 後半3） -->
     <div class="form-section conditional-section{% if record.race_type and record.race_type not in ['駅伝','トラック','ロード'] %} active{% endif %}" id="other-section">
         <div class="section-title">
-            <i class="bi bi-tree text-success"></i> 区分と種目 <span class="req-mark">必須</span>
+            区分と種目 <span class="req-mark">必須</span>
         </div>
         <div class="section-body">
             <div class="d-flex gap-2">
@@ -481,7 +481,7 @@
     <!-- 距離・順位 -->
     <div class="form-section conditional-section {% if record.race_type %}active{% endif %}" id="detail-section">
         <div class="section-title">
-            <i class="bi bi-info-circle text-secondary"></i> 詳細情報
+            詳細情報
         </div>
         <div class="section-body">
             <!-- 距離プリセット -->
@@ -514,7 +514,7 @@
     <!-- タイム -->
     <div class="form-section">
         <div class="section-title">
-            <i class="bi bi-clock text-success"></i> タイム
+            タイム
         </div>
         <div class="section-body">
             <input type="hidden" id="time" name="time" value="{{ record.time }}">
@@ -549,7 +549,7 @@
     <!-- メモ -->
     <div class="form-section">
         <div class="section-title">
-            <i class="bi bi-chat-text text-secondary"></i> メモ
+            メモ
         </div>
         <div class="section-body">
             <textarea class="form-control" id="memo" name="memo" rows="2">{{ record.memo or '' }}</textarea>

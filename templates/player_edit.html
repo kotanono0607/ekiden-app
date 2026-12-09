@@ -138,14 +138,14 @@
 </a>
 
 <div class="form-header">
-    <h5><i class="bi bi-pencil"></i> 選手情報の編集</h5>
+    <h5>選手情報の編集</h5>
 </div>
 
 <!-- 写真アップロード -->
 <form action="/player/{{ player.id }}/edit" method="POST">
     <div class="form-section">
         <div class="section-title">
-            <i class="bi bi-camera text-secondary"></i> プロフィール写真
+            プロフィール写真
         </div>
         <div class="photo-upload-section">
             <div class="photo-preview" id="photoPreview">
@@ -168,7 +168,7 @@
     <!-- 基本情報 -->
     <div class="form-section">
         <div class="section-title">
-            <i class="bi bi-person text-primary"></i> 基本情報
+            基本情報
         </div>
         <div class="section-body">
             <div class="row g-3">
@@ -239,7 +239,7 @@
     <!-- 自己ベスト -->
     <div class="form-section">
         <div class="section-title">
-            <i class="bi bi-trophy text-warning"></i> 自己ベスト
+            自己ベスト
         </div>
         <div class="section-body">
             <div class="row g-3">
@@ -274,7 +274,7 @@
     <!-- その他 -->
     <div class="form-section">
         <div class="section-title">
-            <i class="bi bi-chat-quote text-info"></i> その他
+            その他
         </div>
         <div class="section-body">
             <div class="mb-3">
@@ -286,7 +286,7 @@
                     <input class="form-check-input" type="checkbox" id="is_deleted" name="is_deleted" value="1"
                            {% if player.is_deleted == '1' or player.is_deleted == 'TRUE' %}checked{% endif %}>
                     <label class="form-check-label" for="is_deleted">
-                        <i class="bi bi-trash text-danger"></i> 削除済みとしてマーク
+                        削除済みとしてマーク
                     </label>
                 </div>
             </div>

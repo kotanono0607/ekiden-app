@@ -69,12 +69,12 @@
     .next-empty { font-size: 14px; opacity: .8; }
 </style>
 <div class="home-header">
-    <h1><i class="bi bi-lightning-charge-fill"></i> チームの最近</h1>
+    <h1>チームの最近</h1>
     
 </div>
 
 <div class="next-box">
-    <div class="next-title"><i class="bi bi-calendar-event"></i> 次の予定</div>
+    <div class="next-title">次の予定</div>
     {% for e in upcoming or [] %}
     <a class="next-row" href="{{ url_for('calendar_view', year=e.date[:4]|int, month=e.date[5:7]|int) }}">
         <span class="next-date">{{ e.date[5:7]|int }}/{{ e.date[8:10]|int }}{% if e.date == today %}（今日）{% endif %}{% if e.start_time %} {{ e.start_time[:5] }}{% endif %}</span>
@@ -98,7 +98,7 @@
 </div>
 
 {# ★ホームの線（kota 12-04『案のとおりでオーケー』）＝上はチームとして出た大会（所属を問わず全員）・個人のベストは社会人をはじめに出し、実業団・学生は札で切り替え #}
-<div class="home-section-title"><i class="bi bi-people-fill text-danger"></i>チームの最近の活動<span style="font-size:13px;font-weight:400;opacity:0.7;margin-left:6px;">南陽・東置賜として出た大会</span></div>
+<div class="home-section-title">チームの最近の活動<span style="font-size:13px;font-weight:400;opacity:0.7;margin-left:6px;">南陽・東置賜として出た大会</span></div>
 {% if home.team_recent %}
     {% for t in home.team_recent %}
     <a class="pb-row" href="{{ t.link }}">
@@ -116,7 +116,7 @@
     <div class="empty-note">まだありません</div>
 {% endif %}
 
-<div class="home-section-title"><i class="bi bi-trophy-fill text-warning"></i>選手の今年度ベスト（新しい順）<span style="font-size:13px;font-weight:400;opacity:0.7;margin-left:6px;">{{ home.counts.year }}年度</span></div>
+<div class="home-section-title">選手の今年度ベスト（新しい順）<span style="font-size:13px;font-weight:400;opacity:0.7;margin-left:6px;">{{ home.counts.year }}年度</span></div>
 {% if home.pb_updates %}
     {% set groups = [('社会人', '社会人'), ('実業団', '実業団'), ('学生', '学生'), ('', 'すべて')] %}
     <div class="d-flex flex-wrap gap-1 mb-1" id="pbGroups">
@@ -151,7 +151,7 @@
     <div class="empty-note">まだありません</div>
 {% endif %}
 
-<div class="home-section-title"><i class="bi bi-flag-fill text-danger"></i>最近の個人レース<span style="font-size:13px;font-weight:400;opacity:0.7;margin-left:6px;">所属を問わず</span></div>
+<div class="home-section-title">最近の個人レース<span style="font-size:13px;font-weight:400;opacity:0.7;margin-left:6px;">所属を問わず</span></div>
 {% if home.recent %}
     {% for g in home.recent %}
     <div class="race-card-h">

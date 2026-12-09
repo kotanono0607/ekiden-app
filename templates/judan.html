@@ -19,12 +19,12 @@
 {% endblock %}
 {% block content %}
 <div class="jd-head">
-    <h4><i class="bi bi-camera-video text-danger"></i> 県縦断駅伝</h4>
+    <h4>県縦断駅伝</h4>
     <p>区を押すと YouTube のコース動画が開きます。</p>
 </div>
 {# 監察者配信・タイム差報告ツールは大会の日の物＝アプリには載せない（kota 12-04）。大会の日の入口はチームの Google サイト #}
 
-<div class="jd-title" id="course"><i class="bi bi-signpost-split"></i> コース動画</div>
+<div class="jd-title" id="course">コース動画</div>
 <div class="jd-grid">
     {% for c in course %}
     <a class="jd-card" id="leg{{ c.leg }}" href="{{ c.url }}" target="_blank" rel="noopener">

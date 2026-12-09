@@ -353,14 +353,14 @@
 
 {% if log.memo %}
 <div class="content-section">
-    <h6><i class="bi bi-sticky"></i> メモ</h6>
+    <h6>メモ</h6>
     <div class="content-text">{{ log.memo }}</div>
 </div>
 {% endif %}
 
 <!-- 練習メニュー表示セクション -->
 <div class="menu-section" id="menuSection">
-    <h6><i class="bi bi-list-check"></i> 練習メニュー</h6>
+    <h6>練習メニュー</h6>
     <div id="menuDisplay">
         <div class="text-center py-3">
             <p class="text-muted mb-2">メニューが登録されていません</p>
@@ -373,7 +373,7 @@
 
 <!-- 出欠入力セクション -->
 <div class="attendance-section">
-    <h6><i class="bi bi-person-check"></i> 出欠</h6>
+    <h6>出欠</h6>
     {# 見る時は出席の人だけ（全員のボタンは『出欠を直す』で開く・穴のまとめ4回目 6） #}
     {% set present_names = [] %}{% set absent_names = [] %}
     {% for player in players %}{% set st = attendance_by_player.get(player.id|string, {}).status %}{% if st == '出席' %}{% set _ = present_names.append(player.name) %}{% elif st == '欠席' %}{% set _ = absent_names.append(player.name) %}{% endif %}{% endfor %}

@@ -403,7 +403,7 @@
 
 {% block content %}
 <div class="page-header">
-    <h4><i class="bi bi-calendar3"></i> 予定</h4>
+    <h4>予定</h4>
     <div class="month-nav">
         <a href="{{ url_for('calendar_view', year=prev_year, month=prev_month) }}" class="month-nav-btn">
             <i class="bi bi-chevron-left"></i>
@@ -554,7 +554,7 @@ function renderMenuPreview(log) {
     }
 
     let html = '<div class="menu-preview">';
-    html += '<div class="menu-preview-title"><i class="bi bi-list-check"></i> 練習メニュー</div>';
+    html += '<div class="menu-preview-title">練習メニュー</div>';
 
     menuData.menus.forEach(menu => {
         const typeLabel = menu.type === 'pace_run' ? 'ペース走' :
