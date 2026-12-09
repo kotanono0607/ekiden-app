@@ -209,9 +209,9 @@
 </div>
 
 <div class="mb-2" style="font-size: 14px;">
-    {% if day_logs %}この日の練習日誌：{% for l in day_logs %}{% set lt = (l.title or '')|trim %}<a href="{{ url_for('practice_log_detail', log_id=l.log_id) }}">{% if not lt or lt.isdigit() %}練習（題なし）{% else %}{{ lt }}{% endif %}</a>{% if not loop.last %}・{% endif %}{% endfor %}
+    {% if day_logs %}この日の練習日誌：{% for l in day_logs %}{% set lt = (l.title or '')|trim %}<a href="{{ url_for('practice_log_detail', log_id=l.log_id) }}">{% if not lt or lt.isdigit() %}練習{% else %}{{ lt }}{% endif %}</a>{% if not loop.last %}・{% endif %}{% endfor %}
     {% else %}<a href="{{ url_for('practice_log_add', date=date) }}"><i class="bi bi-journal-plus"></i> この日の練習日誌を書く</a>{% endif %}
-    <span style="color: var(--text-muted); font-size: 13px;">（日誌の出欠と同じ記録）</span>
+    
 </div>
 
 <div class="summary" id="summary">

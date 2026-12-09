@@ -269,7 +269,7 @@
     </div>
     <div class="section-body">
         {% if legs_part %}
-        <div class="legs-part">区の記録は {{ legs_part.secs }}区{% if legs_part.miss %}（{{ legs_part.miss }}区の記録が無い）{% endif %}。{% if legs_part.kind == 'same' %}<b>登録の {{ record.total_time|st }} は、記録のある{{ legs_part.n }}区の合計と同じです。{{ legs_part.miss }}区の分が無いので、総合タイムではありません。</b>{% elif legs_part.kind == 'diff' %}上の {{ record.total_time|st }} は登録された総合タイムです。記録のある{{ legs_part.n }}区の小計は {{ legs_part.sum|st }} です。{% else %}上の {{ record.total_time|st }} は登録されたチームの総合タイムです（区の小計は出せません）。{% endif %}</div>
+        <div class="legs-part">区の記録は {{ legs_part.secs }}区{% if legs_part.miss %}（{{ legs_part.miss }}区の記録が無い）{% endif %}。{% if legs_part.kind == 'same' %}<b>登録の {{ record.total_time|st }} は、記録のある{{ legs_part.n }}区の合計と同じです。{{ legs_part.miss }}区の分が無いので、総合タイムではありません。</b>{% elif legs_part.kind == 'diff' %}上の {{ record.total_time|st }} は登録された総合タイムです。記録のある{{ legs_part.n }}区の小計は {{ legs_part.sum|st }} です。{% else %}上の {{ record.total_time|st }} は登録されたチームの総合タイムです。{% endif %}</div>
         {% endif %}
         {% if section_records %}
         {% set ns = namespace(done=[]) %}
@@ -313,7 +313,7 @@
         {% endfor %}
         {% else %}
         <div class="empty-state">
-            <i class="bi bi-flag"></i>
+            
             <p class="mb-0">区の記録はまだ繋がっていません</p>
             {% if record.race_id and race and '駅伝' in (race.race_name or '') %}<p class="small mt-1 mb-0">区ごとの記録は <a href="/ekiden/{{ record.race_id }}">大会の頁</a> で見られます</p>{% endif %}
         </div>

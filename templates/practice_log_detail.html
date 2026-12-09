@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}{% set t = (log.title or '')|trim %}{% if not t or t.isdigit() %}練習（題なし）{% else %}{{ t }}{% endif %} - 練習日誌 - 南陽東置賜{% endblock %}
+{% block title %}{% set t = (log.title or '')|trim %}{% if not t or t.isdigit() %}練習{% else %}{{ t }}{% endif %} - 練習日誌 - 南陽東置賜{% endblock %}
 
 {% block extra_css %}
 <style>
@@ -314,14 +314,14 @@
 
 <div class="log-header">
     <div class="log-date">{{ log.date }}</div>
-    <div class="log-title">{% set t = (log.title or '')|trim %}{% if not t or t.isdigit() %}練習（題なし）{% else %}{{ t }}{% endif %}</div>
+    <div class="log-title">{% set t = (log.title or '')|trim %}{% if not t or t.isdigit() %}練習{% else %}{{ t }}{% endif %}</div>
 </div>
 
 {% if same_day %}
 <style>.same-box { border: 1px solid #f59e0b; background: rgba(245,158,11,0.1); border-radius: 10px; padding: 10px 12px; margin: 0 0 12px 0; font-size: 14px; }</style>
 {% for o in same_day %}{% set ot = (o.title or '')|trim %}
 <div class="same-box">
-    <div>同じ日（{{ log.date }}）の日誌がもう1件あります：<a href="{{ url_for('practice_log_detail', log_id=o.log_id) }}">{% if not ot or ot.isdigit() %}練習（題なし）{% else %}{{ ot }}{% endif %}</a></div>
+    <div>同じ日（{{ log.date }}）の日誌がもう1件あります：<a href="{{ url_for('practice_log_detail', log_id=o.log_id) }}">{% if not ot or ot.isdigit() %}練習{% else %}{{ ot }}{% endif %}</a></div>
     <button type="button" class="btn btn-outline-warning btn-sm mt-2" onclick="this.nextElementSibling.classList.remove('d-none'); this.classList.add('d-none');">この日誌へまとめる</button>
     <form method="POST" action="{{ url_for('practice_log_merge', log_id=log.log_id) }}" class="d-none mt-2">
         <input type="hidden" name="other" value="{{ o.log_id }}">
@@ -334,18 +334,15 @@
 {% endif %}
 
 <div class="info-grid">
-    <div class="info-item">
-        <div class="info-icon"><i class="bi bi-cloud-sun"></i></div>
+    <div class="info-item">
         <div class="info-label">天候</div>
         <div class="info-value">{{ log.weather or '未入力' }}</div>
     </div>
-    <div class="info-item">
-        <div class="info-icon"><i class="bi bi-thermometer-half"></i></div>
+    <div class="info-item">
         <div class="info-label">気温</div>
         <div class="info-value">{{ log.temperature + '℃' if log.temperature else '未入力' }}</div>
     </div>
-    <div class="info-item">
-        <div class="info-icon"><i class="bi bi-people"></i></div>
+    <div class="info-item">
         <div class="info-label">参加</div>
         <div class="info-value" id="participantCount">{{ log.participants + '名' if log.participants else '未入力' }}</div>
     </div>

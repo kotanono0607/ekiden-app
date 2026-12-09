@@ -192,7 +192,7 @@
 <div class="race-header">
     <h1>{{ race.race_name }}</h1>
     <div class="race-meta-header">
-        <span><i class="bi bi-calendar3"></i>{{ race.date_span or race.date }}</span>
+        <span>{{ race.date_span or race.date }}</span>
         {% if race.race_type %}
         <span>
             {% if race.race_type == '駅伝' %}
@@ -257,7 +257,7 @@
     {% endfor %}
     {% else %}
     <div class="empty-state">
-        <i class="bi bi-inbox" style="font-size: 32px;"></i>
+        
         <p class="mb-0 mt-2">記録がありません</p>
     </div>
     {% endif %}

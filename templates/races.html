@@ -197,9 +197,9 @@
             </div>
         </div>
         <div class="race-meta">
-            <span><i class="bi bi-calendar3"></i>{{ race.date_span or race.date }}</span>
-            <span><i class="bi bi-people"></i>記録あり{{ race.player_count }}名</span>
-            <span><i class="bi bi-list-ol"></i>{{ race.record_count }}件</span>
+            <span>{{ race.date_span or race.date }}</span>
+            <span>記録あり{{ race.player_count }}名</span>
+            <span>記録 {{ race.record_count }}件</span>
         </div>
         {% if race.player_names %}
         <div class="race-players">
@@ -210,7 +210,7 @@
     </a>
     {% else %}
     <div class="empty-state">
-        <i class="bi bi-trophy"></i>
+        
         <p class="mb-0">レース記録がありません</p>
         <p class="text-muted mt-2" style="font-size: 13px;">選手の記録を追加すると、ここに表示されます</p>
     </div>

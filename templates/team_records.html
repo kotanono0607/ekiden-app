@@ -157,12 +157,12 @@
         </div>
         <div class="d-flex justify-content-between align-items-center">
             <div class="record-meta flex-wrap">
-                {% if record.rank %}<span><i class="bi bi-trophy"></i>総合 {{ record.rank }}位{% if record.total_teams %} / {{ record.total_teams }}チーム{% endif %}</span>{% endif %}
+                {% if record.rank %}<span>総合 {{ record.rank }}位{% if record.total_teams %} / {{ record.total_teams }}チーム{% endif %}</span>{% endif %}
                 {% for d in record.days %}<span>{{ d.day }}日目 {{ d.time|st if d.time else '-' }}{% if d.rank %} {{ d.rank }}位{% endif %}</span>{% endfor %}
             </div>
             <i class="bi bi-chevron-right record-arrow"></i>
         </div>
-        {% if record.note %}<div class="record-date mt-1"><i class="bi bi-info-circle"></i> {{ record.note }}</div>{% endif %}
+        {% if record.note %}<div class="record-date mt-1">{{ record.note }}</div>{% endif %}
     </a>
     {% else %}
     <a href="/team_record/{{ record.team_record_id }}" class="record-card">
@@ -181,7 +181,7 @@
         <div class="d-flex justify-content-between align-items-center">
             <div class="record-meta">
                 {% if record.rank %}
-                <span><i class="bi bi-trophy"></i>{{ record.rank }}位{% if record.total_teams %} / {{ record.total_teams }}チーム{% endif %}</span>
+                <span>{{ record.rank }}位{% if record.total_teams %} / {{ record.total_teams }}チーム{% endif %}</span>
                 {% endif %}
             </div>
             <i class="bi bi-chevron-right record-arrow"></i>
@@ -190,7 +190,7 @@
     {% endif %}
     {% else %}
     <div class="empty-state">
-        <i class="bi bi-flag"></i>
+        
         <p class="mb-0">チーム記録がありません</p>
         <a href="/team_record/add" class="btn btn-primary btn-sm mt-3">
             <i class="bi bi-plus-circle"></i> 記録を追加

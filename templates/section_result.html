@@ -196,10 +196,10 @@
     <div class="section-badge">{{ result.section }}</div>
     <div class="section-meta" style="margin-top: 12px;">
         {% if result.date %}
-        <span><i class="bi bi-calendar3"></i>{{ result.date }}</span>
+        <span>{{ result.date }}</span>
         {% endif %}
         {% if result.distance_m %}
-        <span><i class="bi bi-signpost-2"></i>{{ result.distance_m|parse_distance_km }}km</span>
+        <span>{{ result.distance_m|parse_distance_km }}km</span>
         {% endif %}
         <span class="type-badge ekiden">駅伝</span>
     </div>
@@ -258,7 +258,7 @@
     {% endfor %}
     {% else %}
     <div class="empty-state">
-        <i class="bi bi-inbox" style="font-size: 32px;"></i>
+        
         <p class="mb-0 mt-2">記録がありません</p>
     </div>
     {% endif %}

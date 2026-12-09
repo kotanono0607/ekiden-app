@@ -146,8 +146,8 @@
     }
     .pb-item {
         min-width: 0;
-        background: var(--bg-color);
-        border-radius: 8px;
+        background: transparent;
+        border-radius: 0; border-top: 1px solid var(--border-color);  /* 箱の中の箱をやめた（12-09 AI臭さ） */
         padding: 10px 8px;
         text-align: center;
     }
@@ -170,8 +170,8 @@
     }
     .stat-box {
         flex: 1;
-        background: var(--bg-color);
-        border-radius: 8px;
+        background: transparent;
+        border-radius: 0; border-top: 1px solid var(--border-color);  /* 箱の中の箱をやめた（12-09 AI臭さ） */
         padding: 16px 12px;
         text-align: center;
     }
@@ -555,7 +555,7 @@
     </div>
     <div class="section-body">
         {% if form.season %}
-        <div class="recent-title">今年度のベスト（種目ごと）</div>
+        <div class="recent-title">今年度のベスト</div>
         <div class="pb-grid">
             {% for ev, pb in form.season.items() %}
             <div class="pb-item">
@@ -858,7 +858,7 @@
     {% else %}
     <div class="section-body">
         <div class="empty-records">
-            <i class="bi bi-inbox" style="font-size: 32px;"></i>
+            
             <p class="mb-0 mt-2">記録がありません</p>
         </div>
     </div>

@@ -245,7 +245,7 @@
         {% endfor %}
     {% else %}
         <div class="empty-state">
-            <i class="bi bi-inbox"></i>
+            
             <p>まだ記録がありません</p>
         </div>
     {% endif %}
@@ -266,7 +266,7 @@ new Chart(groupCtx, {
         datasets: [{
             data: Object.values(groupData),
             backgroundColor: [
-                '#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899'
+                '#6B3A3A', '#a8706a', '#d4ada6', '#475569', '#94a3b8', '#cbd5e1'  /* 海老茶の濃淡と灰（12-09 AI臭さ＝高彩度の6色をやめた） */
             ],
             borderWidth: 0
         }]
@@ -298,7 +298,7 @@ new Chart(eventCtx, {
         datasets: [{
             label: '記録数',
             data: Object.values(eventData),
-            backgroundColor: '#3B82F6',
+            backgroundColor: '#b35c5c',
             borderRadius: 4
         }]
     },

@@ -116,7 +116,7 @@
     <div class="empty-note">まだありません</div>
 {% endif %}
 
-<div class="home-section-title">選手の今年度ベスト（新しい順）<span style="font-size:13px;font-weight:400;opacity:0.7;margin-left:6px;">{{ home.counts.year }}年度</span></div>
+<div class="home-section-title">選手の今年度ベスト<span style="font-size:13px;font-weight:400;opacity:0.7;margin-left:6px;">{{ home.counts.year }}年度</span></div>
 {% if home.pb_updates %}
     {% set groups = [('社会人', '社会人'), ('実業団', '実業団'), ('学生', '学生'), ('', 'すべて')] %}
     <div class="d-flex flex-wrap gap-1 mb-1" id="pbGroups">

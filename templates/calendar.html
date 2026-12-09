@@ -468,7 +468,7 @@
                             {% endfor %}
                             {% if day_log and day_events|length < 2 %}
                                 <div class="day-log" title="練習日誌: {{ day_log.title }}">
-                                    <i class="bi bi-journal"></i> {{ day_log.title }}
+                                    {{ day_log.title }}
                                 </div>
                             {% endif %}
                             {% if day_events|length > 2 or (day_events|length == 2 and day_log) %}

@@ -635,8 +635,6 @@ document.addEventListener('DOMContentLoaded', function() {
             card.className = 'result-card';
             // 区間番号を抽出して色分け
             const sectionNum = item.section.match(/第(\d+)区/);
-            const sectionColor = sectionNum ? `hsl(${(parseInt(sectionNum[1]) * 12) % 360}, 60%, 50%)` : '#667eea';
-            card.style.borderLeftColor = sectionColor;
             card.innerHTML = `
                 <div class="result-card-header">
                     <span class="result-card-edition" style="font-size:0.85rem;color:var(--text-color);font-weight:600;">${item.section}</span>

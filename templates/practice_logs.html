@@ -109,25 +109,25 @@
        data-draft="{{ 1 if (not (log.content or '')|trim and not (log.memo or '')|trim and (log.menu_data or '{"menus":[]}')|replace(' ', '') in ('', '{"menus":[]}')) else 0 }}"
        data-q="{{ ((log.title or '') ~ ' ' ~ (log.content or '') ~ ' ' ~ (log.memo or '') ~ ' ' ~ (log.menu_data or ''))|lower }}">
         <div class="log-date">{{ log.date }}</div>
-        <div class="log-title">{% set t = (log.title or '')|trim %}{% if not t or t.isdigit() %}練習（題なし）{% else %}{{ t }}{% endif %}
+        <div class="log-title">{% set t = (log.title or '')|trim %}{% if not t or t.isdigit() %}練習{% else %}{{ t }}{% endif %}
             {% set same = logs|selectattr('date', 'equalto', log.date)|list|length %}{% if not (log.content or '')|trim and not (log.memo or '')|trim and (log.menu_data or '{"menus":[]}')|replace(' ', '') in ('', '{"menus":[]}') %}{% if att_dates and log.date in att_dates %}<span class="badge bg-info text-dark ms-1" style="font-size:13px;" title="本文・メモ・メニューは無く、この日の出欠だけが入っている">出欠だけ</span>{% else %}<span class="badge bg-secondary ms-1" style="font-size:13px;" title="本文・メモ・メニューがまだ無い">下書き</span>{% endif %}{% endif %}
             {% if same > 1 %}<span class="badge bg-warning text-dark ms-1" style="font-size:13px;">同じ日に{{ same }}件</span>{% endif %}</div>
         <div class="log-meta">
             {% if log.weather %}
-            <span><i class="bi bi-cloud-sun"></i> {{ log.weather }}</span>
+            <span>{{ log.weather }}</span>
             {% endif %}
             {% if log.temperature %}
-            <span><i class="bi bi-thermometer-half"></i> {{ log.temperature }}℃</span>
+            <span>{{ log.temperature }}℃</span>
             {% endif %}
             {% if log.participants %}
-            <span><i class="bi bi-people"></i> {{ log.participants }}名</span>
+            <span>参加 {{ log.participants }}名</span>
             {% endif %}
 
         </div>
     </a>
     {% else %}
     <div class="text-center py-5 text-muted">
-        <i class="bi bi-journal-x" style="font-size: 48px; opacity: 0.5;"></i>
+        
         <p class="mt-2 mb-0">練習日誌がありません</p>
         <a href="{{ url_for('practice_log_add') }}" class="btn btn-primary btn-sm mt-3">
             <i class="bi bi-plus-lg"></i> 日誌を追加
