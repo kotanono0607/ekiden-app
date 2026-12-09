@@ -1,5 +1,5 @@
-const CACHE_NAME = 'ekiden-app-v1';
-const STATIC_CACHE = 'ekiden-static-v1';
+const CACHE_NAME = 'ekiden-app-v2';
+const STATIC_CACHE = 'ekiden-static-v2';
 
 // 静的ファイルのキャッシュリスト
 const STATIC_ASSETS = [

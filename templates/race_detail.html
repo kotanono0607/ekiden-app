@@ -5,11 +5,7 @@
 {% block extra_css %}
 <style>
     .race-header {
-        background: var(--primary-gradient);
-        color: white;
-        padding: 24px 16px;
-        margin: 0 -12px 0 -12px;
-        text-align: center;
+        background: none; color: var(--text-color); padding: 2px 2px 10px; margin: 0 0 14px 0; border-radius: 0; border-bottom: 2px solid var(--brand); text-align: left;
     }
     .race-header h1 {
         font-size: 1.4rem;
@@ -108,15 +104,15 @@
         flex-shrink: 0;
     }
     .record-rank.top1 {
-        background: linear-gradient(135deg, #ffd700, #ffb700);
-        color: var(--fg-333);
+        background: #a16207;
+        color: #fff;
     }
     .record-rank.top2 {
-        background: linear-gradient(135deg, #c0c0c0, #a0a0a0);
-        color: var(--fg-333);
+        background: #6b7280;
+        color: #fff;
     }
     .record-rank.top3 {
-        background: linear-gradient(135deg, #cd7f32, #b87333);
+        background: #9a5b1e;
         color: white;
     }
     .record-info {
@@ -144,7 +140,7 @@
     .record-time {
         font-size: 16px;
         font-weight: 700;
-        color: #3182ce;
+        color: var(--brand-text);
         font-family: 'SF Mono', 'Consolas', monospace;
         flex-shrink: 0;
     }
@@ -161,11 +157,11 @@
         color: white;
     }
     .type-badge.track {
-        background: #3182CE;
+        background: var(--brand);
         color: white;
     }
     .type-badge.road {
-        background: #38A169;
+        background: var(--brand);
         color: white;
     }
 

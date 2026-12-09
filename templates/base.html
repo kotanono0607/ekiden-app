@@ -4,7 +4,7 @@
     <script>/* 描く前に色を決める（ページを替えた時に一瞬ライトが出ないように・11-29 kota） */(function(){try{var t=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');var d=document.documentElement;d.setAttribute('data-theme',t);d.setAttribute('data-bs-theme',t);d.style.colorScheme=t;if(t==='dark'){d.style.backgroundColor='#0f172a';}}catch(e){}})();</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="theme-color" content="#3b82f6">
+    <meta name="theme-color" content="var(--brand)">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="manifest" href="/static/manifest.json">
@@ -16,10 +16,13 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
     <style>
         :root {
-            --primary-gradient: linear-gradient(135deg, #3b82f6 0%, #7c6fe0 100%);
-            --primary-color: #3b82f6;
-            --primary-dark: #2563eb;
-            --accent-color: #7c6fe0;
+            --brand: #6B3A3A;  /* 襷の海老茶＝主の色はこれ1つ（12-09 AI臭さ） */
+            --brand-dark: #552d2d;
+            --brand-text: #6B3A3A;
+            --primary-gradient: var(--brand);
+            --primary-color: var(--brand);
+            --primary-dark: var(--brand-dark);
+            --accent-color: var(--brand);
             --safe-area-bottom: env(safe-area-inset-bottom, 0px);
             /* Light theme (default) */
             --bg-color: #f5f7fa;
@@ -216,12 +219,12 @@
             color: var(--fgx-5a9fd4);
         }
         .bottom-nav-item.active {
-            color: #1d4ed8;  /* 選択中を濃く（ChatGPT 11回目） */
+            color: var(--brand-text);  /* 選択中を濃く（ChatGPT 11回目） */
             font-weight: 700;
-            background: rgba(37, 99, 235, 0.14);
+            background: rgba(107, 58, 58, 0.14);
         }
         [data-theme="dark"] .bottom-nav-item.active {
-            color: #93c5fd;
+            color: var(--brand-text);
         }
 
         /* Mobile Menu Overlay */
@@ -300,7 +303,7 @@
             font-size: 18px;
             width: 24px;
             text-align: center;
-            color: #3b82f6;
+            color: var(--brand-text);
         }
         .mobile-menu-divider {
             height: 1px;
@@ -343,16 +346,16 @@
             pointer-events: auto;
         }
         .toast-item.success {
-            background: linear-gradient(135deg, #10b981, #059669);
+            background: #059669;
         }
         .toast-item.danger, .toast-item.error {
-            background: linear-gradient(135deg, #ef4444, #dc2626);
+            background: var(--brand);
         }
         .toast-item.warning {
-            background: linear-gradient(135deg, #f59e0b, #d97706);
+            background: #b45309;
         }
         .toast-item.info {
-            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            background: var(--brand);
         }
         .toast-item i {
             font-size: 1.2rem;
@@ -422,7 +425,7 @@
             width: 18px;
             height: 18px;
             border: 2px solid #e2e8f0;
-            border-top-color: #3b82f6;
+            border-top-color: var(--brand);
             border-radius: 50%;
             animation: spin 0.8s linear infinite;
         }
@@ -475,7 +478,7 @@
             color: var(--text-color);
         }
         [data-theme="dark"] .mobile-menu-item i {
-            color: #7c6fe0;
+            color: var(--brand-text);
         }
         [data-theme="dark"] .mobile-menu-divider {
             background: var(--border-color);
@@ -489,7 +492,7 @@
         [data-theme="dark"] .form-control:focus,
         [data-theme="dark"] .form-select:focus {
             background-color: var(--input-bg);
-            border-color: #3b82f6;
+            border-color: var(--brand);
             color: var(--text-color);
         }
         [data-theme="dark"] .input-group-text {
@@ -556,7 +559,7 @@
             font-size: 18px;
             width: 24px;
             text-align: center;
-            color: #3b82f6;
+            color: var(--brand-text);
         }
         [data-theme="dark"] .theme-toggle i {
             color: #fbbf24;
@@ -583,7 +586,7 @@
             box-shadow: 0 1px 3px rgba(0,0,0,0.2);
         }
         [data-theme="dark"] .theme-toggle-switch {
-            background: #3b82f6;
+            background: var(--brand);
         }
         [data-theme="dark"] .theme-toggle-switch::after {
             transform: translateX(20px);
@@ -630,13 +633,13 @@
             width: 40px;
             height: 40px;
             border: 3px solid #e2e8f0;
-            border-top-color: #3b82f6;
+            border-top-color: var(--brand);
             border-radius: 50%;
             animation: pageLoadSpin 0.8s linear infinite;
         }
         [data-theme="dark"] .page-loading-spinner {
             border-color: #334155;
-            border-top-color: #7c6fe0;
+            border-top-color: var(--brand);
         }
         .page-loading-text {
             margin-top: 12px;
@@ -651,16 +654,30 @@
         .fab-cap { font-size: 14px; font-weight: 700; white-space: nowrap; }
     </style>
     <style>/* 頁ごとの決め打ちの色＝明るい表示は元の色・暗い表示だけ替える（12-09 kota「チェックが甘い」＝暗い表示で白い箱・薄い字） */
-    :root { --bg-d1fae5: #d1fae5; --bg-dbeafe: #dbeafe; --bg-e2e8f0: #e2e8f0; --bg-e5e7eb: #e5e7eb; --bg-edf2f7: #edf2f7; --bg-eff6ff: #eff6ff; --bg-f1f5f9: #f1f5f9; --bg-f5f5f7: #f5f5f7; --bg-f7fafc: #f7fafc; --bg-f8fafc: #f8fafc; --bg-fed7d7: #fed7d7; --bg-fee2e2: #fee2e2; --bg-feebc8: #feebc8; --bg-fef3c7: #fef3c7; --bg-fefcbf: #fefcbf; --bg-fff: #fff; --bg-fff5f5: #fff5f5; --bg-fffaf0: #fffaf0; --bg-fffbeb: #fffbeb; --bg-white: white; --fg-065f46: #065f46; --fg-111: #111; --fg-1e40af: #1e40af; --fg-2b6cb0: #2b6cb0; --fg-2d3748: #2d3748; --fg-2f855a: #2f855a; --fg-333: #333; --fg-374151: #374151; --fg-475569: #475569; --fg-4a5568: #4a5568; --fg-555: #555; --fg-5f370e: #5f370e; --fg-64748b: #64748b; --fg-666: #666; --fg-7b341e: #7b341e; --fg-9a5b00: #9a5b00; --fg-9b2c2c: #9b2c2c; --fg-9c4221: #9c4221; --fg-b45309: #b45309; --fg-c53030: #c53030; }
-    [data-theme="dark"] { --bg-d1fae5: #14352a; --bg-dbeafe: #1c3350; --bg-e2e8f0: #334155; --bg-e5e7eb: #334155; --bg-edf2f7: #334155; --bg-eff6ff: #1c3350; --bg-f1f5f9: #273449; --bg-f5f5f7: #273449; --bg-f7fafc: #273449; --bg-f8fafc: #273449; --bg-fed7d7: #4a2328; --bg-fee2e2: #3b1f24; --bg-feebc8: #3d2e12; --bg-fef3c7: #3d2e12; --bg-fefcbf: #3d3512; --bg-fff: #1e293b; --bg-fff5f5: #3b1f24; --bg-fffaf0: #3d2e12; --bg-fffbeb: #3d2e12; --bg-white: #1e293b; --fg-065f46: #6ee7b7; --fg-111: #f1f5f9; --fg-1e40af: #93c5fd; --fg-2b6cb0: #90cdf4; --fg-2d3748: #e2e8f0; --fg-2f855a: #68d391; --fg-333: #e2e8f0; --fg-374151: #e2e8f0; --fg-475569: #cbd5e1; --fg-4a5568: #cbd5e1; --fg-555: #cbd5e1; --fg-5f370e: #fde68a; --fg-64748b: #cbd5e1; --fg-666: #cbd5e1; --fg-7b341e: #fbd38d; --fg-9a5b00: #fbbf24; --fg-9b2c2c: #feb2b2; --fg-9c4221: #fbd38d; --fg-b45309: #fbbf24; --fg-c53030: #feb2b2; }
+    :root { --bg-d1fae5: #d1fae5; --bg-dbeafe: #f3e8e8; --bg-e2e8f0: #e2e8f0; --bg-e5e7eb: #e5e7eb; --bg-edf2f7: #edf2f7; --bg-eff6ff: #f8f1f1; --bg-f1f5f9: #f1f5f9; --bg-f5f5f7: #f5f5f7; --bg-f7fafc: #f7fafc; --bg-f8fafc: #f8fafc; --bg-fed7d7: #fed7d7; --bg-fee2e2: #fee2e2; --bg-feebc8: #feebc8; --bg-fef3c7: #fef3c7; --bg-fefcbf: #fefcbf; --bg-fff: #fff; --bg-fff5f5: #fff5f5; --bg-fffaf0: #fffaf0; --bg-fffbeb: #fffbeb; --bg-white: white; --fg-065f46: #065f46; --fg-111: #111; --fg-1e40af: var(--brand); --fg-2b6cb0: var(--brand); --fg-2d3748: #2d3748; --fg-2f855a: #2f855a; --fg-333: #333; --fg-374151: #374151; --fg-475569: #475569; --fg-4a5568: var(--brand); --fg-555: #555; --fg-5f370e: #5f370e; --fg-64748b: #64748b; --fg-666: #666; --fg-7b341e: #7b341e; --fg-9a5b00: #9a5b00; --fg-9b2c2c: #9b2c2c; --fg-9c4221: #9c4221; --fg-b45309: #b45309; --fg-c53030: var(--brand); }
+    [data-theme="dark"] { --bg-d1fae5: #14352a; --bg-dbeafe: #3a2626; --bg-e2e8f0: #334155; --bg-e5e7eb: #334155; --bg-edf2f7: #334155; --bg-eff6ff: #3a2626; --bg-f1f5f9: #273449; --bg-f5f5f7: #273449; --bg-f7fafc: #273449; --bg-f8fafc: #273449; --bg-fed7d7: #4a2328; --bg-fee2e2: #3b1f24; --bg-feebc8: #3d2e12; --bg-fef3c7: #3d2e12; --bg-fefcbf: #3d3512; --bg-fff: #1e293b; --bg-fff5f5: #3b1f24; --bg-fffaf0: #3d2e12; --bg-fffbeb: #3d2e12; --bg-white: #1e293b; --fg-065f46: #6ee7b7; --fg-111: #f1f5f9; --fg-1e40af: var(--brand-text); --fg-2b6cb0: #90cdf4; --fg-2d3748: #e2e8f0; --fg-2f855a: #68d391; --fg-333: #e2e8f0; --fg-374151: #e2e8f0; --fg-475569: #cbd5e1; --fg-4a5568: #cbd5e1; --fg-555: #cbd5e1; --fg-5f370e: #fde68a; --fg-64748b: #cbd5e1; --fg-666: #cbd5e1; --fg-7b341e: #fbd38d; --fg-9a5b00: #fbbf24; --fg-9b2c2c: #feb2b2; --fg-9c4221: #fbd38d; --fg-b45309: #fbbf24; --fg-c53030: #feb2b2; }
     </style>
     <style>/* 薄い色の字＝明るい表示は濃く・暗い表示は明るく／黄色の地のボタンは黒い字（12-09） */
-    :root { --fgx-06b6d4: #0e7490; --fgx-10b981: #047857; --fgx-5a9fd4: #2b6cb0; --fgx-ed8936: #c05621; --fgx-f59e0b: #b45309; }
+    :root { --fgx-06b6d4: #0e7490; --fgx-10b981: #047857; --fgx-5a9fd4: var(--brand); --fgx-ed8936: #c05621; --fgx-f59e0b: #b45309; }
     [data-theme="dark"] { --fgx-06b6d4: #22d3ee; --fgx-10b981: #34d399; --fgx-5a9fd4: #90cdf4; --fgx-ed8936: #f6ad55; --fgx-f59e0b: #fbbf24; }
-    [data-theme="dark"] { --fgx-2563eb: #93c5fd; }
+    [data-theme="dark"] { --fgx-2563eb: var(--brand-text); }
     .btn-warning.submit-btn, .btn-warning.submit-btn:hover { color: #1a202c !important; }
     [data-theme="dark"] .text-danger { color: #fca5a5 !important; }
     [data-theme="dark"] .btn-outline-danger { color: #fca5a5; border-color: #fca5a5; }
+    </style>
+    <style>/* 主の色＝海老茶（Bootstrap の青を替える・12-09 AI臭さ） */
+    :root, [data-bs-theme="light"] { --bs-primary: #6B3A3A; --bs-primary-rgb: 107, 58, 58; --bs-link-color: #6B3A3A; --bs-link-color-rgb: 107, 58, 58; --bs-link-hover-color: #4a2727; --bs-link-hover-color-rgb: 74, 39, 39; --bs-primary-text-emphasis: #4a2727; --bs-primary-bg-subtle: #f3e9e9; --bs-primary-border-subtle: #dcc4c4; }
+    [data-theme="dark"], [data-bs-theme="dark"] { --brand-text: #e8b4b4; --bs-link-color: #e8b4b4; --bs-link-color-rgb: 232, 180, 180; --bs-link-hover-color: #f3d0d0; --bs-link-hover-color-rgb: 243, 208, 208; --bs-primary-text-emphasis: #e8b4b4; --bs-primary-bg-subtle: #2c1c1c; --bs-primary-border-subtle: #6B3A3A; }
+    .btn-primary { --bs-btn-bg: #6B3A3A; --bs-btn-border-color: #6B3A3A; --bs-btn-hover-bg: #552d2d; --bs-btn-hover-border-color: #552d2d; --bs-btn-active-bg: #4a2727; --bs-btn-active-border-color: #4a2727; --bs-btn-disabled-bg: #6B3A3A; --bs-btn-disabled-border-color: #6B3A3A; --bs-btn-focus-shadow-rgb: 107, 58, 58; }
+    .btn-outline-primary { --bs-btn-color: var(--brand-text); --bs-btn-border-color: var(--brand-text); --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #6B3A3A; --bs-btn-hover-border-color: #6B3A3A; --bs-btn-active-color: #fff; --bs-btn-active-bg: #6B3A3A; --bs-btn-active-border-color: #6B3A3A; --bs-btn-disabled-color: var(--brand-text); --bs-btn-disabled-border-color: var(--brand-text); --bs-btn-focus-shadow-rgb: 107, 58, 58; }
+    .text-primary { color: var(--brand-text) !important; }
+    .bg-primary { background-color: #6B3A3A !important; }
+    .border-primary { border-color: #6B3A3A !important; }
+    .form-check-input:checked { background-color: #6B3A3A; border-color: #6B3A3A; }
+    .form-control:focus, .form-select:focus { border-color: #b98a8a; box-shadow: 0 0 0 .2rem rgba(107, 58, 58, .2); }
+    .nav-pills .nav-link.active { background-color: #6B3A3A; }
+    .page-link { color: var(--brand-text); }
+    .active > .page-link, .page-link.active { background-color: #6B3A3A; border-color: #6B3A3A; color: #fff; }
     </style>
     {% block extra_css %}{% endblock %}
 </head>
@@ -858,7 +875,7 @@
             // Update meta theme-color for mobile browsers
             const metaTheme = document.querySelector('meta[name="theme-color"]');
             if (metaTheme) {
-                metaTheme.setAttribute('content', theme === 'dark' ? '#1e293b' : '#3b82f6');
+                metaTheme.setAttribute('content', theme === 'dark' ? '#1e293b' : '#6B3A3A');
             }
         }
 

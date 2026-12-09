@@ -15,11 +15,7 @@
     }
 
     .race-header {
-        background: linear-gradient(135deg, #e53e3e 0%, #c53030 100%);
-        color: white;
-        padding: 24px 16px;
-        margin: 0 -12px 16px -12px;
-        text-align: center;
+        background: none; color: var(--text-color); padding: 2px 2px 10px; margin: 0 0 14px 0; border-radius: 0; border-bottom: 2px solid var(--brand); text-align: left;
     }
     .race-header h4 {
         margin: 0;
@@ -79,7 +75,7 @@
 
     .record-edition {
         width: 64px;
-        background: linear-gradient(135deg, #e53e3e, #c53030);
+        background: var(--brand);
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -118,7 +114,7 @@
     .record-team-name {
         font-size: 13px;
         font-weight: 600;
-        color: #e53e3e;
+        color: var(--brand-text);
         background: var(--bg-fff5f5);
         padding: 2px 8px;
         border-radius: 10px;
@@ -194,7 +190,7 @@
         right: 16px;
         width: 56px;
         height: 56px;
-        background: linear-gradient(135deg, #e53e3e, #c53030);
+        background: var(--brand);
         color: white;
         border: none;
         border-radius: 50%;
@@ -226,10 +222,10 @@
     [data-theme="dark"] .ed-day { background: rgba(255,255,255,0.06); color: var(--text-color); }
     .ed-legs { padding: 4px 12px 12px 12px; border-top: 1px solid rgba(0,0,0,0.06); }
     [data-theme="dark"] .ed-legs { border-top-color: rgba(255,255,255,0.08); }
-    .ed-team-row { padding: 2px 0 2px 8px; border-left: 3px solid rgba(59,130,246,0.35); margin-top: 3px; }  /* 複数チームを1チーム1行に（ChatGPT 11回目） */
+    .ed-team-row { padding: 2px 0 2px 8px; border-left: 3px solid rgba(107, 58, 58,0.35); margin-top: 3px; }  /* 複数チームを1チーム1行に（ChatGPT 11回目） */
     .ed-team-row { display: grid; grid-template-columns: minmax(5em, max-content) 5.5em 1fr; column-gap: 8px; font-variant-numeric: tabular-nums; }  /* チーム名・タイム・順位を列で揃える（ChatGPT 12回目 軽い） */
     .ed-team-row .tt { text-align: right; }
-    .ed-day-head { font-size: 13px; font-weight: 700; color: #e53e3e; margin: 10px 0 2px 0; }
+    .ed-day-head { font-size: 13px; font-weight: 700; color: var(--brand-text); margin: 10px 0 2px 0; }
     .leg-row { display: flex; align-items: baseline; gap: 8px; padding: 6px 0; border-bottom: 1px dashed rgba(0,0,0,0.06); font-size: 14px; }
     [data-theme="dark"] .leg-row { border-bottom-color: rgba(255,255,255,0.06); }
     .leg-row:last-child { border-bottom: none; }
@@ -240,7 +236,7 @@
     .leg-time { font-family: 'SF Mono', 'Consolas', monospace; font-weight: 600; }
     .leg-rank { width: 52px; text-align: right; font-size: 13px; color: var(--text-muted); flex-shrink: 0; }
     [data-theme="dark"] .leg-no, [data-theme="dark"] .leg-rank { color: var(--text-muted); }
-    .ed-link { display: inline-block; margin-top: 10px; font-size: 13px; color: #e53e3e; }
+    .ed-link { display: inline-block; margin-top: 10px; font-size: 13px; color: var(--brand-text); }
 </style>
 {% endblock %}
 

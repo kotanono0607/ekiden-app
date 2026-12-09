@@ -9,11 +9,7 @@
     }
 
     .stats-header {
-        background: linear-gradient(135deg, #0ea5e9 0%, #06b6d4 100%);
-        color: white;
-        padding: 20px 16px;
-        margin: -1rem -12px 16px -12px;
-        text-align: center;
+        background: none; color: var(--text-color); padding: 2px 2px 10px; margin: 0 0 14px 0; border-radius: 0; border-bottom: 2px solid var(--brand); text-align: left;
     }
 
     .stats-header h1 {
@@ -44,7 +40,7 @@
         line-height: 1.2;
     }
 
-    .stat-value.primary { color: #3b82f6; }
+    .stat-value.primary { color: var(--brand-text); }
     .stat-value.success { color: var(--fgx-10b981); }
     .stat-value.info { color: var(--fgx-06b6d4); }
     .stat-value.warning { color: var(--fgx-f59e0b); }
@@ -75,7 +71,7 @@
     }
 
     .chart-title i {
-        color: #3b82f6;
+        color: var(--brand-text);
     }
 
     .chart-container {
@@ -133,7 +129,7 @@
 
     .record-event {
         background: var(--bg-dbeafe);
-        color: var(--fgx-2563eb, #2563eb);
+        color: var(--fgx-2563eb, var(--brand));
         padding: 2px 8px;
         border-radius: 10px;
         font-size: 13px;
@@ -144,7 +140,7 @@
         font-family: monospace;
         font-weight: bold;
         font-size: 1.1rem;
-        color: #3b82f6;
+        color: var(--brand-text);
     }
 
     /* 空状態 */

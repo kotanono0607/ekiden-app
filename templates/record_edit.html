@@ -5,11 +5,7 @@
 {% block extra_css %}
 <style>
     .form-header {
-        background: linear-gradient(135deg, #ed8936 0%, #dd6b20 100%);
-        color: white;
-        padding: 20px 16px;
-        margin: 0 -12px 0 -12px;
-        text-align: center;
+        background: none; color: var(--text-color); padding: 2px 2px 10px; margin: 0 0 14px 0; border-radius: 0; border-bottom: 2px solid var(--brand); text-align: left;
     }
     .form-header h5 {
         margin: 0;
@@ -120,20 +116,20 @@
     .type-btn.selected {
         border-color: #c05621;
         background: rgba(237, 137, 54, 0.1);
-        color: #dd6b20;
+        color: var(--brand-text);
     }
     .type-btn.ekiden.selected {
         border-color: #c05621;
         background: rgba(237, 137, 54, 0.1);
-        color: #DD6B20;
+        color: var(--brand-text);
     }
     .type-btn.track.selected {
-        border-color: #3182CE;
+        border-color: var(--brand);
         background: rgba(49, 130, 206, 0.1);
         color: var(--fg-2b6cb0);
     }
     .type-btn.road.selected {
-        border-color: #38A169;
+        border-color: var(--brand);
         background: rgba(56, 161, 105, 0.1);
         color: var(--fg-2f855a);
     }
@@ -163,7 +159,7 @@
     .event-btn.selected {
         border-color: #c05621;
         background: rgba(237, 137, 54, 0.1);
-        color: #dd6b20;
+        color: var(--brand-text);
     }
 
     /* 区間グリッド */
@@ -190,7 +186,7 @@
     .section-btn.selected {
         border-color: #c05621;
         background: rgba(237, 137, 54, 0.1);
-        color: #DD6B20;
+        color: var(--brand-text);
     }
 
     /* 入力グループ */
@@ -280,7 +276,7 @@
     .distance-preset-btn.selected {
         border-color: #c05621;
         background: rgba(237, 137, 54, 0.1);
-        color: #dd6b20;
+        color: var(--brand-text);
     }
 
     /* ペース表示 */
@@ -298,7 +294,7 @@
     .pace-value {
         font-size: 20px;
         font-weight: 600;
-        color: #dd6b20;
+        color: var(--brand-text);
         font-family: 'SF Mono', 'Consolas', monospace;
     }
     .pace-label {
@@ -578,7 +574,7 @@
         <a href="/player/{{ record.player_id }}" class="btn btn-outline-secondary submit-btn">
             キャンセル
         </a>
-        <button type="submit" class="btn btn-warning submit-btn text-white">
+        <button type="submit" class="btn btn-primary submit-btn">
             <i class="bi bi-check-lg"></i> 更新
         </button>
     </div>

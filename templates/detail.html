@@ -6,11 +6,7 @@
 <style>
     /* モバイルファースト */
     .profile-header {
-        text-align: center;
-        padding: 20px 16px;
-        background: linear-gradient(135deg, #3b82f6 0%, #7c6fe0 100%);
-        color: white;
-        margin: 0 -12px 0 -12px;
+        background: none; color: var(--text-color); padding: 2px 2px 10px; margin: 0 0 14px 0; border-radius: 0; border-bottom: 2px solid var(--brand); text-align: center;
     }
 
     /* フローティング記録追加ボタン */
@@ -20,7 +16,7 @@
         right: 16px;
         width: 56px;
         height: 56px;
-        background: linear-gradient(135deg, #3b82f6 0%, #7c6fe0 100%);
+        background: var(--brand);
         border-radius: 50%;
         box-shadow: 0 4px 12px rgba(116, 185, 255, 0.4);
         display: flex;
@@ -98,7 +94,7 @@
         font-size: 13px;
     }
     .profile-tag.active {
-        background: #48BB78;
+        background: var(--brand);
     }
 
     .section-card {
@@ -164,7 +160,7 @@
     .pb-time {
         font-size: 14px;
         font-weight: 700;
-        color: #3182ce;
+        color: var(--brand-text);
         font-family: 'SF Mono', 'Consolas', monospace;
     }
 
@@ -182,7 +178,7 @@
     .stat-number {
         font-size: 28px;
         font-weight: 700;
-        color: #3182ce;
+        color: var(--brand-text);
     }
     .stat-number .unit {
         font-size: 14px;
@@ -230,7 +226,7 @@
         padding: 1px 5px;
     }
     .record-event {
-        background: #3182ce;
+        background: var(--brand);
         color: white;
         padding: 2px 8px;
         border-radius: 4px;
@@ -309,7 +305,7 @@
     }
     .record-rank {
         font-size: 13px;
-        color: #E53E3E;
+        color: var(--brand-text);
         font-weight: 600;
         white-space: nowrap;
     }
@@ -344,7 +340,7 @@
         gap: 6px;
     }
     .action-btn.primary {
-        background: #3182ce;
+        background: var(--brand);
         color: white;
     }
     .action-btn.secondary {
@@ -359,7 +355,7 @@
         padding: 12px;
         background: var(--bg-color);
         border-radius: 8px;
-        border-left: 3px solid #3182ce;
+        border-left: 3px solid var(--brand);
     }
 
     .back-link {
@@ -402,8 +398,8 @@
         color: var(--text-color);
     }
     .record-tab.active {
-        color: #3182ce;
-        border-bottom-color: #3182ce;
+        color: var(--brand-text);
+        border-bottom-color: var(--brand);
     }
     .record-tab .badge {
         font-size: 13px;
@@ -414,7 +410,7 @@
         margin-left: 4px;
     }
     .record-tab.active .badge {
-        background: #3182ce;
+        background: var(--brand);
         color: white;
     }
     .record-panel {
@@ -438,11 +434,11 @@
         color: white;
     }
     .type-badge.track {
-        background: #E53E3E;
+        background: var(--brand);
         color: white;
     }
     .type-badge.road {
-        background: #38A169;
+        background: var(--brand);
         color: white;
     }
 
@@ -692,7 +688,7 @@
                     {% elif record.race_type == 'ロード' %}
                     <span class="type-badge road">ロード</span>
                     {% elif record.race_type %}
-                    <span class="type-badge" style="background:#718096;color:#fff;">{{ record.race_type }}</span>
+                    <span class="type-badge" style="background:var(--brand);color:#fff;">{{ record.race_type }}</span>
                     {% endif %}
                 </div>
                 {% if record.race_type == '駅伝' and record.race_name and record.section %}

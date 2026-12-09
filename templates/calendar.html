@@ -5,11 +5,7 @@
 {% block extra_css %}
 <style>
     .page-header {
-        background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
-        color: white;
-        padding: 24px 16px;
-        margin: -1rem -12px 16px -12px;
-        text-align: center;
+        background: none; color: var(--text-color); padding: 2px 2px 10px; margin: 0 0 14px 0; border-radius: 0; border-bottom: 2px solid var(--brand); text-align: left;
     }
     .page-header h4 {
         margin: 0;
@@ -81,7 +77,7 @@
         font-size: 22px;
         margin-bottom: 6px;
     }
-    .quick-action-btn.primary i { color: #3b82f6; }
+    .quick-action-btn.primary i { color: var(--brand-text); }
     .quick-action-btn.success i { color: var(--fgx-10b981); }
     .quick-action-btn.info i { color: var(--fgx-06b6d4); }
     .quick-action-btn.secondary i { color: #6b7280; }
@@ -116,7 +112,7 @@
         border-bottom: 1px solid var(--border-color);
     }
     .calendar-day-header.sun { color: #ef4444; }
-    .calendar-day-header.sat { color: #3b82f6; }
+    .calendar-day-header.sat { color: var(--brand-text); }
 
     .calendar-day {
         min-height: 72px;
@@ -131,7 +127,7 @@
         border-right: none;
     }
     .calendar-day:hover {
-        background: rgba(59, 130, 246, 0.05);
+        background: rgba(107, 58, 58, 0.05);
     }
     .calendar-day.empty {
         background: var(--bg-f8fafc);
@@ -141,10 +137,10 @@
         background: rgba(0,0,0,0.2);
     }
     .calendar-day.today {
-        background: rgba(59, 130, 246, 0.1);
+        background: rgba(107, 58, 58, 0.1);
     }
     .calendar-day.today .day-number {
-        background: #3b82f6;
+        background: var(--brand);
         color: white;
         width: 28px;
         height: 28px;
@@ -161,7 +157,7 @@
         margin-bottom: 4px;
     }
     .calendar-day.sun .day-number { color: #ef4444; }
-    .calendar-day.sat .day-number { color: #3b82f6; }
+    .calendar-day.sat .day-number { color: var(--brand-text); }
     .calendar-day.today .day-number { color: white; }
 
     /* イベントドット */
@@ -182,17 +178,17 @@
         color: white;
         font-weight: 500;
     }
-    .day-event.practice { background: linear-gradient(135deg, #10b981, #059669); }
-    .day-event.race { background: linear-gradient(135deg, #ef4444, #dc2626); }
-    .day-event.camp { background: linear-gradient(135deg, #f59e0b, #d97706); }
-    .day-event.rest { background: linear-gradient(135deg, #6b7280, #4b5563); }
-    .day-event.other { background: linear-gradient(135deg, #8b5cf6, #7c3aed); }
+    .day-event.practice { background: #059669; }
+    .day-event.race { background: var(--brand); }
+    .day-event.camp { background: #b45309; }
+    .day-event.rest { background: #4b5563; }
+    .day-event.other { background: #475569; }
 
     .day-log {
         font-size: 11px;  /* マスの中の札だけは小さいまま（13px だと1字も出ない・12-03） */
         padding: 2px 3px;
         border-radius: 4px;
-        background: linear-gradient(135deg, #3b82f6, #2563eb);
+        background: var(--brand);
         color: white;
         white-space: normal;
         word-break: break-all;
@@ -240,7 +236,7 @@
     .legend-dot.race { background: #ef4444; }
     .legend-dot.camp { background: #b45309; }
     .legend-dot.rest { background: #6b7280; }
-    .legend-dot.log { background: #3b82f6; }
+    .legend-dot.log { background: var(--brand); }
 
     /* モーダル */
     .modal-content {
@@ -248,7 +244,7 @@
         border: none;
     }
     .modal-header {
-        background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+        background: var(--brand);
         color: white;
         border-radius: 16px 16px 0 0;
         border: none;
@@ -295,15 +291,15 @@
         transition: all 0.15s;
     }
     .modal-action-btn.primary {
-        background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+        background: var(--brand);
         color: white;
     }
     .modal-action-btn.success {
-        background: linear-gradient(135deg, #10b981, #059669);
+        background: #059669;
         color: white;
     }
     .modal-action-btn.info {
-        background: linear-gradient(135deg, #06b6d4, #0891b2);
+        background: var(--brand);
         color: white;
     }
     .modal-action-btn:hover {
@@ -336,7 +332,7 @@
         border-radius: 6px;
         padding: 8px 10px;
         margin-bottom: 6px;
-        border-left: 3px solid #667eea;
+        border-left: 3px solid var(--brand);
     }
     [data-theme="dark"] .menu-preview-item {
         background: rgba(255,255,255,0.08);
@@ -346,7 +342,7 @@
     }
     .menu-preview-type {
         font-size: 13px;
-        color: #667eea;
+        color: var(--brand-text);
         font-weight: 600;
     }
     .menu-preview-name {
@@ -539,7 +535,7 @@ const typeColors = {
     'race': '#ef4444',
     'camp': '#f59e0b',
     'rest': '#6b7280',
-    'other': '#8b5cf6'
+    'other': '#475569'
 };
 
 // メニュープレビューを生成
@@ -629,7 +625,7 @@ function openDayMenu(dateStr) {
         html += `<div class="event-list-item">
             <div>
                 <span class="event-list-title">${log.title}</span>
-                <span class="event-type-badge" style="background: #3b82f6">練習日誌</span>
+                <span class="event-type-badge" style="background: var(--brand)">練習日誌</span>
             </div>
         </div>`;
 

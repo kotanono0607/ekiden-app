@@ -5,11 +5,7 @@
 {% block extra_css %}
 <style>
     .form-header {
-        background: linear-gradient(135deg, #ecc94b 0%, #d69e2e 100%);
-        color: white;
-        padding: 20px 16px;
-        margin: 0 -12px 0 -12px;
-        text-align: center;
+        background: none; color: var(--text-color); padding: 2px 2px 10px; margin: 0 0 14px 0; border-radius: 0; border-bottom: 2px solid var(--brand); text-align: left;
     }
     .form-header h5 {
         margin: 0;
@@ -51,7 +47,7 @@
         border: 1px solid var(--border-color);
     }
     .form-control:focus, .form-select:focus {
-        border-color: #ecc94b;
+        border-color: var(--brand);
         box-shadow: 0 0 0 3px rgba(236, 201, 75, 0.15);
         background-color: var(--input-bg);
         color: var(--text-color);
@@ -84,7 +80,7 @@
         font-size: 16px;
         font-weight: 600;
         border-radius: 8px;
-        background: linear-gradient(135deg, #ecc94b 0%, #d69e2e 100%);
+        background: var(--brand);
         border: none;
         color: white;
     }
@@ -103,10 +99,10 @@
         transition: all 0.15s;
     }
     .type-btn:hover {
-        border-color: #ecc94b;
+        border-color: var(--brand);
     }
     .type-btn.selected {
-        border-color: #ecc94b;
+        border-color: var(--brand);
         background: rgba(236, 201, 75, 0.1);
     }
     .type-btn i {
@@ -138,16 +134,16 @@
         color: white;
     }
     .importance-btn[data-value="A"].selected {
-        background: #e53e3e;
-        border-color: #e53e3e;
+        background: var(--brand);
+        border-color: var(--brand);
     }
     .importance-btn[data-value="B"].selected {
-        background: #ecc94b;
-        border-color: #ecc94b;
+        background: var(--brand);
+        border-color: var(--brand);
     }
     .importance-btn[data-value="C"].selected {
-        background: #4299e1;
-        border-color: #4299e1;
+        background: var(--brand);
+        border-color: var(--brand);
     }
     @media (min-width: 768px) {
         .submit-area {

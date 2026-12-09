@@ -16,7 +16,7 @@
         color: var(--text-color);
         margin-bottom: 12px;
         padding-bottom: 8px;
-        border-bottom: 2px solid #667eea;
+        border-bottom: 2px solid var(--brand);
     }
     /* 出欠スタイル */
     .player-row {
@@ -57,8 +57,8 @@
         transition: all 0.15s;
         color: var(--text-muted);
     }
-    .status-btn:hover { border-color: #667eea; }
-    .status-btn.active { background: #667eea; border-color: #667eea; color: white; }
+    .status-btn:hover { border-color: var(--brand); }
+    .status-btn.active { background: var(--brand); border-color: var(--brand); color: white; }
     .status-btn.present.active { background: #047857; border-color: #047857; }
     .status-btn.absent.active { background: #ef4444; border-color: #ef4444; }
     .status-btn.clear { color: var(--text-muted); }
@@ -124,10 +124,10 @@
         color: var(--text-muted);
         transition: all 0.15s;
     }
-    .menu-type-tab:hover { border-color: #667eea; }
+    .menu-type-tab:hover { border-color: var(--brand); }
     .menu-type-tab.active {
-        background: #667eea;
-        border-color: #667eea;
+        background: var(--brand);
+        border-color: var(--brand);
         color: white;
     }
     .menu-form { display: none; }
@@ -169,8 +169,8 @@
         transition: all 0.15s;
     }
     .lap-input:focus, .time-input:focus {
-        border-color: #667eea;
-        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2);
+        border-color: var(--brand);
+        box-shadow: 0 0 0 3px rgba(107, 58, 58, 0.2);
         outline: none;
     }
     .lap-input.filled, .time-input.filled {
@@ -263,12 +263,12 @@
         -webkit-tap-highlight-color: transparent;
     }
     .numpad-btn:active {
-        background: #667eea;
+        background: var(--brand);
         color: white;
         transform: scale(0.95);
     }
     .numpad-btn.action {
-        background: #667eea;
+        background: var(--brand);
         color: white;
     }
     .numpad-btn.action:active {
@@ -314,7 +314,7 @@
         margin-top: 12px;
     }
     .added-menu-item {
-        background: rgba(102, 126, 234, 0.1);
+        background: rgba(107, 58, 58, 0.1);
         border-radius: 8px;
         padding: 10px 12px;
         margin-bottom: 6px;
@@ -327,7 +327,7 @@
     }
     .added-menu-type {
         font-size: 13px;
-        color: #667eea;
+        color: var(--brand-text);
         margin-bottom: 2px;
     }
     .added-menu-name {
@@ -347,7 +347,7 @@
     }
     /* グループ選択スタイル */
     .group-selector {
-        background: rgba(102, 126, 234, 0.05);
+        background: rgba(107, 58, 58, 0.05);
         border-radius: 8px;
         padding: 10px;
         margin-bottom: 12px;
@@ -373,7 +373,7 @@
         border-color: #b45309;
         color: white;
     }
-    .group-btn.group-a.active { background: #3b82f6; border-color: #3b82f6; }
+    .group-btn.group-a.active { background: var(--brand); border-color: var(--brand); }
     .group-btn.group-b.active { background: #047857; border-color: #047857; }
     .group-btn.group-c.active { background: #b45309; border-color: #b45309; }
     .member-selector {
@@ -398,10 +398,10 @@
         cursor: pointer;
         color: var(--text-color);
     }
-    .member-check:hover { border-color: #667eea; }
+    .member-check:hover { border-color: var(--brand); }
     .member-check.selected {
-        background: rgba(102, 126, 234, 0.2);
-        border-color: #667eea;
+        background: rgba(107, 58, 58, 0.2);
+        border-color: var(--brand);
     }
     .member-check input { display: none; }
 
@@ -423,8 +423,8 @@
         transform: translateY(0);
     }
     .autosave-indicator.saving {
-        background: rgba(102, 126, 234, 0.2);
-        color: #667eea;
+        background: rgba(107, 58, 58, 0.2);
+        color: var(--brand-text);
     }
     .autosave-indicator.saved {
         background: rgba(16, 185, 129, 0.2);

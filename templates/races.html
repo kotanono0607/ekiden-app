@@ -56,11 +56,11 @@
         color: white;
     }
     .type-badge.track {
-        background: #3182CE;
+        background: var(--brand);
         color: white;
     }
     .type-badge.road {
-        background: #38A169;
+        background: var(--brand);
         color: white;
     }
     .race-meta {
@@ -123,7 +123,7 @@
         background: var(--border-color);
     }
     .filter-tab.active {
-        background: #3182ce;
+        background: var(--brand);
         color: white;
     }
     .filter-tab .count {
@@ -191,7 +191,7 @@
                 {% elif race.race_type == 'ロード' %}
                 <span class="type-badge road">ロード</span>
                 {% elif race.race_type %}
-                <span class="type-badge" style="background: #718096; color: white;">{{ race.race_type }}</span>
+                <span class="type-badge" style="background: var(--brand); color: white;">{{ race.race_type }}</span>
                 {% endif %}
                 <i class="bi bi-chevron-right" style="color: var(--text-muted); margin-left: 4px;"></i>
             </div>

@@ -10,15 +10,15 @@
     .ps-best { font-family: ui-monospace, monospace; font-weight: 700; color: var(--fg-b45309); }
     .ps-sub { font-size: 13px; color: var(--text-muted); }
     .ps-fy { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
-    .ps-fy span { font-size: 13px; background: rgba(59,130,246,0.08); border-radius: 8px; padding: 2px 8px; font-variant-numeric: tabular-nums; }
+    .ps-fy span { font-size: 13px; background: rgba(107, 58, 58,0.08); border-radius: 8px; padding: 2px 8px; font-variant-numeric: tabular-nums; }
     .ps-table { font-size: 13px; font-variant-numeric: tabular-nums; margin: 0; }
     .ps-table td { vertical-align: top; white-space: nowrap; }
     .ps-table tr.ps-race td { white-space: normal; border-bottom: 0; padding-bottom: 0; color: var(--text-muted); font-size: 12px; }  /* 大会名は別の行・数の欄を広く（穴のまとめ8回目 10） */
     .ps-faster { color: #059669; }
     .ps-more > summary { font-size: 13px; color: var(--fg-2b6cb0); cursor: pointer; margin-top: 6px; }
     .ps-jump { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-    .ps-jump a { font-size: 13px; padding: 4px 10px; border-radius: 14px; background: rgba(59,130,246,0.10); text-decoration: none; }
-    .ps-slower { color: #dc2626; }
+    .ps-jump a { font-size: 13px; padding: 4px 10px; border-radius: 14px; background: rgba(107, 58, 58,0.10); text-decoration: none; }
+    .ps-slower { color: var(--brand-text); }
 </style>
 {% endblock %}
 
@@ -77,7 +77,7 @@
         new Chart(c, {
             type: 'line',
             // 横軸＝本当の日付の間隔（穴のまとめ4回目 15）＝日付を数（ミリ秒）にして linear の軸に置く
-            data: { datasets: [{ data: d.map(x => ({ x: Date.parse(String(x.d).slice(0, 10)), y: x.s })), borderColor: '#3b82f6', backgroundColor: '#3b82f6', pointRadius: 3, tension: 0 }] },
+            data: { datasets: [{ data: d.map(x => ({ x: Date.parse(String(x.d).slice(0, 10)), y: x.s })), borderColor: '#b35c5c', backgroundColor: '#b35c5c', pointRadius: 3, tension: 0 }] },
             options: { maintainAspectRatio: false, plugins: { legend: { display: false },
                 tooltip: { callbacks: { title: it => String(d[it[0].dataIndex].d).slice(0, 10), label: i => fmt(i.parsed.y) + '　' + (d[i.dataIndex].r || '') } } },
                 scales: { y: { reverse: true, ticks: { callback: v => fmt(v), font: { size: 12 }, color: dark ? '#cbd5e1' : '#4a5568' } },

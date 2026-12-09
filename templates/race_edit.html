@@ -5,11 +5,7 @@
 {% block extra_css %}
 <style>
     .form-header {
-        background: linear-gradient(135deg, #ed8936 0%, #dd6b20 100%);
-        color: white;
-        padding: 20px 16px;
-        margin: 0 -12px 0 -12px;
-        text-align: center;
+        background: none; color: var(--text-color); padding: 2px 2px 10px; margin: 0 0 14px 0; border-radius: 0; border-bottom: 2px solid var(--brand); text-align: left;
     }
     .form-header h5 {
         margin: 0;
@@ -137,16 +133,16 @@
         color: white;
     }
     .importance-btn[data-value="A"].selected {
-        background: #e53e3e;
-        border-color: #e53e3e;
+        background: var(--brand);
+        border-color: var(--brand);
     }
     .importance-btn[data-value="B"].selected {
-        background: #ecc94b;
-        border-color: #ecc94b;
+        background: var(--brand);
+        border-color: var(--brand);
     }
     .importance-btn[data-value="C"].selected {
-        background: #4299e1;
-        border-color: #4299e1;
+        background: var(--brand);
+        border-color: var(--brand);
     }
     @media (min-width: 768px) {
         .submit-area {
@@ -260,7 +256,7 @@
         <a href="/races" class="btn btn-outline-secondary submit-btn">
             キャンセル
         </a>
-        <button type="submit" class="btn btn-warning submit-btn text-white">
+        <button type="submit" class="btn btn-primary submit-btn">
             <i class="bi bi-check-lg"></i> 更新
         </button>
     </div>

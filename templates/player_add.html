@@ -5,11 +5,7 @@
 {% block extra_css %}
 <style>
     .form-header {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        color: white;
-        padding: 20px 16px;
-        margin: 0 -12px 0 -12px;
-        text-align: center;
+        background: none; color: var(--text-color); padding: 2px 2px 10px; margin: 0 0 14px 0; border-radius: 0; border-bottom: 2px solid var(--brand); text-align: left;
     }
     .form-header h5 {
         margin: 0;
@@ -51,8 +47,8 @@
         border: 1px solid var(--border-color);
     }
     .form-control:focus, .form-select:focus {
-        border-color: #667eea;
-        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.15);
+        border-color: var(--brand);
+        box-shadow: 0 0 0 3px rgba(107, 58, 58, 0.15);
         background-color: var(--input-bg);
         color: var(--text-color);
     }

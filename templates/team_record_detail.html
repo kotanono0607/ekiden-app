@@ -5,13 +5,9 @@
 {% block extra_css %}
 <style>
     .record-header {
-        background: linear-gradient(135deg, #e53e3e 0%, #c53030 100%);
-        color: white;
-        padding: 24px 16px;
-        margin: 0 -12px 0 -12px;
-        text-align: center;
+        background: none; color: var(--text-color); padding: 2px 2px 10px; margin: 0 0 14px 0; border-radius: 0; border-bottom: 2px solid var(--brand); text-align: left;
     }
-    .record-header.is-unknown { background: linear-gradient(135deg, #718096 0%, #4a5568 100%); }  /* 総合が不明＝灰色（赤はエラーに見える・ChatGPT 12回目 軽い） */
+    .record-header.is-unknown { background: none; }  /* 総合が不明＝灰色（赤はエラーに見える・ChatGPT 12回目 軽い） */
     .record-header h5 {
         margin: 0 0 8px 0;
         font-size: 18px;
@@ -95,7 +91,7 @@
         width: 40px;
         height: 40px;
         line-height: 40px;
-        background: linear-gradient(135deg, #e53e3e, #c53030);
+        background: var(--brand);
         color: white;
         border-radius: 50%;
         font-weight: 700;
@@ -136,7 +132,7 @@
         font-size: 13px;
         color: var(--text-muted);
     }
-    .section-rank.top { color: #fff; background: #d69e2e; border-radius: 6px; padding: 0 6px; font-weight: 700; display: inline-block; }  /* 区間賞だけ目立たせる（穴のまとめ8回目 5） */
+    .section-rank.top { color: #fff; background: var(--brand); border-radius: 6px; padding: 0 6px; font-weight: 700; display: inline-block; }  /* 区間賞だけ目立たせる（穴のまとめ8回目 5） */
     .legs-part { font-size: 13px; color: var(--text-muted); padding: 8px 12px; border-bottom: 1px solid rgba(0,0,0,0.06); }
     .section-pace {
         font-size: 13px;
@@ -179,8 +175,8 @@
         transition: all 0.2s;
     }
     .add-section-btn:hover {
-        border-color: #e53e3e;
-        color: #e53e3e;
+        border-color: var(--brand);
+        color: var(--brand-text);
         background: var(--bg-fff5f5);
     }
 
@@ -217,8 +213,8 @@
 <div class="record-header{% if legs_part and legs_part.kind == 'same' %} is-unknown{% endif %}">
     <h5>{% if record.edition %}第{{ record.edition }}回 {% endif %}{% if race %}{{ race.race_name }}{% else %}{{ record.race_id }}{% endif %}</h5>
     <div class="record-time">{% if legs_part and legs_part.kind == 'same' %}総合タイム 不明{% elif record.total_time %}{{ record.total_time|st }}{% elif legs_sum %}{{ legs_sum|st }}{% else %}-{% endif %}</div>
-    {% if not record.total_time and legs_sum %}<div class="legs-note" style="color:#fff;opacity:.9;">区間の合計（チームの時間は未登録）</div>{% endif %}
-    {% if legs_part and legs_part.kind == 'same' %}<div class="legs-note" style="color:#fff;opacity:.95;">記録のある{{ legs_part.n }}区の合計 {{ record.total_time|st }}（{{ legs_part.miss }}区の記録が無く、総合ではない）</div>{% endif %}
+    {% if not record.total_time and legs_sum %}<div class="legs-note" style="color:var(--fgx-ed8936);opacity:.9;">区間の合計（チームの時間は未登録）</div>{% endif %}
+    {% if legs_part and legs_part.kind == 'same' %}<div class="legs-note" style="color:var(--fgx-ed8936);opacity:.95;">記録のある{{ legs_part.n }}区の合計 {{ record.total_time|st }}（{{ legs_part.miss }}区の記録が無く、総合ではない）</div>{% endif %}
     {% if record.rank %}
     <div class="record-rank">
         <i class="bi bi-trophy"></i> {{ record.rank }}位
