@@ -34,8 +34,8 @@
         font-size: 13px;
         padding: 2px 6px;
         border-radius: 4px;
-        background: #e2e8f0;
-        color: #475569;
+        background: var(--bg-e2e8f0);
+        color: var(--fg-475569);
         white-space: nowrap;
         min-width: 32px;
         text-align: center;
@@ -75,7 +75,7 @@
         border-color: #667eea;
         color: white;
     }
-    .status-btn.present.active { background: #10b981; border-color: #10b981; }
+    .status-btn.present.active { background: #047857; border-color: #047857; }
     .status-btn.absent.active { background: #ef4444; border-color: #ef4444; }
     .status-btn.clear { color: var(--text-muted); }
     .status-btn.clear:hover { border-color: #9ca3af; }
@@ -114,7 +114,7 @@
         font-weight: 600;
         font-size: 16px;
     }
-    .summary-item.present .summary-count { color: #10b981; }
+    .summary-item.present .summary-count { color: var(--fgx-10b981); }
     .summary-item.absent .summary-count { color: #ef4444; }
     .summary-item.unset .summary-count { color: var(--text-muted); }
     .ask-box { border: 1px solid #10b981; background: rgba(16,185,129,0.08); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 14px; }
@@ -176,9 +176,9 @@
     }
     .hide-old .old-player { display: none !important; }
     /* 選んだ色を揃える＝出席 緑・欠席 赤・未回答 灰（出欠・日誌の新規・日誌の詳細で同じ・穴のまとめ4回目 8） */
-    .status-btn.present.active { background: #10b981; border-color: #10b981; color: #fff; }
+    .status-btn.present.active { background: #047857; border-color: #047857; color: #fff; }
     .status-btn.absent.active { background: #ef4444; border-color: #ef4444; color: #fff; }
-    .status-btn.clear.active { background: #e5e7eb; border-color: #9ca3af; color: #374151; border-style: solid; }
+    .status-btn.clear.active { background: var(--bg-e5e7eb); border-color: #9ca3af; color: var(--fg-374151); border-style: solid; }
     /* 名前を切らない・1字ずつ縦に折れない（助っ人も・穴のまとめ4回目 7） */
     /* ボタンは縮めない・字を縦に折らない／長い区分の印（★チーム外（助っ人））は印の中で折る（ChatGPT 5回目・12-03） */
     .status-btns { flex-shrink: 0; }
@@ -264,7 +264,7 @@
     <span id="undoMsg"></span>
     <button type="button" class="btn btn-outline-secondary btn-sm ms-2" onclick="undoBulk()"><i class="bi bi-arrow-counterclockwise"></i> 元に戻す</button>
 </div>
-<div class="d-none" id="unsavedNote" style="font-size:13px;color:#b45309;margin:4px 0;"><i class="bi bi-exclamation-circle"></i> まだ保存していません（下の『保存』で入ります）</div>
+<div class="d-none" id="unsavedNote" style="font-size:13px;color:var(--fg-b45309);margin:4px 0;"><i class="bi bi-exclamation-circle"></i> まだ保存していません（下の『保存』で入ります）</div>
 
 <form method="POST" action="{{ url_for('attendance_save') }}"><input type="hidden" name="merge" value="1"><input type="hidden" name="orig_guests" value="{% for g in guests %}{{ g.name }}:{{ g.status }}{% if not loop.last %}|{% endif %}{% endfor %}">{# 2人が同じ日を同時に入れても、相手の分を消さない（変えた人だけ書く・ChatGPT 14回目） #}
     <input type="hidden" name="date" value="{{ date }}">

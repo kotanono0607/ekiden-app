@@ -410,6 +410,7 @@
         padding: 2px 6px;
         border-radius: 10px;
         background: var(--bg-color);
+        color: var(--text-color);
         margin-left: 4px;
     }
     .record-tab.active .badge {
@@ -433,7 +434,7 @@
         margin-right: 6px;
     }
     .type-badge.ekiden {
-        background: #ED8936;
+        background: #c05621;
         color: white;
     }
     .type-badge.track {
@@ -452,7 +453,7 @@
     }
     .record-section {
         font-size: 13px;
-        color: #ED8936;
+        color: var(--fgx-ed8936);
         font-weight: 600;
     }
 
@@ -565,7 +566,7 @@
                 <div class="pb-event">{{ ev }}</div>
                 <div class="pb-time">{{ pb.time|st }}</div>
                 <div class="pb-event" style="margin-top:2px">{{ pb.date }}</div>
-                {% if pb.gap == 'pb' %}<div class="pb-event" style="color:#2f855a;font-weight:700;">自己ベスト</div>{% elif pb.gap %}<div class="pb-event" style="color:#9c4221;font-weight:600;">自己ベストまで あと{{ pb.gap }}</div>{% endif %}
+                {% if pb.gap == 'pb' %}<div class="pb-event" style="color:var(--fg-2f855a);font-weight:700;">自己ベスト</div>{% elif pb.gap %}<div class="pb-event" style="color:var(--fg-9c4221);font-weight:600;">自己ベストまで あと{{ pb.gap }}</div>{% endif %}
                 {% if pb.race %}<div class="pb-race" title="{{ pb.race }}">{{ pb.race }}</div>{% endif %}
             </div>
             {% endfor %}

@@ -33,13 +33,13 @@
         display: grid;
         grid-template-columns: repeat(3, 1fr);
         gap: 1px;
-        background: #e2e8f0;
+        background: var(--bg-e2e8f0);
         border-radius: 12px;
         overflow: hidden;
         margin: 16px 0;
     }
     .stats-item {
-        background: white;
+        background: var(--bg-white);
         padding: 16px 12px;
         text-align: center;
     }
@@ -52,11 +52,11 @@
     .stats-value {
         font-size: 16px;
         font-weight: 600;
-        color: #2d3748;
+        color: var(--fg-2d3748);
     }
 
     .section-card {
-        background: white;
+        background: var(--bg-white);
         border-radius: 12px;
         margin: 16px 0;
         box-shadow: 0 1px 3px rgba(0,0,0,0.08);
@@ -66,7 +66,7 @@
         padding: 12px 16px;
         font-size: 14px;
         font-weight: 600;
-        color: #4a5568;
+        color: var(--fg-4a5568);
         border-bottom: 1px solid #e2e8f0;
         display: flex;
         align-items: center;
@@ -111,7 +111,7 @@
     .section-player {
         font-weight: 600;
         font-size: 15px;
-        color: #2d3748;
+        color: var(--fg-2d3748);
     }
     .section-player a {
         color: inherit;
@@ -129,7 +129,7 @@
     .section-time {
         font-size: 18px;
         font-weight: 700;
-        color: #2d3748;
+        color: var(--fg-2d3748);
         font-family: 'SF Mono', 'Consolas', monospace;
     }
     .section-rank {
@@ -168,7 +168,7 @@
         display: block;
         width: 100%;
         padding: 14px;
-        background: #f7fafc;
+        background: var(--bg-f7fafc);
         border: 2px dashed #e2e8f0;
         border-radius: 10px;
         color: var(--text-muted);
@@ -181,7 +181,7 @@
     .add-section-btn:hover {
         border-color: #e53e3e;
         color: #e53e3e;
-        background: #fff5f5;
+        background: var(--bg-fff5f5);
     }
 
     /* モーダル */
@@ -203,8 +203,8 @@
         border-top: 1px solid #e2e8f0;
         padding: 16px 20px;
     }
-    .legs-note { font-size: 13px; color: #555; padding: 8px 16px 0; }
-    .legs-note.warn { color: #9a5b00; }
+    .legs-note { font-size: 13px; color: var(--fg-555); padding: 8px 16px 0; }
+    .legs-note.warn { color: var(--fg-9a5b00); }
 </style>
 {% endblock %}
 

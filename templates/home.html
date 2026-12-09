@@ -31,14 +31,14 @@
     .pb-row { display: flex; align-items: center; gap: 10px; background: var(--card-bg); border-radius: 10px;
               padding: 10px 12px; margin-bottom: 8px; color: var(--text-color); text-decoration: none; }
     .pb-row:hover { color: var(--text-color); }
-    .pb-icon { color: #f59e0b; font-size: 1.2rem; }
+    .pb-icon { color: var(--fgx-f59e0b); font-size: 1.2rem; }
     .pb-mark { display: flex; flex-direction: column; align-items: center; flex-shrink: 0; width: 3.6em; }
     .pb-mark small { font-size: 11px; color: var(--text-muted); white-space: nowrap; line-height: 1.2; }  /* 星・矢印に字を添える（穴のまとめ8回目 4） */
     .pb-main { flex: 1; min-width: 0; }
     .pb-name { font-weight: 700; }
     .pb-date { font-size: 13px; color: var(--text-muted); }  /* 日付は別の行＝大会名に2行を使う（ChatGPT 12回目 軽い） */
     .pb-sub { font-size: 13px; color: var(--text-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }  /* 長い大会名は2行まで（ChatGPT 8回目 ⑨） */
-    .pb-val { font-family: ui-monospace, monospace; font-weight: 700; color: #b45309; text-align: right; }  /* 橙を濃く（ChatGPT 11回目） */
+    .pb-val { font-family: ui-monospace, monospace; font-weight: 700; color: var(--fg-b45309); text-align: right; }  /* 橙を濃く（ChatGPT 11回目） */
     .pb-ev { font-size: 13px; color: var(--text-muted); text-align: right; }
 
     .race-card-h { background: var(--card-bg); border-radius: 12px; margin-bottom: 12px; overflow: hidden; }
@@ -52,7 +52,7 @@
                    padding: 2px 6px; min-width: 52px; text-align: center; }
     .entry-name { flex: 1; min-width: 0; }
     .entry-time { font-family: ui-monospace, monospace; font-weight: 600; }
-    .badge-pb { font-size: 13px; background: #f59e0b; color: #fff; border-radius: 6px; padding: 1px 5px; margin-left: 4px; }
+    .badge-pb { font-size: 13px; background: #b45309; color: #fff; border-radius: 6px; padding: 1px 5px; margin-left: 4px; }
     .badge-first { font-size: 13px; background: #64748b; color: #fff; border-radius: 6px; padding: 1px 5px; margin-left: 4px; }
 
     .more-links { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 18px 0 8px; }

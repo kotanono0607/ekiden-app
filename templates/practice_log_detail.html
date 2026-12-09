@@ -86,8 +86,8 @@
         font-size: 13px;
         padding: 2px 6px;
         border-radius: 4px;
-        background: #e2e8f0;
-        color: #475569;
+        background: var(--bg-e2e8f0);
+        color: var(--fg-475569);
         white-space: nowrap;
         min-width: 32px;
         text-align: center;
@@ -123,7 +123,7 @@
         border-color: #667eea;
         color: white;
     }
-    .status-btn.present.active { background: #10b981; border-color: #10b981; }
+    .status-btn.present.active { background: #047857; border-color: #047857; }
     .status-btn.absent.active { background: #ef4444; border-color: #ef4444; }
     .status-btn.clear { color: var(--text-muted); }
     .summary-inline {
@@ -134,7 +134,7 @@
     }
     .summary-inline span { color: var(--text-muted); }
     .summary-inline .count { font-weight: 600; }
-    .summary-inline .present { color: #10b981; }
+    .summary-inline .present { color: var(--fgx-10b981); }
     .summary-inline .absent { color: #ef4444; }
     /* Guest section */
     .guest-section {
@@ -200,8 +200,8 @@
         color: white;
         margin-bottom: 6px;
     }
-    .menu-type-badge.interval { background: #f59e0b; }
-    .menu-type-badge.tt { background: #10b981; }
+    .menu-type-badge.interval { background: #b45309; }
+    .menu-type-badge.tt { background: #047857; }
     .menu-name {
         font-size: 15px;
         font-weight: 600;
@@ -212,7 +212,7 @@
         font-size: 13px;
         color: var(--text-muted);
     }
-    .odd-val { font-size: 11px; background: #fed7d7; color: #9b2c2c; border-radius: 4px; padding: 0 5px; margin-left: 4px; }
+    .odd-val { font-size: 11px; background: var(--bg-fed7d7); color: var(--fg-9b2c2c); border-radius: 4px; padding: 0 5px; margin-left: 4px; }
     .bare-unit { font-size: 11px; color: var(--text-muted); font-weight: normal; margin-left: 2px; }
     .lap-table {
         width: 100%;
@@ -261,7 +261,7 @@
         color: var(--text-color);
     }
     .result-rank.gold { background: #fbbf24; color: #78350f; }
-    .result-rank.silver { background: #d1d5db; color: #374151; }
+    .result-rank.silver { background: #d1d5db; color: var(--fg-374151); }
     .result-rank.bronze { background: #d97706; color: white; }
     .result-player {
         flex: 1;
@@ -289,16 +289,16 @@
         color: white;
     }
     .menu-group-badge.group-a { background: #3b82f6; }
-    .menu-group-badge.group-b { background: #10b981; }
-    .menu-group-badge.group-c { background: #f59e0b; }
+    .menu-group-badge.group-b { background: #047857; }
+    .menu-group-badge.group-c { background: #b45309; }
     .menu-group-members {
         color: var(--text-muted);
         font-size: 13px;
     }
     /* 選んだ色を揃える＝出席 緑・欠席 赤・未回答 灰（出欠・日誌の新規・日誌の詳細で同じ・穴のまとめ4回目 8） */
-    .status-btn.present.active { background: #10b981; border-color: #10b981; color: #fff; }
+    .status-btn.present.active { background: #047857; border-color: #047857; color: #fff; }
     .status-btn.absent.active { background: #ef4444; border-color: #ef4444; color: #fff; }
-    .status-btn.clear.active { background: #e5e7eb; border-color: #9ca3af; color: #374151; border-style: solid; }
+    .status-btn.clear.active { background: var(--bg-e5e7eb); border-color: #9ca3af; color: var(--fg-374151); border-style: solid; }
     /* 名前を切らない・1字ずつ縦に折れない（助っ人も・穴のまとめ4回目 7） */
     .player-row .player-name { min-width: 6em; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
     .guest-row { flex-wrap: wrap; }
@@ -383,11 +383,11 @@
     {% for player in players %}{% set st = attendance_by_player.get(player.id|string, {}).status %}{% if st == '出席' %}{% set _ = present_names.append(player.name) %}{% elif st == '欠席' %}{% set _ = absent_names.append(player.name) %}{% endif %}{% endfor %}
     {% for guest in guests %}{% if guest.name %}{% if (guest.status or '出席') == '出席' %}{% set _ = present_names.append(guest.name ~ '（ゲスト）') %}{% elif guest.status == '欠席' %}{% set _ = absent_names.append(guest.name ~ '（ゲスト）') %}{% endif %}{% endif %}{% endfor %}
     <div class="att-view" style="font-size:14px;margin-bottom:8px;">
-        <div><span class="badge" style="background:#10b981;">出席 {{ present_names|length }}</span> {{ present_names|join('・') if present_names else 'まだ誰も入っていません' }}</div>
+        <div><span class="badge" style="background:#047857;">出席 {{ present_names|length }}</span> {{ present_names|join('・') if present_names else 'まだ誰も入っていません' }}</div>
         {% if absent_names %}<div style="margin-top:4px;"><span class="badge" style="background:#ef4444;">欠席 {{ absent_names|length }}</span> {{ absent_names|join('・') }}</div>{% endif %}
         {# 未回答＝出欠の頁と同じ人の範囲（直近2年に記録・出欠のある人＋この日に入れた人）で数える＝出欠の頁の数とそろう（ChatGPT 13回目 重い4） #}
         {% set answered = namespace(n=0, base=0) %}{% for player in players %}{% set st = attendance_by_player.get(player.id|string, {}).status %}{% if player.recent or st %}{% set answered.base = answered.base + 1 %}{% if st in ('出席', '欠席') %}{% set answered.n = answered.n + 1 %}{% endif %}{% endif %}{% endfor %}
-        <div style="margin-top:4px;"><span class="badge" style="background:#94a3b8;">未回答 {{ answered.base - answered.n }}</span> <span class="text-muted">（対象 {{ answered.base }}名のうち＝出欠の頁と同じ人。名簿は全 {{ players|length }}名）</span></div>
+        <div style="margin-top:4px;"><span class="badge" style="background:#64748b;">未回答 {{ answered.base - answered.n }}</span> <span class="text-muted">（対象 {{ answered.base }}名のうち＝出欠の頁と同じ人。名簿は全 {{ players|length }}名）</span></div>
         <button type="button" class="btn btn-outline-primary btn-sm mt-2" onclick="document.getElementById('attEdit').classList.remove('d-none'); this.remove();"><i class="bi bi-pencil"></i> 出欠を直す（全員のボタンを出す）</button>
     </div>
     <div id="attEdit" class="d-none">

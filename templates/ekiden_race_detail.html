@@ -52,7 +52,7 @@
     }
 
     .record-card {
-        background: white;
+        background: var(--bg-white);
         border-radius: 12px;
         margin-bottom: 12px;
         box-shadow: 0 1px 3px rgba(0,0,0,0.08);
@@ -119,7 +119,7 @@
         font-size: 13px;
         font-weight: 600;
         color: #e53e3e;
-        background: #fff5f5;
+        background: var(--bg-fff5f5);
         padding: 2px 8px;
         border-radius: 10px;
     }
@@ -130,7 +130,7 @@
         font-size: 24px;
         font-weight: 700;
         font-family: 'SF Mono', 'Consolas', monospace;
-        color: #2d3748;
+        color: var(--fg-2d3748);
         margin-bottom: 6px;
     }
     [data-theme="dark"] .record-time {
@@ -156,7 +156,7 @@
     }
     .record-stat-value {
         font-weight: 600;
-        color: #4a5568;
+        color: var(--fg-4a5568);
     }
     [data-theme="dark"] .record-stat-value {
         color: var(--text-color);
@@ -215,14 +215,14 @@
             bottom: 24px;
         }
     }
-    .ed-card { background: white; border-radius: 12px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); overflow: hidden; }
+    .ed-card { background: var(--bg-white); border-radius: 12px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); overflow: hidden; }
     [data-theme="dark"] .ed-card { background: var(--card-bg); }
     .ed-card summary { list-style: none; cursor: pointer; }
     .ed-card summary::-webkit-details-marker { display: none; }
     .ed-card[open] .record-arrow i { transform: rotate(90deg); }
     .record-arrow i { transition: transform 0.15s; }
     .ed-days { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
-    .ed-day { font-size: 13px; padding: 2px 8px; border-radius: 10px; background: #f7fafc; color: #4a5568; }
+    .ed-day { font-size: 13px; padding: 2px 8px; border-radius: 10px; background: var(--bg-f7fafc); color: var(--fg-4a5568); }
     [data-theme="dark"] .ed-day { background: rgba(255,255,255,0.06); color: var(--text-color); }
     .ed-legs { padding: 4px 12px 12px 12px; border-top: 1px solid rgba(0,0,0,0.06); }
     [data-theme="dark"] .ed-legs { border-top-color: rgba(255,255,255,0.08); }
@@ -284,7 +284,7 @@
             </div>
             <div class="record-main">
                 <div class="record-top-row">
-                    <div class="record-date">{{ h.date_span or h.date or h.year }}{% if h.entry %} <span style="font-weight:700;color:#2b6cb0;">{{ h.entry }}として出場</span>{% endif %}</div>
+                    <div class="record-date">{{ h.date_span or h.date or h.year }}{% if h.entry %} <span style="font-weight:700;color:var(--fg-2b6cb0);">{{ h.entry }}として出場</span>{% endif %}</div>
                     <span class="record-team-name">{% if h.legs %}{% set nk = h.legs|map(attribute='leg')|unique|list|length %}{{ h.leg_label }}{% if h.legs|length > nk %}・{{ h.legs|length }}人{% endif %}{% else %}区の記録なし{% endif %}</span>
                 </div>
                 {% if h.n_team_totals >= 2 %}

@@ -12,6 +12,7 @@
     .bottom-nav,
     .mobile-menu,
     .mobile-menu-overlay,
+    .pull-indicator,  /* 上の帯が無いので題に重なっていた（12-09） */
     footer {
         display: none !important;
     }
@@ -144,7 +145,7 @@
     .result-card-time {
         font-size: 1.1rem;
         font-weight: bold;
-        color: #5a9fd4;
+        color: var(--fgx-5a9fd4);
     }
     .result-card-details {
         display: flex;
@@ -168,7 +169,7 @@
         background: #333;
     }
     .muted-note { color: var(--text-muted, #888); font-weight: normal; font-size: 0.85em; }
-    .dist-diff { background: #feebc8; color: #7b341e; border-radius: 3px; padding: 1px 4px; }
+    .dist-diff { background: var(--bg-feebc8); color: var(--fg-7b341e); border-radius: 3px; padding: 1px 4px; }
     .pace-note { font-size: 0.85rem; color: var(--text-color); margin: 8px 2px 16px; line-height: 1.5; }
     .result-card.fastest .result-card-avg {
         background: #ffdd1a;
@@ -189,13 +190,13 @@
     .team-米沢 { background-color: #DC143C; color: white; }        /* 赤色 */
 
     /* 気温背景色（パステル） */
-    .temp-very-cold { background-color: #a5c8e8; color: #333; }
-    .temp-cold { background-color: #b5daf0; color: #333; }
-    .temp-cool { background-color: #d4f0f8; color: #333; }
-    .temp-warm { background-color: #fff0e0; color: #333; }
-    .temp-hot { background-color: #ffd4c4; color: #333; }
-    .temp-very-hot { background-color: #f0b4a4; color: #333; }
-    .temp-extreme { background-color: #e8a4a4; color: #333; }
+    .temp-very-cold { background-color: #a5c8e8; color: var(--fg-333); }
+    .temp-cold { background-color: #b5daf0; color: var(--fg-333); }
+    .temp-cool { background-color: #d4f0f8; color: var(--fg-333); }
+    .temp-warm { background-color: #fff0e0; color: var(--fg-333); }
+    .temp-hot { background-color: #ffd4c4; color: var(--fg-333); }
+    .temp-very-hot { background-color: #f0b4a4; color: var(--fg-333); }
+    .temp-extreme { background-color: #e8a4a4; color: var(--fg-333); }
 
     .loading {
         text-align: center;
@@ -207,7 +208,7 @@
         height: 1.5rem;
     }
     .error-message {
-        background: #fee2e2;
+        background: var(--bg-fee2e2);
         color: #dc2626;
         padding: 12px;
         border-radius: 8px;
@@ -242,7 +243,7 @@
 <div class="analysis-header">
     <h1><i class="bi bi-graph-up me-2"></i>県縦断駅伝分析</h1>
 </div>
-<div style="font-size:14px;margin:8px 0 10px;padding:8px 10px;border-radius:8px;background:#fffaf0;border:1px solid #f6ad55;color:#7b341e;"><i class="bi bi-exclamation-triangle"></i> 距離が同じでも、年ごとのコース（道・上り下り）が同じかは確かめていません。平均より速い・遅いは、年をまたいだ目安として見てください。</div>{# ChatGPT 13回目 重い3 #}
+<div style="font-size:14px;margin:8px 0 10px;padding:8px 10px;border-radius:8px;background:var(--bg-fffaf0);border:1px solid #f6ad55;color:var(--fg-7b341e);"><i class="bi bi-exclamation-triangle"></i> 距離が同じでも、年ごとのコース（道・上り下り）が同じかは確かめていません。平均より速い・遅いは、年をまたいだ目安として見てください。</div>{# ChatGPT 13回目 重い3 #}
 
 <!-- タブナビゲーション -->
 <div class="analysis-tabs">

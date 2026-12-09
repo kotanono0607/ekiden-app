@@ -31,8 +31,8 @@
         font-size: 13px;
         padding: 2px 6px;
         border-radius: 4px;
-        background: #e2e8f0;
-        color: #475569;
+        background: var(--bg-e2e8f0);
+        color: var(--fg-475569);
         white-space: nowrap;
         min-width: 32px;
         text-align: center;
@@ -59,7 +59,7 @@
     }
     .status-btn:hover { border-color: #667eea; }
     .status-btn.active { background: #667eea; border-color: #667eea; color: white; }
-    .status-btn.present.active { background: #10b981; border-color: #10b981; }
+    .status-btn.present.active { background: #047857; border-color: #047857; }
     .status-btn.absent.active { background: #ef4444; border-color: #ef4444; }
     .status-btn.clear { color: var(--text-muted); }
     .summary-inline {
@@ -70,7 +70,7 @@
     }
     .summary-inline span { color: var(--text-muted); }
     .summary-inline .count { font-weight: 600; }
-    .summary-inline .present { color: #10b981; }
+    .summary-inline .present { color: var(--fgx-10b981); }
     .summary-inline .absent { color: #ef4444; }
     .quick-actions {
         display: flex;
@@ -175,7 +175,7 @@
     }
     .lap-input.filled, .time-input.filled {
         background: rgba(16, 185, 129, 0.1);
-        border-color: #10b981;
+        border-color: #047857;
     }
     .lap-label {
         font-size: 14px;
@@ -275,7 +275,7 @@
         background: #5a6fd6;
     }
     .numpad-btn.next {
-        background: #10b981;
+        background: #047857;
         color: white;
     }
     .numpad-actions {
@@ -342,7 +342,7 @@
     }
     .added-menu-group {
         font-size: 13px;
-        color: #f59e0b;
+        color: var(--fgx-f59e0b);
         margin-top: 2px;
     }
     /* グループ選択スタイル */
@@ -367,15 +367,15 @@
         color: var(--text-muted);
         transition: all 0.15s;
     }
-    .group-btn:hover { border-color: #f59e0b; }
+    .group-btn:hover { border-color: #b45309; }
     .group-btn.active {
-        background: #f59e0b;
-        border-color: #f59e0b;
+        background: #b45309;
+        border-color: #b45309;
         color: white;
     }
     .group-btn.group-a.active { background: #3b82f6; border-color: #3b82f6; }
-    .group-btn.group-b.active { background: #10b981; border-color: #10b981; }
-    .group-btn.group-c.active { background: #f59e0b; border-color: #f59e0b; }
+    .group-btn.group-b.active { background: #047857; border-color: #047857; }
+    .group-btn.group-c.active { background: #b45309; border-color: #b45309; }
     .member-selector {
         margin-top: 8px;
         display: none;
@@ -428,7 +428,7 @@
     }
     .autosave-indicator.saved {
         background: rgba(16, 185, 129, 0.2);
-        color: #10b981;
+        color: var(--fgx-10b981);
     }
 
     /* 復元確認モーダル */
@@ -477,9 +477,9 @@
         flex: 1;
     }
     /* 選んだ色を揃える＝出席 緑・欠席 赤・未回答 灰（出欠・日誌の新規・日誌の詳細で同じ・穴のまとめ4回目 8） */
-    .status-btn.present.active { background: #10b981; border-color: #10b981; color: #fff; }
+    .status-btn.present.active { background: #047857; border-color: #047857; color: #fff; }
     .status-btn.absent.active { background: #ef4444; border-color: #ef4444; color: #fff; }
-    .status-btn.clear.active { background: #e5e7eb; border-color: #9ca3af; color: #374151; border-style: solid; }
+    .status-btn.clear.active { background: var(--bg-e5e7eb); border-color: #9ca3af; color: var(--fg-374151); border-style: solid; }
     /* 名前を切らない・1字ずつ縦に折れない（助っ人も・穴のまとめ4回目 7） */
     .player-row .player-name { min-width: 6em; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
     .guest-row { flex-wrap: wrap; }
@@ -752,7 +752,7 @@
 
 <div class="text-muted" style="font-size:12px;margin-bottom:6px;">本文もメニューも空のまま登録すると、一覧に『下書き』として残ります。あとで日誌の頁の『編集』から書き足せます。メニューの欄に入力が残っている（『〜を追加』を押していない）時は、登録の前に聞きます。</div>{# ChatGPT 9回目 後半6・登録ボタンの直前へ（12回目 軽い） #}
     <div class="text-muted mb-1" style="font-size:13px;" id="menuCountNote">追加済みメニュー：<b id="menuCount">0</b>件</div>{# 登録の近くに数（ChatGPT 13回目 軽い） #}
-    <div id="pendingNote" class="mb-1" style="display:none;font-size:13px;color:#c53030;font-weight:600;"><i class="bi bi-exclamation-triangle"></i> メニューの欄に入力が残っています（『〜を追加』を押していません）</div>{# 押し忘れを登録の近くにも（ChatGPT 14回目 軽い） #}
+    <div id="pendingNote" class="mb-1" style="display:none;font-size:13px;color:var(--fg-c53030);font-weight:600;"><i class="bi bi-exclamation-triangle"></i> メニューの欄に入力が残っています（『〜を追加』を押していません）</div>{# 押し忘れを登録の近くにも（ChatGPT 14回目 軽い） #}
     <div class="d-grid">
         <button type="submit" class="btn btn-primary">
             <i class="bi bi-check-lg"></i> 登録
