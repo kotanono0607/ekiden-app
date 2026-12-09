@@ -468,6 +468,9 @@ def event_km(ev):
         return 21.0975
     if e in ('フル', 'マラソン', 'フルマラソン'):
         return 42.195
+    m = re.fullmatch(r'([\d.]+)\s*マイル', e)
+    if m:
+        return float(m.group(1)) * 1.609344
     m = re.fullmatch(r'([\d.]+)\s*(km|m)', e)
     if not m:
         return None

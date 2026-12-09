@@ -595,6 +595,7 @@
             <div class="pb-item">
                 <div class="pb-event">{{ ev }}</div>
                 <div class="pb-time">{{ pb.time|st }}</div>
+                {% set pace = pb.time|km_pace(none, ev) %}{% if pace %}<div class="pb-event">{{ pace }}/km</div>{% endif %}
                 <div class="pb-event" style="margin-top:2px">{{ pb.date }}</div>
                 {% if pb.race %}<div class="pb-race" title="{{ pb.race }}">{{ pb.race }}</div>{% endif %}
             </div>
