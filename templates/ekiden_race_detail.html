@@ -51,7 +51,7 @@
         background: var(--bg-white);
         border-radius: 12px;
         margin-bottom: 12px;
-        box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        box-shadow: none; border: 1px solid var(--border-color);
         overflow: hidden;
         text-decoration: none;
         display: block;
@@ -60,7 +60,7 @@
     }
     .record-card:hover {
         transform: translateY(-2px);
-        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        box-shadow: none; border: 1px solid var(--border-color);
         color: inherit;
     }
     [data-theme="dark"] .record-card {
@@ -211,7 +211,7 @@
             bottom: 24px;
         }
     }
-    .ed-card { background: var(--bg-white); border-radius: 12px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); overflow: hidden; }
+    .ed-card { background: var(--bg-white); border-radius: 12px; margin-bottom: 12px; box-shadow: none; border: 1px solid var(--border-color); overflow: hidden; }
     [data-theme="dark"] .ed-card { background: var(--card-bg); }
     .ed-card summary { list-style: none; cursor: pointer; }
     .ed-card summary::-webkit-details-marker { display: none; }
