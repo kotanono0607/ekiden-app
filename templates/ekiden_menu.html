@@ -189,7 +189,7 @@
                 <div class="race-name">{{ race.race_name }}{% if is_main %} <span class="badge bg-danger" style="font-size:12px;vertical-align:middle;">主の大会</span>{% endif %}</div>
                 <div class="race-meta">
                     {% if race.location %}{{ race.location }}{% endif %}
-                    {% if race.leg_n %}{{ race.leg_n }}区間（区がそろった最新＝第{{ race.leg_kai }}回）{% endif %}{% if race.last_kai and race.last_kai != race.leg_kai %}・記録の最新＝第{{ race.last_kai }}回{% endif %}
+                    {% if race.leg_n %}{{ race.leg_n }}区間（第{{ race.leg_kai }}回）{% endif %}{% if race.last_kai and race.last_kai != race.leg_kai %}・記録は第{{ race.last_kai }}回まで{% endif %}
                 </div>
             </div>
             <i class="bi bi-chevron-right race-arrow"></i>

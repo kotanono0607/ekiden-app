@@ -500,7 +500,7 @@
         {% endif %}
     </div>
     <div class="profile-name">{{ player.name }}</div>
-    {% if player.name_unsure %}<div style="margin:4px 0;"><span class="badge bg-warning text-dark" style="font-size:13px;font-weight:600;vertical-align:middle;" title="姓しか分かっていません（調べている途中）">下の名前 確認中</span></div><div style="font-size:13px;opacity:.85;margin-bottom:4px;">姓しか分かっていません。下の名前を調べています（同じ姓の別の人の記録とは分けています）。</div>{% endif %}
+    {% if player.name_unsure %}<div style="margin:4px 0;"><span class="badge bg-warning text-dark" style="font-size:13px;font-weight:600;vertical-align:middle;" title="下の名前は確認中">下の名前 確認中</span></div><div style="font-size:13px;opacity:.85;margin-bottom:4px;">下の名前は確認中です。同じ姓の別の人とは分けています。</div>{% endif %}
     {% if player.registration_number %}
     <div class="profile-reg-no">No. {{ player.registration_number }}</div>
     {% endif %}
@@ -555,7 +555,7 @@
 <!-- 今の調子（今年度のベスト・直近3本）-->
 <div class="section-card">
     <div class="section-header">
-        <i class="bi bi-activity text-info"></i> 今年度のベストと直近3本<span class="header-note">{{ form.fy }}年度＝{{ form.fy }}年4月から</span>
+        <i class="bi bi-activity text-info"></i> 今年度のベストと直近3本<span class="header-note">{{ form.fy }}年4月から</span>
     </div>
     <div class="section-body">
         {% if form.season %}
@@ -575,7 +575,7 @@
         <div class="text-muted text-center py-1">今年度の記録はまだありません</div>
         {% endif %}
         {% if form.recent %}
-        <div class="recent-title">直近3本（年度に関係なく新しい順）</div>
+        <div class="recent-title">直近3本</div>
         {% for r in form.recent %}
         <div class="recent-row">
             <span class="recent-date">{{ r.date }}</span>
@@ -590,7 +590,7 @@
 <!-- 自己ベスト -->
 <div class="section-card">
     <div class="section-header">
-        <i class="bi bi-trophy text-warning"></i> 自己ベスト<span class="header-note">このアプリに入っている記録の中の一番（年度を問わず・公認かどうかは問わない）</span>
+        <i class="bi bi-trophy text-warning"></i> 自己ベスト<span class="header-note">登録した記録の中の一番。非公認も含みます。</span>
     </div>
     <div class="section-body">
         {% if personal_bests %}

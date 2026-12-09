@@ -23,7 +23,7 @@
 <body>
     <div class="login-card">
         <h1>自分の名前で入る</h1>
-        <p>名前を選んで、配られた4桁の数字を入れてください（記録・出欠・練習日誌を足す・直す時）</p>
+        <p>名前を選び、配られた4桁の数字を入れてください</p>
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% for category, message in messages %}
                 <div class="alert alert-{{ category }} py-2">{{ message }}</div>

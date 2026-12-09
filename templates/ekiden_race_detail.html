@@ -263,14 +263,14 @@
         {% if leg_n %}
         <div class="stat-item">
             <div class="stat-value">{{ leg_n }}</div>
-            <div class="stat-label">区間数（区がそろった第{{ leg_kai }}回）</div>
+            <div class="stat-label">区間数（第{{ leg_kai }}回）</div>
         </div>
         {% endif %}
     </div>
 </div>
 {# 年ごとのコースが同じかは確かめていない＝年をまたいだ比べは目安（ChatGPT 10回目 重い2・推し量りは出さず、確かめていない事を書く） #}
 {% if history and history|length >= 2 %}
-<div class="text-muted" style="font-size:13px;margin:0 4px 10px;"><i class="bi bi-info-circle"></i> 年ごとのコースや区の距離が同じかは、このアプリでは確かめていません。年をまたいだタイムの比べは目安として見てください。</div>
+<div class="text-muted" style="font-size:13px;margin:0 4px 10px;"><i class="bi bi-info-circle"></i> 年によってコースや区の距離が違うことがあります。</div>
 {% endif %}
 
 {% if history %}
@@ -291,8 +291,8 @@
                 {# 2チーム以上＝各チームの合計は下の行に並べる（1つだけ大きく出すと、どちらのチームか分からない） #}
                 {% elif h.total_time %}
                 <div class="record-time">{% if h.partial %}総合タイム 不明{% else %}<span style="font-size:12px;font-weight:400;">チーム総合 </span>{{ h.total_time|st }}{% endif %}</div>
-                {% if h.note and '比べられない' in h.note %}<div class="record-date" style="margin:-4px 0 6px 0;color:#c05621;">ほかの回と比べられない（下の注）</div>{% endif %}
-                {% if h.partial %}<div class="record-date" style="margin:-4px 0 6px 0;color:#c05621;">記録のある{{ h.partial.n }}区の合計 {{ h.total_time|st }}（{{ h.partial.miss }}区の記録が無い＝総合ではない）</div>{% endif %}
+                {% if h.note and '比べられない' in h.note %}<div class="record-date" style="margin:-4px 0 6px 0;color:#c05621;">ほかの回と比べられない</div>{% endif %}
+                {% if h.partial %}<div class="record-date" style="margin:-4px 0 6px 0;color:#c05621;">記録のある{{ h.partial.n }}区の合計 {{ h.total_time|st }}（{{ h.partial.miss }}区の記録が無く、総合ではない）</div>{% endif %}
                 {% elif h.leg_sum %}
                 <div class="record-time">{{ h.leg_sum }}</div>
                 <div class="record-date" style="margin:-4px 0 6px 0;">区の合計（総合の記録なし）</div>
@@ -309,9 +309,9 @@
                     {% endif %}
                 </div>
                 {% if h.split %}
-                <div class="record-date">{{ h.split|length }}チーム出場{% for t in h.split %}<div class="ed-team-row"><span class="tn">{{ t.name }}</span><span class="tt">{{ t.total_time|st }}{% if t.partial %}<small class="d-block text-warning-emphasis" title="{{ t.partial.miss }}区の記録が無い＝チームの総合タイムではない">{{ t.partial.n }}/{{ t.partial.of }}区の小計</small>{% endif %}</span><span class="tr">{% if t.rank %}総合 {{ t.rank }}位{% endif %}</span></div>{% endfor %}</div>
+                <div class="record-date">{{ h.split|length }}チーム出場{% for t in h.split %}<div class="ed-team-row"><span class="tn">{{ t.name }}</span><span class="tt">{{ t.total_time|st }}{% if t.partial %}<small class="d-block text-warning-emphasis" title="{{ t.partial.miss }}区の記録が無く、総合タイムではない">{{ t.partial.n }}/{{ t.partial.of }}区の小計</small>{% endif %}</span><span class="tr">{% if t.rank %}総合 {{ t.rank }}位{% endif %}</span></div>{% endfor %}</div>
                 {% elif h.multi and h.n_team_totals >= 2 %}
-                <div class="record-date">{{ h.n_team_totals }}チーム出場{% for t in h.team_totals %}<div class="ed-team-row"><span class="tn">{{ t.name }}</span><span class="tt">{{ t.total_time|st }}{% if t.partial %}<small class="d-block text-warning-emphasis" title="{{ t.partial.miss }}区の記録が無い＝チームの総合タイムではない">{{ t.partial.n }}/{{ t.partial.of }}区の小計</small>{% endif %}</span><span class="tr">{% if t.rank %}総合 {{ t.rank }}位{% endif %}</span></div>{% endfor %}</div>
+                <div class="record-date">{{ h.n_team_totals }}チーム出場{% for t in h.team_totals %}<div class="ed-team-row"><span class="tn">{{ t.name }}</span><span class="tt">{{ t.total_time|st }}{% if t.partial %}<small class="d-block text-warning-emphasis" title="{{ t.partial.miss }}区の記録が無く、総合タイムではない">{{ t.partial.n }}/{{ t.partial.of }}区の小計</small>{% endif %}</span><span class="tr">{% if t.rank %}総合 {{ t.rank }}位{% endif %}</span></div>{% endfor %}</div>
                 {% endif %}
                 {% if h.days %}
                 <div class="ed-days">

@@ -243,7 +243,6 @@
 <div class="analysis-header">
     <h1><i class="bi bi-graph-up me-2"></i>県縦断駅伝分析</h1>
 </div>
-<div style="font-size:14px;margin:8px 0 10px;padding:8px 10px;border-radius:8px;background:var(--bg-fffaf0);border:1px solid #f6ad55;color:var(--fg-7b341e);"><i class="bi bi-exclamation-triangle"></i> 距離が同じでも、年ごとのコース（道・上り下り）が同じかは確かめていません。平均より速い・遅いは、年をまたいだ目安として見てください。</div>{# ChatGPT 13回目 重い3 #}
 
 <!-- タブナビゲーション -->
 <div class="analysis-tabs">
@@ -477,8 +476,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (legSelect.value !== leg || !list.some(Boolean)) return;
                 // 表を3列に（ChatGPT 9回目 7：窮屈）＝集計の大会数は列ではなく見出しの下へ。順位は折り返さない
                 const ns = [...new Set(list.filter(Boolean).map(s => s.n + '大会' + (s.left ? '（除いた' + s.left + '）' : '')))];
-                let h = '<div style="font-weight:700;margin-bottom:2px;">この区の 1・3・5位（全部の回の平均）</div>' +
-                        '<div style="font-size:13px;margin-bottom:4px;">集計＝' + ns.join('・') + '</div>' +
+                let h = '<div style="font-weight:700;margin-bottom:2px;">この区の 1・3・5位 全回の平均</div>' +
+                        '<div style="font-size:13px;margin-bottom:4px;">集計 ' + ns.join('・') + '</div>' +
                         '<table style="width:100%;font-variant-numeric:tabular-nums;">';
                 h += '<tr style="font-size:13px;"><td style="white-space:nowrap;">順位</td><td style="text-align:right;white-space:nowrap;">平均/km</td><td style="text-align:right;">最新の回（/km）</td></tr>';
                 [1, 3, 5].forEach((p, i) => {
@@ -491,8 +490,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 });
                 const lts = [1, 3, 5].map((p, i) => [p, list[i] && list[i].leftText]).filter(x => x[1]);
                 const one = new Set(lts.map(x => x[1])).size === 1;
-                const note = !lts.length ? '' : one ? '除いた回＝' + lts[0][1]
-                    : lts.map(([p, t]) => p + '位で除いた回＝' + t).join('<br>');
+                const note = !lts.length ? '' : one ? '除いた回 ' + lts[0][1]
+                    : lts.map(([p, t]) => p + '位で除いた回 ' + t).join('<br>');
                 box.innerHTML = h + '</table>' + (note ? '<div style="font-size:14px;margin-top:6px;">' + note + '</div>' : '');
                 box.style.display = 'block';
             });
@@ -545,7 +544,7 @@ document.addEventListener('DOMContentLoaded', function() {
             avgPaceValue.textContent = avgMinutes + ':' + (avgSecs < 10 ? '0' : '') + avgSecs;
             const left = data.length - validCount;
             document.getElementById('avgPaceCount').textContent =
-                validCount + '大会で集計' + (left ? '（除いた ' + left + '大会＝' + leftText(data) + '）' : '');
+                validCount + '大会で集計' + (left ? '（除いた ' + left + '大会 ' + leftText(data) + '）' : '');
             avgPaceInfo.style.display = 'block';
         } else {
             avgPaceInfo.style.display = 'none';
@@ -571,7 +570,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     ${(item.year_of_birth && item.year_of_birth !== 'N/A') ? `<span>${item.year_of_birth}生</span>` : ''}
                     <span>${item.affiliation}</span>
                     <span>${item.rank}位</span>
-                    ${(item.distance && item.distance !== 'N/A') ? distSpan(data, item.distance) : '<span class="muted-note">距離不明＝平均・速さの比べの外</span>'}
+                    ${(item.distance && item.distance !== 'N/A') ? distSpan(data, item.distance) : '<span class="muted-note">距離不明のため比べていない</span>'}
                     ${(item.temperature && item.temperature !== 'N/A') ? `<span class="${getTemperatureClass(item.temperature)}" style="padding:1px 4px;border-radius:3px;">${item.temperature}℃</span>` : ''}
                     ${(item.avg_time && item.avg_time !== 'N/A') ? `<span class="result-card-avg">${item.avg_time}/km</span>` : ''}
                 </div>
@@ -582,7 +581,7 @@ document.addEventListener('DOMContentLoaded', function() {
         paceResults.style.display = 'flex';
         const miss = missingEditions(data);
         document.getElementById('paceNote').textContent = [fastestNote(data, fastestIndex),
-            miss.length ? 'この区・この順位の記録が無い回＝' + miss.join('・') : ''].filter(Boolean).join('　／　');
+            miss.length ? '記録が無い回 ' + miss.join('・') : ''].filter(Boolean).join('　／　');
     }
 
     // ========== チーム別区間一覧 ==========
@@ -740,7 +739,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 <div class="result-card-details">
                     ${(item.year_of_birth && item.year_of_birth !== 'N/A') ? `<span>${item.year_of_birth}生</span>` : ''}
                     <span>${item.affiliation}</span>
-                    ${(item.distance && item.distance !== 'N/A') ? distSpan(data, item.distance) : '<span class="muted-note">距離不明＝平均・速さの比べの外</span>'}
+                    ${(item.distance && item.distance !== 'N/A') ? distSpan(data, item.distance) : '<span class="muted-note">距離不明のため比べていない</span>'}
                     ${(item.temperature && item.temperature !== 'N/A') ? `<span class="${getTemperatureClass(item.temperature)}" style="padding:1px 4px;border-radius:3px;">${item.temperature}℃</span>` : ''}
                     ${(item.avg_time && item.avg_time !== 'N/A') ? `<span class="result-card-avg">${item.avg_time}/km</span>` : ''}
                 </div>
@@ -764,10 +763,10 @@ document.addEventListener('DOMContentLoaded', function() {
     function fastestNote(data, fastestIndex) {
         const noDist = data.filter(x => !x.avg_time || x.avg_time === 'N/A').map(x => edLabel(x.edition));
         if (fastestIndex < 0) return '';
-        let t = '色付きの枠＝1kmあたりが一番速い回';
-        if (noDist.length) t += `（距離の分からない ${[...new Set(noDist)].join('・')} は比べていない）`;
+        let t = '色の枠は1kmあたりが一番速い回';
+        if (noDist.length) t += `。距離の分からない ${[...new Set(noDist)].join('・')} は比べていません`;
         const ds = dists(data);
-        if (ds.length > 1) t += `。★区の距離が回によって違う（${ds.map(d => d + 'km').join('・')}）＝タイムそのままでは比べられない・1kmあたりで比べる（違う距離の回＝橙の札）`;
+        if (ds.length > 1) t += `。距離が回によって違うので、1kmあたりで比べています。違う距離の回は橙の札です`;
         return t;
     }
     // 区の距離が変わった回に注（穴のまとめ8回目 7）＝一番多い距離と違う回に印

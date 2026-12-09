@@ -531,7 +531,7 @@
 
             <div class="mb-3">
                 <label class="form-label">タイトル <span class="text-danger">*</span></label>
-                <input type="text" class="form-control" name="title" value="練習会" required pattern=".*[^0-9０-９\s].*" title="題は文字で入れてください（数字だけは不可）">
+                <input type="text" class="form-control" name="title" value="練習会" required pattern=".*[^0-9０-９\s].*" title="題は数字だけにはできません">
             </div>
 
             <div class="row">
@@ -576,7 +576,7 @@
         <div class="card-body">
             <div class="section-title" role="button" style="cursor:pointer;" onclick="document.getElementById('attFold').classList.toggle('folded')"><i class="bi bi-chevron-down fold-icon"></i> <i class="bi bi-person-check"></i> 出欠入力 <span style="font-size:13px;font-weight:normal;color:var(--text-muted);">（出席 <span id="presentCountHead">0</span>・欠席 <span id="absentCountHead">0</span>）</span> <span class="fold-hint" style="font-size:13px;font-weight:normal;color:var(--primary,#0d6efd);"></span></div>
             <div class="att-body hide-old" id="attBody">
-            <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 6px;">『出欠』の頁と同じ記録です（その日に出欠の頁で入れた分がここに出ています・どちらで入れても同じ）。ここで選ばなかった人の出欠は消しません。</div>
+            <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 6px;">出欠の頁と同じ記録です。ここで選ばなかった人の出欠は消しません。</div>
 
             <div class="summary-inline">
                 <span>出席 <span class="count present" id="presentCount">0</span></span>
@@ -595,7 +595,7 @@
             {% for player in players %}{% set st = (att_by.get(player.id|string) or {}).get('status', '') %}
             <div class="player-row{% if not player.recent and not st %} old-player{% endif %}">
                 {% if player.category %}<span class="player-category">{{ player.category }}</span>{% endif %}
-                <div class="player-name">{{ player.name }}{% if player.name_unsure %} <span class="badge bg-warning text-dark" style="font-size:12px;font-weight:600;" title="姓しか分かっていません（調べている途中）">下の名前 確認中</span>{% endif %}</div>
+                <div class="player-name">{{ player.name }}{% if player.name_unsure %} <span class="badge bg-warning text-dark" style="font-size:12px;font-weight:600;" title="下の名前は確認中">下の名前 確認中</span>{% endif %}</div>
                 <div class="status-btns">
                     <button type="button" class="status-btn present{% if st == '出席' %} active{% endif %}" onclick="selectStatus(this, '{{ player.id }}', '出席')">出席</button>
                     <button type="button" class="status-btn absent{% if st == '欠席' %} active{% endif %}" onclick="selectStatus(this, '{{ player.id }}', '欠席')">欠席</button>
@@ -607,7 +607,7 @@
             <div class="text-center py-3 text-muted">選手が登録されていません</div>
             {% endfor %}
             {% set n_old = players|rejectattr('recent')|list|length %}
-            {% if n_old %}<button type="button" class="btn btn-link w-100" onclick="document.getElementById('attBody').classList.remove('hide-old'); this.remove();">ほかの人も出す（しばらく記録・出欠の無い人 {{ n_old }}名）</button>{% endif %}
+            {% if n_old %}<button type="button" class="btn btn-link w-100" onclick="document.getElementById('attBody').classList.remove('hide-old'); this.remove();">しばらく来ていない {{ n_old }}名も出す</button>{% endif %}
 
             <div class="guest-section">
                 <div class="guest-header">
@@ -638,7 +638,7 @@
                     <button type="button" class="group-btn active" onclick="selectGroup('')">なし</button>
                 </div>
                 <div class="member-selector" id="memberSelector">
-                    <label class="form-label" style="font-size:13px;margin-bottom:4px;margin-top:8px;">参加メンバー（出席者から選択）</label>
+                    <label class="form-label" style="font-size:13px;margin-bottom:4px;margin-top:8px;">参加メンバー</label>
                     <div class="member-checkboxes" id="memberCheckboxes">
                         <!-- 出席者のみ動的に表示 -->
                     </div>
@@ -750,9 +750,9 @@
         </div>
     </div>
 
-<div class="text-muted" style="font-size:12px;margin-bottom:6px;">本文もメニューも空のまま登録すると、一覧に『下書き』として残ります。あとで日誌の頁の『編集』から書き足せます。メニューの欄に入力が残っている（『〜を追加』を押していない）時は、登録の前に聞きます。</div>{# ChatGPT 9回目 後半6・登録ボタンの直前へ（12回目 軽い） #}
+<div class="text-muted" style="font-size:12px;margin-bottom:6px;">本文もメニューも空なら、下書きとして残ります。</div>{# ChatGPT 9回目 後半6・登録ボタンの直前へ（12回目 軽い） #}
     <div class="text-muted mb-1" style="font-size:13px;" id="menuCountNote">追加済みメニュー：<b id="menuCount">0</b>件</div>{# 登録の近くに数（ChatGPT 13回目 軽い） #}
-    <div id="pendingNote" class="mb-1" style="display:none;font-size:13px;color:var(--fg-c53030);font-weight:600;"><i class="bi bi-exclamation-triangle"></i> メニューの欄に入力が残っています（『〜を追加』を押していません）</div>{# 押し忘れを登録の近くにも（ChatGPT 14回目 軽い） #}
+    <div id="pendingNote" class="mb-1" style="display:none;font-size:13px;color:var(--fg-c53030);font-weight:600;"><i class="bi bi-exclamation-triangle"></i> メニューの欄に、追加していない入力があります</div>{# 押し忘れを登録の近くにも（ChatGPT 14回目 軽い） #}
     <div class="d-grid">
         <button type="submit" class="btn btn-primary">
             <i class="bi bi-check-lg"></i> 登録
@@ -1022,7 +1022,7 @@ function generatePaceLaps() {
 
     if (total <= 0) return;
 
-    let html = '<div class="time-hint">💡 タップでキーパッド表示 / 直接入力も可</div>';
+    let html = '<div class="time-hint">タップでキーパッド表示</div>';
     for (let d = interval; d <= total; d += interval) {
         html += `
             <div class="lap-row">
@@ -1115,7 +1115,7 @@ function generateIntervalTimes() {
     else if (distance >= 300) placeholder = '50';
 
     let html = '<label class="form-label" style="font-size:13px;">各本タイム</label>';
-    html += '<div class="time-hint">💡 タップでキーパッド表示 / 直接入力も可</div>';
+    html += '<div class="time-hint">タップでキーパッド表示</div>';
     html += '<div class="time-grid">';
     for (let i = 1; i <= reps; i++) {
         html += `
@@ -1404,7 +1404,7 @@ function prepareSubmit() {
     // 『ペース走を追加』などを押し忘れたまま登録しようとしたら止めて聞く（穴のまとめ8回目 13）
     const pending = [...document.querySelectorAll('.menu-form input, .menu-form textarea')]
         .some(el => el.type !== 'hidden' && el.value.trim() !== '' && el.value !== el.defaultValue);
-    if (pending && !confirm('メニューの欄に入力が残っています（『〜を追加』を押していません）。\nこのまま登録すると、その入力は保存されません。登録しますか？')) return false;
+    if (pending && !confirm('メニューの欄に、追加していない入力があります。\nこのまま登録すると、その入力は保存されません。登録しますか？')) return false;
     // メニューデータをJSONに
     document.getElementById('menuDataInput').value = JSON.stringify({ menus: menus });
 

@@ -229,7 +229,7 @@
         <i class="bi bi-list-ol text-primary"></i> 記録一覧
     </div>
     {% if race.records %}
-    <div class="text-muted" style="font-size:12px;margin:0 4px 6px;">種目ごとに、このアプリに在る記録を速い順に並べています（大会の順位ではありません）。</div>
+    <div class="text-muted" style="font-size:12px;margin:0 4px 6px;">種目ごとの速い順です。大会の順位ではありません。</div>
     {% for g in race.records|groupby('event') %}
     <div class="ed-day-head" style="font-size:13px;font-weight:700;margin:10px 4px 2px;">{{ g.grouper or '種目の記載なし' }}（{{ g.list|length }}件）</div>
     {% for record in g.list|sort(attribute='time') %}

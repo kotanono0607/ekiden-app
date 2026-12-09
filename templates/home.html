@@ -75,7 +75,7 @@
 </style>
 <div class="home-header">
     <h1><i class="bi bi-lightning-charge-fill"></i> チームの最近</h1>
-    <p>だれが、どのレースで、どう走ったか</p>
+    
 </div>
 
 <div class="next-box">
@@ -134,10 +134,10 @@
         <button type="button" class="btn btn-sm btn-outline-secondary py-0" data-k="up">更新だけ</button>
         <button type="button" class="btn btn-sm btn-outline-secondary py-0" data-k="first">今年度初だけ</button>
     </div>
-    <div class="text-muted mb-1" style="font-size:12px;">社会人＝実業団・学生のほかの人（陸協・役場・会社など）。区分は所属から推し量っています。助っ人は『すべて』に入ります。</div>
+    <div class="text-muted mb-1" style="font-size:12px;">社会人は実業団・学生以外の人です。区分は所属の名前から決めています。</div>
     {% for p in home.pb_updates %}
     <a class="pb-row" data-k="{{ 'up' if p.diff else 'first' }}" data-g="{{ p.group }}" href="/player/{{ p.player_id }}">
-        <span class="pb-mark">{% if p.diff %}<i class="bi bi-arrow-up-circle-fill pb-icon" title="今年度の一番・この種目の前の1本より速い"></i><small>更新</small>{% else %}<i class="bi bi-star-fill pb-icon" title="今年度の一番（更新ではない）"></i><small>今年度初</small>{% endif %}</span>
+        <span class="pb-mark">{% if p.diff %}<i class="bi bi-arrow-up-circle-fill pb-icon" title="今年度の一番・この種目の前の1本より速い"></i><small>更新</small>{% else %}<i class="bi bi-star-fill pb-icon" title="今年度の一番"></i><small>今年度初</small>{% endif %}</span>
         <div class="pb-main">
             <div class="pb-name">{{ p.player_name }}</div>
             <div class="pb-date">{{ p.date }}</div><div class="pb-sub" title="{{ p.race_name }}">{{ p.race_name }}</div>

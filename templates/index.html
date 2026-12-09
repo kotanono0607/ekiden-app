@@ -154,7 +154,7 @@
         </a>
     </div>
 </div>
-<div class="mb-2"><span class="player-count" style="display:inline-block;" title="直近2年に記録・出欠・登録のある人を並べています"><span id="countLabel">直近2年に記録・出欠あり</span> <span id="playerCount">{{ players|length }}名</span>{% if inactive_players %}・それより前だけ {{ inactive_players|length }}名{% endif %}</span></div>{# ChatGPT 9回目：活動中＝現役と読める・見出しが折り返す #}
+<div class="mb-2"><span class="player-count" style="display:inline-block;" ><span id="countLabel">直近2年に記録・出欠あり</span> <span id="playerCount">{{ players|length }}名</span>{% if inactive_players %}・それより前だけ {{ inactive_players|length }}名{% endif %}</span></div>{# ChatGPT 9回目：活動中＝現役と読める・見出しが折り返す #}
 
 {% if inactive_players %}<div class="px-1 mb-2"><button type="button" class="btn btn-outline-secondary btn-sm" id="showOldBtn" onclick="toggleOld()">ほかの {{ inactive_players|length }}名も出す</button></div>{% endif %}
 <!-- 検索バー -->
@@ -192,7 +192,7 @@
                 {{ player.name[:1] if player.name else '?' }}
             </div>
             <div class="player-info">
-                <div class="player-name">{{ player.name }} {% if player.name_unsure %}<span class="badge bg-warning text-dark" style="font-size:13px;font-weight:600;vertical-align:middle;" title="姓しか分かっていません（調べている途中）">下の名前 確認中</span>{% endif %}</div>
+                <div class="player-name">{{ player.name }} {% if player.name_unsure %}<span class="badge bg-warning text-dark" style="font-size:13px;font-weight:600;vertical-align:middle;" title="下の名前は確認中">下の名前 確認中</span>{% endif %}</div>
                 <div class="player-meta">
                     {% if player.category %}<span><i class="bi bi-tag"></i> {{ player.category }}</span>{% endif %}
                     {% if player.aff_now %}<span>{{ player.aff_now }}</span>{% elif player.aff_then %}<span class="text-muted">{{ player.aff_then }}</span>{% endif %}
@@ -218,7 +218,7 @@
                 {{ player.name[:1] if player.name else '?' }}
             </div>
             <div class="player-info">
-                <div class="player-name" style="opacity: 0.8;">{{ player.name }} {% if player.name_unsure %}<span class="badge bg-warning text-dark" style="font-size:13px;font-weight:600;vertical-align:middle;" title="姓しか分かっていません（調べている途中）">下の名前 確認中</span>{% endif %}</div>
+                <div class="player-name" style="opacity: 0.8;">{{ player.name }} {% if player.name_unsure %}<span class="badge bg-warning text-dark" style="font-size:13px;font-weight:600;vertical-align:middle;" title="下の名前は確認中">下の名前 確認中</span>{% endif %}</div>
                 <div class="player-meta">
                     {% if player.status %}<span><i class="bi bi-person-dash"></i> {{ player.status }}</span>{% endif %}
                     {% if player.category %}<span><i class="bi bi-tag"></i> {{ player.category }}</span>{% endif %}

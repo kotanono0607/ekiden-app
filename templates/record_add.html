@@ -472,7 +472,7 @@
                 <datalist id="otherKinds"><option value="クロカン"><option value="その他"></datalist>
                 <input type="text" class="form-control" id="other_event" value="" placeholder="種目（例：6km）">
             </div>
-            <div class="text-muted" style="font-size:12px;margin-top:4px;">距離が分かれば下の距離の欄にも入れてください（ペースの計算に使います）。</div>
+            <div class="text-muted" style="font-size:12px;margin-top:4px;">距離も入れるとペースが出ます。</div>
         </div>
     </div>
 
@@ -517,7 +517,7 @@
         </div>
         <div class="section-body">
             <input type="hidden" id="time" name="time" value="">
-            <label for="time_quick" class="form-text d-block mb-1">まとめて打つ（例 14:32.50／1:05:57）→ 下の枠に入ります</label>
+            <label for="time_quick" class="form-text d-block mb-1">まとめて打つ 例 14:32.50 や 1:05:57</label>
             <input type="text" class="form-control mb-2" id="time_quick" inputmode="decimal" autocomplete="off"
                    placeholder="例 14:32.50">
             <div class="time-input-group">
@@ -913,8 +913,8 @@ async function checkBeforeSubmit() {
     if (distanceM > 0 && sec > 0) {
         const pace = sec / (distanceM / 1000);
         const fastest = distanceM <= 1000 ? 110 : (distanceM <= 3000 ? 140 : 160);  // 世界記録より速い所
-        if (pace < fastest) msgs.push('1kmあたり ' + fmtPace(pace) + '＝世界記録より速い速さです。タイムか距離の打ち間違いでは？');
-        else if (pace > 600) msgs.push('1kmあたり ' + fmtPace(pace) + '＝とても遅い速さです。タイムか距離の打ち間違いでは？');
+        if (pace < fastest) msgs.push('1kmあたり ' + fmtPace(pace) + 'は世界記録より速い速さです。タイムか距離の打ち間違いでは？');
+        else if (pace > 600) msgs.push('1kmあたり ' + fmtPace(pace) + 'はとても遅い速さです。タイムか距離の打ち間違いでは？');
     }
     // 同じ人・同じ日の記録が既に在るか
     const pid = document.getElementById('player_id').value, date = document.getElementById('date').value;

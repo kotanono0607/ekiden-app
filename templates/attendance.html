@@ -229,7 +229,7 @@
     </div>
     <div class="summary-item" style="color:var(--text-muted);">／ 対象 <b id="shownCountTop" style="color:var(--text-color);">-</b>名</div>{# 対象の人数を数字の横に（ChatGPT 12回目 軽い） #}
 </div>
-<div class="text-muted" style="font-size:12px;margin:-4px 0 6px;" id="summaryScope">未回答＝並べている <b id="shownCount">-</b>名のうち（名簿は全 {{ players|length }}名）。『未回答の人を出席に』もこの人たちだけ。</div>{# ChatGPT 10回目 重い3 #}
+<div class="text-muted" style="font-size:12px;margin:-4px 0 6px;" id="summaryScope">並べている <b id="shownCount">-</b>名のうち未回答の人</div>{# ChatGPT 10回目 重い3 #}
 
 <div class="quick-actions">
     <button type="button" class="btn btn-success btn-sm" onclick="askAllPresent()">
@@ -242,7 +242,7 @@
         <i class="bi bi-funnel"></i> 未回答だけ出す
     </button>
 </div>
-<div class="text-muted" style="font-size:12px;margin:-2px 0 6px;">『未回答の人を出席に』は、押すと人数を見せて聞いてから入れます。入れた後も『元に戻す』で1回戻せます（保存するまでは本番に入りません）。</div>{# ChatGPT 9回目 後半1 #}
+<div class="text-muted" style="font-size:12px;margin:-2px 0 6px;">保存を押すまで記録には入りません。</div>{# ChatGPT 9回目 後半1 #}
 
 <div class="ask-box d-none" id="allPresentAsk">
     <div id="allPresentMsg"></div>
@@ -264,7 +264,7 @@
     <span id="undoMsg"></span>
     <button type="button" class="btn btn-outline-secondary btn-sm ms-2" onclick="undoBulk()"><i class="bi bi-arrow-counterclockwise"></i> 元に戻す</button>
 </div>
-<div class="d-none" id="unsavedNote" style="font-size:13px;color:var(--fg-b45309);margin:4px 0;"><i class="bi bi-exclamation-circle"></i> まだ保存していません（下の『保存』で入ります）</div>
+<div class="d-none" id="unsavedNote" style="font-size:13px;color:var(--fg-b45309);margin:4px 0;"><i class="bi bi-exclamation-circle"></i> まだ保存していません</div>
 
 <form method="POST" action="{{ url_for('attendance_save') }}"><input type="hidden" name="merge" value="1"><input type="hidden" name="orig_guests" value="{% for g in guests %}{{ g.name }}:{{ g.status }}{% if not loop.last %}|{% endif %}{% endfor %}">{# 2人が同じ日を同時に入れても、相手の分を消さない（変えた人だけ書く・ChatGPT 14回目） #}
     <input type="hidden" name="date" value="{{ date }}">
@@ -279,7 +279,7 @@
         {% set att = attendance_by_player.get(player.id|string, {}) %}
         <div class="player-row{% if not player.recent and not att %} old-player{% endif %}" data-name="{{ player.name }} {{ player.kana or '' }}" data-kana="{{ (player.kana or '')|trim }}">
             {% if player.category %}<span class="player-category" title="{{ player.category }}">{{ '助っ人' if '助っ人' in player.category else player.category }}</span>{% endif %}
-            <div class="player-name">{{ player.name }}{% if player.name_unsure %} <span class="badge bg-warning text-dark" style="font-size:12px;font-weight:600;" title="姓しか分かっていません（調べている途中）">下の名前 確認中</span>{% endif %}</div>
+            <div class="player-name">{{ player.name }}{% if player.name_unsure %} <span class="badge bg-warning text-dark" style="font-size:12px;font-weight:600;" title="下の名前は確認中">下の名前 確認中</span>{% endif %}</div>
             <div class="status-btns">
                 <button type="button" class="status-btn present {% if att.status == '出席' %}active{% endif %}"
                         onclick="selectStatus(this, '{{ player.id }}', '出席')">出席</button>
@@ -296,7 +296,7 @@
         </div>
         {% endfor %}
         {% set n_old = players|rejectattr('recent')|list|length %}
-        {% if n_old %}<button type="button" class="btn btn-link w-100" id="showOldBottom" onclick="showOldAtt()">ほかの人も出す（しばらく記録・出欠の無い人 {{ n_old }}名）</button>{% endif %}
+        {% if n_old %}<button type="button" class="btn btn-link w-100" id="showOldBottom" onclick="showOldAtt()">しばらく来ていない {{ n_old }}名も出す</button>{% endif %}
 
         <!-- ゲストセクション -->
         <div class="guest-section" id="guestSection">
@@ -330,7 +330,7 @@
         <input type="hidden" name="guest_count" id="guestCount" value="{{ guests|length }}">
     </div>
 
-    <div class="text-center mb-2"><a href="#summary" style="font-size:13px;"><i class="bi bi-arrow-up"></i> 上の操作（数・まとめて入れる）へ戻る</a></div>{# ChatGPT 10回目 #}
+    <div class="text-center mb-2"><a href="#summary" style="font-size:13px;"><i class="bi bi-arrow-up"></i> 上へ戻る</a></div>{# ChatGPT 10回目 #}
     <div class="d-grid save-bar">
         <button type="submit" class="btn btn-primary">
             <i class="bi bi-check-lg"></i> 保存

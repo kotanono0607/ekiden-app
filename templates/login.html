@@ -22,7 +22,7 @@
 <body>
     <div class="login-card">
         <h1>南陽・東置賜駅伝</h1>
-        <p>{% if want_admin %}管理者のパスワードを入れてください（足す・直す・消す）{% else %}チームのパスワードを入れてください{% endif %}</p>
+        <p>{% if want_admin %}足す・直す・消すには、管理者のパスワードが要ります{% else %}チームのパスワードを入れてください{% endif %}</p>
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% for category, message in messages %}
                 <div class="alert alert-{{ category }} py-2">{{ message }}</div>

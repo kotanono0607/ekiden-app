@@ -25,7 +25,7 @@
 <a href="/ekiden" class="back-link"><i class="bi bi-chevron-left"></i> 駅伝メニュー</a>
 <div class="lh-head">
     <h4>県縦断 区間別の歴代</h4>
-    <p>回ごとの区間1位と{{ h.own }}（タイムの在る回だけ・新しい回から）。行を押すとその回の全チームの結果へ。</p>
+    <p>回ごとの区間1位と{{ h.own }}。行を押すとその回の結果が開きます。</p>
 </div>
 <form method="get" class="lh-pick" onsubmit="location.href='/ekiden/leg/'+this.k.value;return false;">
     <select name="k" class="form-select form-select-sm" onchange="location.href='/ekiden/leg/'+this.value">
@@ -34,7 +34,7 @@
 </form>
 {% if course %}<a class="btn btn-outline-danger btn-sm mb-2" href="{{ course.url }}" target="_blank" rel="noopener"><i class="bi bi-youtube"></i> この区のコース動画（{{ course.route }} {{ course.km }}km）</a>{% endif %}
 {% if h.best %}
-<div class="lh-best"><i class="bi bi-trophy text-warning"></i> この区の一番（データの在る回の中）：{{ h.best.time|st }} {{ h.best.name or '（名前なし）' }}（{{ h.best.team }}・第{{ h.best.kai }}回）</div>
+<div class="lh-best"><i class="bi bi-trophy text-warning"></i> この区の一番 {{ h.best.time|st }} {{ h.best.name or '（名前なし）' }}（{{ h.best.team }}・第{{ h.best.kai }}回）</div>
 {% endif %}
 {% for e in h.editions %}
 <a class="lh-row" href="/ekiden/section/{{ e.kai }}/{{ h.kukan }}">

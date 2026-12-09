@@ -171,7 +171,7 @@
         ロード<span class="count">({{ races|selectattr('race_type', 'equalto', 'ロード')|list|length }})</span>
     </button>
     {% set n_other = races|rejectattr('race_type', 'in', ['駅伝', 'トラック', 'ロード'])|list|length %}
-    {% if n_other %}<button class="filter-tab" data-filter="__other" title="駅伝・トラック・ロードのどれでもない（クロカンなど）">
+    {% if n_other %}<button class="filter-tab" data-filter="__other" title="クロカンなど">
         その他<span class="count">({{ n_other }})</span>
     </button>{% endif %}
 </div>

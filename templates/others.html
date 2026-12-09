@@ -49,9 +49,9 @@
 
 <div class="ot-head">
     <h4>他チームの今年度</h4>
-    <p>県縦断11チーム（第70回の登録）の陸連の公認記録・1人いちばん良い記録 ／ {{ season }}年度・{{ rows|length }}人・{{ last }} まで</p>
-    <details class="ot-scope"><summary><b>対象＝第70回 県縦断（2026年）の名簿に載っている人の、{{ season }}年度の記録</b></summary>（年度を変えても名簿は第70回のまま。名簿に無い人・同姓同名の恐れがある人の記録は出ません）</details>{# 注意を畳む（ChatGPT 13回目 軽い） #}
-    <div class="ot-own">自チーム（{{ own_team }}）も一緒に並べています＝薄い赤の行</div>
+    <p>県縦断11チームの選手の公認記録・1人1本 ／ {{ season }}年度・{{ rows|length }}人・{{ last }} まで</p>
+    <details class="ot-scope"><summary><b>対象は第70回 県縦断の名簿の人</b></summary>年度を変えても名簿は第70回のままです。同姓同名の恐れがある人は出しません。</details>{# 注意を畳む（ChatGPT 13回目 軽い） #}
+    <div class="ot-own">薄い赤の行が自チーム（{{ own_team }}）です</div>
 </div>
 
 <form method="get" class="ot-filter">
@@ -77,8 +77,8 @@
 
 {% if compare %}
 <div class="ot-cmp">
-    <div class="ot-cmp-title">チームの比べ（{{ event }}{% if grade %}・{{ grade }}{% endif %}）＝上位5人・10人の平均</div>
-    <div class="ot-cmp-note" style="margin:0 0 6px 0;">★集めた記録での比べ（各チームの全部の記録ではない）</div>
+    <div class="ot-cmp-title">チームの比べ（{{ event }}{% if grade %}・{{ grade }}{% endif %}）上位5人・10人の平均</div>
+    <div class="ot-cmp-note" style="margin:0 0 6px 0;">集めた記録だけでの比べです。</div>
     <table class="table table-sm mb-0">
         <thead><tr><th title="上位5人の平均タイムの順">順位<div style="font-size:12px;font-weight:400;">上位5人平均の順</div></th><th>チーム</th><th class="text-end">記録者数</th><th class="text-end">上位5人平均</th><th class="text-end">上位10人平均</th><th class="text-end">最速記録</th></tr></thead>
         <tbody>
@@ -93,7 +93,7 @@
         {% if not team %}{% for t in teams if t not in shown %}<tr class="text-muted"><td>―</td><td>{{ t }}</td><td class="text-end">0</td><td class="text-end" colspan="3">この種目の記録なし</td></tr>{% endfor %}{% endif %}
         </tbody>
     </table>
-    <div class="ot-cmp-note">順位＝上位5人の平均タイムの順（5人に足りないチームは『―』）。小さい数＝自チームとの差（＋遅い・赤の－速い）</div>
+    <div class="ot-cmp-note">上位5人の平均タイムの順です。小さい数は自チームとの差で、赤は自チームより速いチームです。</div>
 </div>
 {% endif %}
 
@@ -111,5 +111,5 @@
 <div class="text-center text-muted py-5">この条件の記録はありません</div>
 {% endfor %}
 
-<div class="ot-note">出どころ＝陸連の大会結果（第70回の名簿の人・同姓同名の恐れがある行は除く）</div>
+<div class="ot-note">出どころは陸連の大会結果です。</div>
 {% endblock %}

@@ -21,14 +21,14 @@
 
 {% if new_pin %}
 <div class="pin-new">
-    <div>{{ new_name }} さんの数字（★この画面を閉じると二度と出ません）</div>
+    <div>{{ new_name }} さんの数字。この画面を閉じると二度と出ません</div>
     <div class="pin-num">{{ new_pin }}</div>
-    <div class="small">本人にだけ伝えてください。忘れたら振り直します（前の数字は使えなくなります）。</div>
+    <div class="small">本人にだけ伝えてください。振り直すと前の数字は使えません。</div>
 </div>
 {% endif %}
 
 <div class="card mb-3"><div class="card-body">
-    <div class="small mb-1">招待リンク（チームのパスワードの代わり・見るだけで入れる）</div>
+    <div class="small mb-1">招待リンク（見るだけ）</div>
     <div class="invite"><code>{{ invite }}</code></div>
     <div class="small text-muted mt-1">チームのパスワードを替えると、このリンクも変わります。</div>
 </div></div>

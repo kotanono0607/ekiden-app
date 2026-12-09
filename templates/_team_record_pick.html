@@ -1,6 +1,6 @@
 {# 駅伝の区を、どのチーム記録の区か選ぶ（記録の追加・編集・12-03）。番号が無いとチーム記録の詳細に区が出ない #}
 <div class="mt-3" id="trPick">
-    <label class="form-label" for="team_record_id">チーム記録（この区を走ったチーム）</label>
+    <label class="form-label" for="team_record_id">この区を走ったチームの記録</label>
     <select class="form-select" id="team_record_id" name="team_record_id" data-current="{{ current_tid or '' }}"></select>
     <div class="form-text d-none" id="trNone">この日のチーム記録がありません。<a href="{{ url_for('team_record_add') }}" target="_blank" rel="noopener">チーム記録を先に作る</a>→作ったら <a href="#" id="trReload">読み直す</a></div>
 </div>

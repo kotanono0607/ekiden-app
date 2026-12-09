@@ -311,7 +311,7 @@
 
             <div class="mb-3">
                 <label class="form-label">タイトル <span class="text-danger">*</span></label>
-                <input type="text" class="form-control" name="title" value="{{ log.title }}" required pattern=".*[^0-9０-９\s].*" title="題は文字で入れてください（数字だけは不可）">
+                <input type="text" class="form-control" name="title" value="{{ log.title }}" required pattern=".*[^0-9０-９\s].*" title="題は数字だけにはできません">
             </div>
 
             <div class="row">
@@ -370,7 +370,7 @@
                     <button type="button" class="group-btn active" onclick="selectGroup('')">なし</button>
                 </div>
                 <div class="member-selector" id="memberSelector">
-                    <label class="form-label" style="font-size:13px;margin-bottom:4px;margin-top:8px;">参加メンバー（選手から選択）</label>
+                    <label class="form-label" style="font-size:13px;margin-bottom:4px;margin-top:8px;">参加メンバー</label>
                     <div class="member-checkboxes" id="memberCheckboxes">
                         {% for player in players %}
                         <label class="member-check" onclick="toggleMember(this)">
