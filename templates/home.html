@@ -19,16 +19,12 @@
     .quick-grid a { display: block; text-align: center; background: var(--card-bg); border-radius: 12px; padding: 12px 4px;
         box-shadow: none; border: 1px solid var(--border-color); color: var(--text-color); text-decoration: none; font-weight: 700; font-size: 0.9rem; }
     .quick-grid a i { font-size: 1.4rem; color: var(--brand-text); display: block; margin-bottom: 2px; }
-    .pb-diff { font-size: 13px; color: #059669; text-align: right; white-space: nowrap; }
     .home-section-title { font-size: 0.95rem; font-weight: 700; color: var(--text-color); margin: 18px 4px 8px; }
     .home-section-title i { margin-right: 6px; }
 
     .pb-row { display: flex; align-items: center; gap: 10px; background: var(--card-bg); border-radius: 10px;
               padding: 10px 12px; margin-bottom: 8px; color: var(--text-color); text-decoration: none; }
     .pb-row:hover { color: var(--text-color); }
-    .pb-icon { color: var(--fgx-f59e0b); font-size: 1.2rem; }
-    .pb-mark { display: flex; flex-direction: column; align-items: center; flex-shrink: 0; width: 3.6em; }
-    .pb-mark small { font-size: 11px; color: var(--text-muted); white-space: nowrap; line-height: 1.2; }  /* 星・矢印に字を添える（穴のまとめ8回目 4） */
     .pb-main { flex: 1; min-width: 0; }
     .pb-name { font-weight: 700; }
     .pb-date { font-size: 13px; color: var(--text-muted); }  /* 日付は別の行＝大会名に2行を使う（ChatGPT 12回目 軽い） */
@@ -124,24 +120,17 @@
         <button type="button" class="btn btn-sm {{ 'btn-primary' if loop.first else 'btn-outline-primary' }}" data-g="{{ g }}">{{ label }} {{ n }}</button>
         {% endfor %}
     </div>
-    <div class="d-flex flex-wrap gap-1 mb-2" id="pbChips">
-        <button type="button" class="btn btn-sm btn-secondary py-0" data-k="">更新も初も</button>
-        <button type="button" class="btn btn-sm btn-outline-secondary py-0" data-k="up">更新だけ</button>
-        <button type="button" class="btn btn-sm btn-outline-secondary py-0" data-k="first">今年度初だけ</button>
-    </div>
     <div class="text-muted mb-1" style="font-size:12px;">社会人は実業団・学生以外の人です。区分は所属の名前から決めています。</div>
     {% for p in home.pb_updates %}
-    <a class="pb-row" data-k="{{ 'up' if p.diff else 'first' }}" data-g="{{ p.group }}" href="/player/{{ p.player_id }}">
-        <span class="pb-mark">{% if p.diff %}<i class="bi bi-arrow-up-circle-fill pb-icon" title="今年度の一番・この種目の前の1本より速い"></i><small>更新</small>{% else %}<i class="bi bi-star-fill pb-icon" title="今年度の一番"></i><small>今年度初</small>{% endif %}</span>
+    <a class="pb-row" data-g="{{ p.group }}" href="/player/{{ p.player_id }}">
         <div class="pb-main">
             <div class="pb-name">{{ p.player_name }}</div>
             <div class="pb-date">{{ p.date }}</div><div class="pb-sub" title="{{ p.race_name }}">{{ p.race_name }}</div>
         </div>
         <div>
             <div class="pb-val">{{ p.time|st }}</div>
-            <div class="pb-ev">{{ p.event }}{% if p.runs == 1 %}（今年度1本目）{% endif %}</div>
-            {% if p.diff %}<div class="pb-diff">{{ p.diff }}</div>{% endif %}
-            {% if p.vs_fy %}<div class="pb-ev">{{ p.vs_fy }}</div>{% endif %}{# 前年度の一番との差（ChatGPT 14回目 軽い） #}
+            <div class="pb-ev">{{ p.event }}</div>
+            {% set pace = p.time|km_pace(none, p.event) %}{% if pace %}<div class="pb-ev">{{ pace }}/km</div>{% endif %}{# 前の1本・前年度との差はやめてキロのペース（kota 12-09） #}
         </div>
     </a>
     {% endfor %}
@@ -177,22 +166,21 @@
     <a href="/statistics"><i class="bi bi-bar-chart-line"></i><br>統計</a>
 </div>
 <script>
-// 今年度のベスト：区分の札（社会人をはじめに）と、更新・今年度初の絞り。札ごとに5件＋もっと見る
+// 今年度のベスト：区分の札（社会人をはじめに）。札ごとに5件＋もっと見る
 (function () {
-    let g = '社会人', k = '', all = false;
+    let g = '社会人', all = false;
     const rows = [...document.querySelectorAll('.pb-row[data-g]')];
     const more = document.getElementById('pbMoreBtn'), none = document.getElementById('pbNone');
     function draw() {
-        const hit = rows.filter(r => (!g || r.dataset.g === g) && (!k || r.dataset.k === k));
+        const hit = rows.filter(r => !g || r.dataset.g === g);
         rows.forEach(r => { r.style.display = 'none'; });
         hit.forEach((r, i) => { if (all || i < 5) r.style.display = ''; });
         if (more) { more.style.display = (!all && hit.length > 5) ? '' : 'none'; more.textContent = 'もっと見る（あと ' + (hit.length - 5) + '件）'; }
         if (none) none.classList.toggle('d-none', hit.length > 0);
     }
     const pick = (box, cls1, cls2, btn) => box.querySelectorAll('button').forEach(x => { x.classList.toggle(cls1, x === btn); x.classList.toggle(cls2, x !== btn); });
-    const gb = document.getElementById('pbGroups'), kb = document.getElementById('pbChips');
+    const gb = document.getElementById('pbGroups');
     if (gb) gb.querySelectorAll('button').forEach(b => b.addEventListener('click', function () { g = this.dataset.g; all = false; pick(gb, 'btn-primary', 'btn-outline-primary', this); draw(); }));
-    if (kb) kb.querySelectorAll('button').forEach(b => b.addEventListener('click', function () { k = this.dataset.k; all = !!k; pick(kb, 'btn-secondary', 'btn-outline-secondary', this); draw(); }));
     if (more) more.addEventListener('click', () => { all = true; draw(); });
     draw();
 })();

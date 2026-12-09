@@ -388,9 +388,9 @@
                     </div>
                     {% endif %}
                 </div>
-                {% if record.memo %}
+                {% set mn = record.memo|memo_show %}{% if mn %}{# 出どころの覚え書きは出さない（kota 12-09） #}
                 <div class="record-memo">
-                    {{ record.memo }}
+                    {{ mn }}
                 </div>
                 {% endif %}
             </div>

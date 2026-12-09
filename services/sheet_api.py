@@ -659,7 +659,7 @@ def get_season_form(player_id, today=None):
     return {'fy': fy, 'season': season, 'recent': recent}
 
 def get_player_stats(player_id):
-    """選手成績統計（12-03 D20）：種目ごとに 本数・登録内の一番・年度ごとの一番（推移）・直近5本（前の1本との差・一番との差）。
+    """選手成績統計（12-03 D20）：種目ごとに 本数・登録内の一番・年度ごとの一番（推移）・直近5本（差は出さない＝kota 12-09）。
     ★『自己ベスト』とは名乗らない＝アプリの記録は陸連の分が 2025 年から"""
     recs = [r for r in get_records_by_player(player_id) if re.match(r'\d{4}-\d{2}-\d{2}', str(r.get('date', '')))]
     by = {}
@@ -670,14 +670,6 @@ def get_player_stats(player_id):
             continue
         by.setdefault(ev, []).append({'date': r['date'], 'race_name': str(r.get('race_name') or ''),
                                       'time': _short_time(r.get('time')), '_sec': sec})
-
-    def gap(d):
-        d = round(d, 2)
-        if d == 0:
-            return '±0'
-        a = abs(d)
-        txt = f"{int(a // 60)}:{a % 60:05.2f}" if a >= 60 else f"{a:.2f}".rstrip('0').rstrip('.') + '秒'
-        return ('+' if d > 0 else '−') + txt
 
     order = {e: i for i, e in enumerate(PB_ORDER)}
     out = []
@@ -693,9 +685,7 @@ def get_player_stats(player_id):
         for i in range(len(runs) - 1, max(-1, len(runs) - 6), -1):
             x = runs[i]
             last5.append({'date': x['date'], 'race_name': x['race_name'], 'time': x['time'],
-                          'is_best': x is best,
-                          'vs_prev': gap(x['_sec'] - runs[i - 1]['_sec']) if i > 0 else '',
-                          'vs_best': '' if x is best else gap(x['_sec'] - best['_sec'])})
+                          'is_best': x is best})
         out.append({'event': ev, 'n': len(runs), 'best': best['time'], 'best_date': best['date'],
                     'best_race': best['race_name'],
                     'by_fy': [{'fy': fy, 'time': fys[fy]['time']} for fy in sorted(fys)],
@@ -759,13 +749,7 @@ def get_home_data(today=None):
     fy = fy_of(today.strftime('%Y-%m-%d'))
     if not any(fy_of(r['date']) == fy for r in recs):  # 年度の初めで0件なら前の年度を出す
         fy -= 1
-    # 年度のベスト（12-03 C13：1本だけの人も出す。2本以上なら前の同じ種目との差）
-    by_run = {}
-    for r in sorted(recs, key=lambda r: r['date']):
-        ev = ev_of(r)
-        sec = time_to_sec(r.get('time'))
-        if ev and sec != '' and sec > 0:
-            by_run.setdefault((str(r.get('player_id')), ev), []).append((r['date'], sec))
+    # 年度のベスト（12-03 C13：1本だけの人も出す）。前の1本・前年度の一番との差は出さない（kota 12-09『無駄に情報を増やしている』）
     pb_updates, seen = [], set()
     for r in sorted(recs, key=lambda r: r['date'], reverse=True):
         if fy_of(r['date']) != fy or not is_best(r):
@@ -774,24 +758,8 @@ def get_home_data(today=None):
         if (pid, ev) in seen:  # 同じ記録が2本（同じ秒）なら新しい方だけ
             continue
         seen.add((pid, ev))
-        n = runs.get((pid, ev, fy), 0)
-        sec = time_to_sec(r.get('time'))
-        prev = [x for x in by_run.get((pid, ev), []) if x[0] < r['date']]
-        diff = ''
-        if n >= 2 and prev:
-            d = int(round(prev[-1][1] - sec))
-            pd = prev[-1][0][5:].replace('-', '/').lstrip('0').replace('/0', '/')  # 比べた相手＝この種目の直前の1本（ChatGPT 8回目 ④）
-            diff = (f"前の1本（{pd}）より {d // 60}:{d % 60:02d} 速い" if d >= 60 else f"前の1本（{pd}）より {d}秒 速い") if d > 0 else ''
-        # 前の年度の一番との差（ChatGPT 14回目 軽い）
-        pfy = [x[1] for x in by_run.get((pid, ev), []) if fy_of(x[0]) == fy - 1]
-        vs_fy = ''
-        if pfy:
-            d2 = int(round(min(pfy) - sec))
-            a = abs(d2)
-            s2 = f"{a // 60}:{a % 60:02d}" if a >= 60 else f"{a}秒"
-            vs_fy = f"前年度の一番より {s2} 速い" if d2 > 0 else (f"前年度の一番まで あと{s2}" if d2 < 0 else '前年度の一番と同じ')
         pb_updates.append({'date': r['date'], 'player_id': r.get('player_id'), 'player_name': r.get('player_name') or '',
-                           'event': ev, 'time': _short_time(r.get('time')), 'runs': n, 'diff': diff, 'vs_fy': vs_fy,
+                           'event': ev, 'time': _short_time(r.get('time')),
                            'race_name': str(r.get('race_name') or ''), 'group': player_group(get_player_by_id(r.get('player_id')) or {}, fy)})
         if len(pb_updates) >= 400:  # 区分の札で切り替える＝年度の分は全部取る（見せるのは札ごとに5件＋もっと見る）
             break

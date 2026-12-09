@@ -460,6 +460,46 @@ def calc_pace(time_str, distance_m):
     return f"{pace_minutes}:{pace_secs:02d}"
 
 
+def event_km(ev):
+    """種目の名から距離（km）を読む＝『5000m』『10km』『ハーフ』『フル』。障害・ハードル・1km 未満は出さない"""
+    import unicodedata
+    e = unicodedata.normalize('NFKC', str(ev or '')).strip().lower()
+    if e in ('ハーフ', 'ハーフマラソン'):
+        return 21.0975
+    if e in ('フル', 'マラソン', 'フルマラソン'):
+        return 42.195
+    m = re.fullmatch(r'([\d.]+)\s*(km|m)', e)
+    if not m:
+        return None
+    try:
+        km = float(m.group(1)) / (1000 if m.group(2) == 'm' else 1)
+    except ValueError:
+        return None
+    return km if km >= 1 else None
+
+
+@app.template_filter('km_pace')
+def km_pace_filter(time_str, distance_m=None, event=None):
+    """1kmあたりのペース（kota 12-09『キロ平均ペースを書いたほうがよっぽど建設的』）。
+    距離の欄が空なら種目の名から読む。距離が分からない物（駅伝の区の多く）は出さない"""
+    if distance_m:
+        return calc_pace(str(time_str or ''), distance_m)
+    km = event_km(event)
+    return calc_pace(str(time_str or ''), str(km) + 'km') if km else None
+
+
+# メモのうち、記録の出どころ・照合の覚え書き（インスタ・陸協・結果表の写真・直し…）は一覧に出さない（kota 12-09『誰がそんな情報を知りたいのか』）
+_MEMO_SRC = re.compile(r'インスタ|Facebook|X @|@\S|投稿|写真|陸協|公式|照合|直し|時間を|時間＝|出典|kota|確認|確定|年別ベスト|\.jpg')
+
+
+@app.template_filter('memo_show')
+def memo_show_filter(memo):
+    """一覧に出すメモの字＝『決勝』『区新』『関門オーバー』のような、その走りの短い一言だけ。URL・出どころ・照合の覚え書きは出さない（編集の頁には全部残る）"""
+    t = memo_parts_filter(memo)[0]
+    parts = [p.strip() for p in re.split(r'[／/]', t) if p.strip()]
+    return '・'.join(p for p in parts if len(p) <= 10 and not _MEMO_SRC.search(p) and not p.isascii())
+
+
 # ============ 選手一覧 (ホーム) ============
 
 @app.route("/")
@@ -558,18 +598,7 @@ def player_detail(player_id):
         records_json = json.dumps(records, ensure_ascii=False)
         personal_bests = sheet_api.get_personal_bests(player_id)
         form = sheet_api.get_season_form(player_id)
-        # 今年度のベストと自己ベストの差（ChatGPT 9回目 4）：同じ種目の自己ベストより遅ければ『あと○秒』・同じなら『自己ベスト』
-        for ev, sb in (form.get('season') or {}).items():
-            pb = personal_bests.get(ev)
-            a_, b_ = sheet_api.time_to_sec(sb.get('time')), sheet_api.time_to_sec((pb or {}).get('time'))
-            if pb and a_ not in ('', 0) and b_ not in ('', 0):
-                d = round(a_ - b_, 2)  # 7.65秒が7.6秒に切れないよう小数第2位まで（成績統計の頁と同じ）
-                if d <= 0:
-                    sb['gap'] = 'pb'
-                elif d >= 60:
-                    sb['gap'] = f'{int(d // 60)}分' + f'{d % 60:.2f}'.rstrip('0').rstrip('.') + '秒'
-                else:
-                    sb['gap'] = f'{d:.2f}'.rstrip('0').rstrip('.') + '秒'
+        # 今年度のベストと自己ベストの差は出さない（kota 12-09『計算できるから書きたいんだろうけれど…無駄に情報を増やしている』）
 
         return render_template('detail.html',
                                form=form,
