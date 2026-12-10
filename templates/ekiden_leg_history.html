@@ -25,7 +25,7 @@
 <a href="/ekiden" class="back-link"><i class="bi bi-chevron-left"></i> 駅伝メニュー</a>
 <div class="lh-head">
     <h4>県縦断 区間別の歴代</h4>
-    <p>回ごとの区間1位と{{ h.own }}。行を押すとその回の結果が開きます。</p>
+    <p>回ごとの区間1位と{{ h.own }}</p>
 </div>
 <form method="get" class="lh-pick" onsubmit="location.href='/ekiden/leg/'+this.k.value;return false;">
     <select name="k" class="form-select form-select-sm" onchange="location.href='/ekiden/leg/'+this.value">

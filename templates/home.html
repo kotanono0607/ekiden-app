@@ -120,7 +120,6 @@
         <button type="button" class="btn btn-sm {{ 'btn-primary' if loop.first else 'btn-outline-primary' }}" data-g="{{ g }}">{{ label }} {{ n }}</button>
         {% endfor %}
     </div>
-    <div class="text-muted mb-1" style="font-size:12px;">社会人は実業団・学生以外の人です。区分は所属の名前から決めています。</div>
     {% for p in home.pb_updates %}
     <a class="pb-row" data-g="{{ p.group }}" href="/player/{{ p.player_id }}">
         <div class="pb-main">

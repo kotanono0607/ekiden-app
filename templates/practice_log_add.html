@@ -576,7 +576,6 @@
         <div class="card-body">
             <div class="section-title" role="button" style="cursor:pointer;" onclick="document.getElementById('attFold').classList.toggle('folded')"><i class="bi bi-chevron-down fold-icon"></i> 出欠入力 <span style="font-size:13px;font-weight:normal;color:var(--text-muted);">（出席 <span id="presentCountHead">0</span>・欠席 <span id="absentCountHead">0</span>）</span> <span class="fold-hint" style="font-size:13px;font-weight:normal;color:var(--brand-text);"></span></div>
             <div class="att-body hide-old" id="attBody">
-            <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 6px;">出欠の頁と同じ記録です。ここで選ばなかった人の出欠は消しません。</div>
 
             <div class="summary-inline">
                 <span>出席 <span class="count present" id="presentCount">0</span></span>
@@ -750,7 +749,6 @@
         </div>
     </div>
 
-<div class="text-muted" style="font-size:12px;margin-bottom:6px;">本文もメニューも空なら、下書きとして残ります。</div>{# ChatGPT 9回目 後半6・登録ボタンの直前へ（12回目 軽い） #}
     <div class="text-muted mb-1" style="font-size:13px;" id="menuCountNote">追加済みメニュー：<b id="menuCount">0</b>件</div>{# 登録の近くに数（ChatGPT 13回目 軽い） #}
     <div id="pendingNote" class="mb-1" style="display:none;font-size:13px;color:var(--fg-c53030);font-weight:600;"><i class="bi bi-exclamation-triangle"></i> メニューの欄に、追加していない入力があります</div>{# 押し忘れを登録の近くにも（ChatGPT 14回目 軽い） #}
     <div class="d-grid">
