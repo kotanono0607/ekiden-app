@@ -219,9 +219,17 @@ def get_all_players_including_inactive():
 
 RECENT_YEARS = 2  # 名簿・出欠で「最近の人」とみなす年数（最後の記録か出欠か登録がこの年数の内）
 
+# チームの人＝LINE のグループ「R9県縦断駅伝南陽東置賜」の27人（kota 12-11「基本的に チームメンバーはこれを基準にするといい」）。
+# 呼び名は名簿の読みで当て、がわお＝小川 智寛・ほり＝堀 宏和・いしかわ＝石川 晃 は kota さんに確かめた。
+# 名簿・出欠で先に並べるのはこの人たち＋この日より後にアプリで登録した人。ほかの人は「ほかの人を出す」で開く（名簿からは消さない）
+TEAM_MEMBERS = frozenset((
+    'P002', 'P098', 'P008', 'P003', 'P006', 'P012', 'P020', 'P010', 'P009', 'P044', 'P0078', 'P001', 'P017', 'P095',
+    'P023', 'P019', 'P007', 'P016', 'P039', 'P0284', 'P0285', 'P024', 'P011', 'P0058', 'P045', 'P089', 'P005'))
+TEAM_SINCE = '2026-12-11'
+
 
 def mark_recent(players, years=RECENT_YEARS):
-    """各選手に last_seen（最後の記録・出欠・登録の日）と recent（years 年以内か）を付ける"""
+    """各選手に last_seen（最後の記録・出欠・登録の日）と recent（チームの人か＝TEAM_MEMBERS。無ければ years 年以内か）を付ける"""
     from datetime import date, timedelta
     cutoff = (date.today() - timedelta(days=365 * years)).isoformat()
     t = date.today()
@@ -241,7 +249,7 @@ def mark_recent(players, years=RECENT_YEARS):
         pid = str(p.get('id'))
         see(pid, p.get('created_at'))
         p['last_seen'] = last.get(pid, '')
-        p['recent'] = p['last_seen'] >= cutoff
+        p['recent'] = pid in TEAM_MEMBERS or str(p.get('created_at') or '')[:10] > TEAM_SINCE if TEAM_MEMBERS else p['last_seen'] >= cutoff
         p['this_year'] = p['last_seen'] >= fy_start  # 今年度（4月から）に記録か出欠がある
     return players
 

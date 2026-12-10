@@ -527,7 +527,7 @@ def index():
     try:
         all_players = sheet_api.mark_recent(sheet_api.get_all_players())
 
-        # 最近の人（現役で、最後の記録・出欠・登録が2年以内）とほかに分ける＝ほかは「区分」の選びで出す
+        # チームの人（sheet_api.TEAM_MEMBERS）とほかに分ける＝ほかは「ほかの人も出す」で出す
         active_players = [p for p in all_players if (p.get('status', '現役') == '現役' or not p.get('status')) and p['recent']]
         inactive_players = [p for p in all_players if p not in active_players]
 
@@ -545,9 +545,6 @@ def index():
         elif sort_by == 'pb_5000m':
             active_players = sorted(active_players, key=lambda x: x.get('pb_5000m', '') or 'ZZZ')
             inactive_players = sorted(inactive_players, key=lambda x: x.get('pb_5000m', '') or 'ZZZ')
-
-        # 今年度（4月から）に記録・出欠のある人を先に（並びの中の順は保つ）
-        active_players = sorted(active_players, key=lambda x: not x.get('this_year'))
 
         # 表示モード
         view_mode = request.args.get('view', 'card')

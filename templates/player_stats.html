@@ -25,7 +25,7 @@
 <form method="get" class="mb-3">
     <select name="player" class="form-select" onchange="this.form.submit()">
         <option value="">選手を選ぶ</option>
-        {% for p in players %}<option value="{{ p.id }}" {% if player and p.id|string == player.id|string %}selected{% endif %}>{{ p.name }}{% if not p.recent %}（しばらく記録なし）{% endif %}</option>{% endfor %}
+        {% for p in players %}<option value="{{ p.id }}" {% if player and p.id|string == player.id|string %}selected{% endif %}>{{ p.name }}{% if not p.recent %}（チーム外）{% endif %}</option>{% endfor %}
     </select>
 </form>
 
