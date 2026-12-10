@@ -269,7 +269,6 @@
     </div>
     <div class="section-body">
         {% if legs_part %}
-        {% if legs_part.miss %}<div class="legs-part">{{ legs_part.miss }}区の記録なし。{% if legs_part.kind == 'same' %}<b>{{ record.total_time|st }} は{{ legs_part.n }}区の合計で、総合タイムではありません。</b>{% elif legs_part.kind == 'diff' %}{{ legs_part.n }}区の小計は {{ legs_part.sum|st }}。{% endif %}</div>{% endif %}
         {% endif %}
         {% if section_records %}
         {% set ns = namespace(done=[]) %}
