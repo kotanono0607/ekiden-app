@@ -49,7 +49,7 @@
 
 <div class="ot-head">
     <h4>他チームの今年度</h4>
-    <p>県縦断11チームの選手の公認記録・1人1本 ／ {{ season }}年度・{{ rows|length }}人・{{ last }} まで</p>
+    <p>県縦断11チームの選手の公認記録（{{ last }} まで）</p>
     <div class="text-muted mb-1" style="font-size:13px;">第70回 県縦断の名簿の人</div>
     <div class="ot-own">薄い赤の行が自チーム（{{ own_team }}）です</div>
 </div>
@@ -79,7 +79,7 @@
 <div class="ot-cmp">
     <div class="ot-cmp-title">チームの比べ（{{ event }}{% if grade %}・{{ grade }}{% endif %}）上位5人・10人の平均</div>
     <table class="table table-sm mb-0">
-        <thead><tr><th title="上位5人の平均タイムの順">順位<div style="font-size:12px;font-weight:400;">上位5人平均の順</div></th><th>チーム</th><th class="text-end">記録者数</th><th class="text-end">上位5人平均</th><th class="text-end">上位10人平均</th><th class="text-end">最速記録</th></tr></thead>
+        <thead><tr><th>順位</th><th>チーム</th><th class="text-end">記録者数</th><th class="text-end">上位5人平均</th><th class="text-end">上位10人平均</th><th class="text-end">最速記録</th></tr></thead>
         <tbody>
         {% set own = (compare|selectattr('team', 'equalto', own_team)|list or [none])[0] %}
         {% for c in compare %}

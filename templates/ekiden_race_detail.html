@@ -250,19 +250,6 @@
     {% if race.location %}
     <p>{{ race.location }}</p>
     {% endif %}
-    <div class="stats-row">
-        <div class="stat-item">
-            <div class="stat-value">{{ history|length if history else records|length }}</div>
-            <div class="stat-label">記録のある出場回数</div>
-        </div>
-        {# 区間数＝回ごとの実際の区の数（大会の登録の数ではない・穴のまとめ4回目 3） #}
-        {% if leg_n %}
-        <div class="stat-item">
-            <div class="stat-value">{{ leg_n }}</div>
-            <div class="stat-label">区間数（第{{ leg_kai }}回）</div>
-        </div>
-        {% endif %}
-    </div>
 </div>
 {# 年ごとのコースが同じかは確かめていない＝年をまたいだ比べは目安（ChatGPT 10回目 重い2・推し量りは出さず、確かめていない事を書く） #}
 {% if history and history|length >= 2 %}
@@ -286,7 +273,6 @@
                 {# 2チーム以上＝各チームの合計は下の行に並べる（1つだけ大きく出すと、どちらのチームか分からない） #}
                 {% elif h.total_time %}
                 <div class="record-time">{% if h.partial %}総合タイム 不明{% else %}<span style="font-size:12px;font-weight:400;">チーム総合 </span>{{ h.total_time|st }}{% endif %}</div>
-                {% if h.note and '比べられない' in h.note %}<div class="record-date" style="margin:-4px 0 6px 0;color:#c05621;">ほかの回と比べられない</div>{% endif %}
                 {% if h.partial %}<div class="record-date" style="margin:-4px 0 6px 0;color:#c05621;">記録のある{{ h.partial.n }}区の合計 {{ h.total_time|st }}（{{ h.partial.miss }}区の記録が無く、総合ではない）</div>{% endif %}
                 {% elif h.leg_sum %}
                 <div class="record-time">{{ h.leg_sum }}</div>
