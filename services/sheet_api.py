@@ -807,6 +807,20 @@ def player_group(p, fy):
     return '社会人'
 
 
+KUBUN = ('社会人', '実業団', '大学生', '高校生', '中学生')  # 選手名簿の区分（kota 12-11）＋名簿に居ない人は『名簿外』
+
+
+def player_kubun(p, fy):
+    """選手名簿の区分＝所属の字から推し量る（名簿の欄は書き換えない）"""
+    g = player_group(p, fy)
+    if g != '学生':
+        return '実業団' if g == '実業団' else '社会人'
+    aff = re.sub(r'（\d{4}年の大会.*?）$', '', str(p.get('affiliation') or '').strip()).strip()
+    m = _STUDENT_AFF.search(aff)
+    k = m.group(1) if m else '大'
+    return '中学生' if k == '中' else ('高校生' if k in ('高', '高専') else '大学生')
+
+
 def team_recent_activity(n=4):
     """南陽・東置賜として出た大会（チーム記録）の新しい順。区の記録に名の在る人の数も"""
     out = []

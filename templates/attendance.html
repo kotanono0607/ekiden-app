@@ -269,7 +269,7 @@
     <input type="search" class="form-control att-search" id="attSearch" placeholder="名前で探す（よみ・漢字）"
            oninput="filterPlayers(this.value)" autocomplete="off">
     {% set n_recent = players|selectattr('recent')|list|length %}{% set n_old0 = players|length - n_recent %}
-    <div class="text-muted mb-2" style="font-size:13px;">チームの {{ n_recent }}名{% if n_old0 %}・ほかの {{ n_old0 }}名は <button type="button" class="btn btn-link btn-sm p-0 align-baseline" id="showOldTop" onclick="showOldAtt()">ここで出す</button>{% endif %}</div>{# ChatGPT 8回目 ③ #}
+    <div class="text-muted mb-2" style="font-size:13px;">名簿 {{ n_recent }}名{% if n_old0 %}・<button type="button" class="btn btn-link btn-sm p-0 align-baseline" id="showOldTop" onclick="showOldAtt()">名簿外の {{ n_old0 }}名も出す</button>{% endif %}</div>{# ChatGPT 8回目 ③ #}
 
     <div id="kanaJump" class="d-flex flex-wrap gap-1 mb-2" style="font-size:13px;"></div>{# 五十音で飛ぶ（ChatGPT 12回目 軽い＝63名の移動が多い） #}
     <div class="card mb-3 hide-old" id="attCard">
@@ -294,7 +294,7 @@
         </div>
         {% endfor %}
         {% set n_old = players|rejectattr('recent')|list|length %}
-        {% if n_old %}<button type="button" class="btn btn-link w-100" id="showOldBottom" onclick="showOldAtt()">ほかの {{ n_old }}名も出す</button>{% endif %}
+        {% if n_old %}<button type="button" class="btn btn-link w-100" id="showOldBottom" onclick="showOldAtt()">名簿外の {{ n_old }}名も出す</button>{% endif %}
 
         <!-- ゲストセクション -->
         <div class="guest-section" id="guestSection">

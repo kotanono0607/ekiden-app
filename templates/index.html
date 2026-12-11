@@ -169,7 +169,7 @@
                 {% for category in categories %}
                 <option value="{{ category }}">{{ category }}</option>
                 {% endfor %}
-                {% if inactive_players %}<option value="---">LINE のグループ外（{{ inactive_players|length }}名）</option>{% endif %}
+                {% if inactive_players %}<option value="---">名簿外</option>{% endif %}
             </select>
         </div>
     </div>
@@ -183,7 +183,7 @@
         <!-- 現役選手 -->
         {% for player in players %}
         <a href="/player/{{ player.id }}" class="player-card player-item player-active"
-           data-name="{{ player.name }}" data-kana="{{ (player.kana or '')|trim }}" data-category="{{ player.category or '' }}" data-status="active">
+           data-name="{{ player.name }}" data-kana="{{ (player.kana or '')|trim }}" data-category="{{ player.kubun or '' }}" data-status="active">
             <div class="player-avatar">
                 {{ player.name[:1] if player.name else '?' }}
             </div>
@@ -209,7 +209,7 @@
         <!-- 非現役選手（デフォルトでは非表示） -->
         {% for player in inactive_players %}
         <a href="/player/{{ player.id }}" class="player-card player-item player-inactive"
-           data-name="{{ player.name }}" data-kana="{{ (player.kana or '')|trim }}" data-category="{{ player.category or '' }}" data-status="inactive" style="display: none;">
+           data-name="{{ player.name }}" data-kana="{{ (player.kana or '')|trim }}" data-category="{{ player.kubun or '' }}" data-status="inactive" style="display: none;">
             <div class="player-avatar" style="opacity: 0.6;">
                 {{ player.name[:1] if player.name else '?' }}
             </div>
@@ -226,7 +226,6 @@
         {% endfor %}
     </div>
 </div>
-{% if inactive_players %}<div class="text-center mt-2"><button type="button" class="btn btn-outline-secondary btn-sm" id="showOldBtn" onclick="toggleOld()">LINE のグループに居ない人も出す（{{ inactive_players|length }}名）</button></div>{% endif %}
 <div class="player-list-end" aria-hidden="true"></div>
 
 <!-- FAB（モバイル用追加ボタン） -->
@@ -240,13 +239,6 @@
 document.getElementById('searchInput').addEventListener('input', filterPlayers);
 document.getElementById('categoryFilter').addEventListener('change', filterPlayers);
 
-let showOld = false;
-function toggleOld() {
-    showOld = !showOld;
-    const btn = document.getElementById('showOldBtn');
-    btn.textContent = showOld ? 'LINE のグループに居ない人を畳む' : 'LINE のグループに居ない人も出す（{{ inactive_players|length if inactive_players else 0 }}名）';
-    filterPlayers();
-}
 
 function filterPlayers() {
     const searchText = document.getElementById('searchInput').value.toLowerCase();
@@ -265,9 +257,9 @@ function filterPlayers() {
             // 「---」を選択した場合は非現役選手のみ表示
             matchCategory = (status === 'inactive');
         } else if (categoryFilter === '') {
-            // 区分未選択の場合は現役選手のみ（『ほかの n名も出す』を押した時は全員）
-            // ★名前を打った時は畳んだ人も探す（穴のまとめ6回目 10＝畳んだ人が検索に出なかった）
-            matchCategory = (status === 'active') || showOld || searchText !== '';
+            // 区分を選ばない時は名簿の人だけ（名簿外は区分で選ぶ）
+            // ★名前を打った時は名簿外の人も探す（穴のまとめ6回目 10＝畳んだ人が検索に出なかった）
+            matchCategory = (status === 'active') || searchText !== '';
         } else {
             // 特定カテゴリを選択した場合は現役選手のみ
             matchCategory = (status === 'active') && (category === categoryFilter);
@@ -310,14 +302,14 @@ function filterPlayers() {
         };
         box.appendChild(b);
     });
-    // 一覧の中の区切り＝チームの人は行ごと（あ・か…）・LINE のグループ外の人は1本の区切り
+    // 一覧の中の区切り＝名簿の人は行ごと（あ・か…）・名簿外の人は1本の区切り
     window.drawKanaHeads = function () {
         document.querySelectorAll('#playerList .kana-head').forEach(x => x.remove());
         let last = null, oldDone = false;
         rows.forEach(r => {
             if (r.style.display === 'none') return;
             let label = null, g = '';
-            if (r.dataset.status === 'inactive') { if (!oldDone) { label = 'LINE のグループ外'; oldDone = true; } }
+            if (r.dataset.status === 'inactive') { if (!oldDone) { label = '名簿外'; oldDone = true; } }
             else { const k = gyou(r.dataset.kana); if (k !== last) { last = k; g = k; label = k >= 0 ? heads[k] : 'ほか'; } }
             if (label === null) return;
             const h = document.createElement('div'); h.className = 'kana-head'; h.textContent = label;

@@ -531,8 +531,13 @@ def index():
         active_players = [p for p in all_players if (p.get('status', '現役') == '現役' or not p.get('status')) and p['recent']]
         inactive_players = [p for p in all_players if p not in active_players]
 
-        # カテゴリ一覧（現役選手のみから取得）
-        categories = list(set(p.get('category', '') for p in active_players if p.get('category')))
+        # 区分＝社会人・実業団・大学生・高校生・中学生（所属の字から）＋名簿外（kota 12-11）
+        fy = datetime.now().year if datetime.now().month >= 4 else datetime.now().year - 1
+        for p in active_players:
+            p['kubun'] = sheet_api.player_kubun(p, fy)
+        for p in inactive_players:
+            p['kubun'] = '名簿外'
+        categories = list(sheet_api.KUBUN)
 
         # ソートパラメータ
         sort_by = request.args.get('sort', 'name')
@@ -552,7 +557,7 @@ def index():
         return render_template('index.html',
                                players=active_players,
                                inactive_players=inactive_players,
-                               categories=sorted(categories),
+                               categories=categories,
                                sort_by=sort_by,
                                view_mode=view_mode)
     except Exception as e:

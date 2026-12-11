@@ -606,7 +606,7 @@
             <div class="text-center py-3 text-muted">選手が登録されていません</div>
             {% endfor %}
             {% set n_old = players|rejectattr('recent')|list|length %}
-            {% if n_old %}<button type="button" class="btn btn-link w-100" onclick="document.getElementById('attBody').classList.remove('hide-old'); this.remove();">ほかの {{ n_old }}名も出す</button>{% endif %}
+            {% if n_old %}<button type="button" class="btn btn-link w-100" onclick="document.getElementById('attBody').classList.remove('hide-old'); this.remove();">名簿外の {{ n_old }}名も出す</button>{% endif %}
 
             <div class="guest-section">
                 <div class="guest-header">
