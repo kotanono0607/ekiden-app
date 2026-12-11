@@ -98,6 +98,31 @@ def team_compare(rows):
     return out
 
 
+def team_top3(rows):
+    """チームごとの速い3人（kota 12-12『そんなに複雑にしなくていい。しかし、区分はいる』）。3人の合計の速い順・3人に足りないチームは後ろ"""
+    by = defaultdict(list)
+    for r in rows:
+        by[r['team']].append(r)
+    out = []
+    for t, rs in by.items():
+        rs = sorted(rs, key=lambda r: r['sec'])[:3]
+        out.append({'team': t, 'top': [{'name': r['name'], 'mark': r['mark']} for r in rs],
+                    '_k': (len(rs) < 3, sum(r['sec'] for r in rs) / len(rs))})
+    out.sort(key=lambda x: x['_k'])
+    return out
+
+
+def grade_events(season, grade):
+    """その区分で記録の在る種目（並びは events と同じ）"""
+    roster = _ROSTER.get()
+    have = {d.get('event') for d in _RES.get().values()
+            if str(d.get('season')) == season and (roster.get(d.get('no')) or {}).get('grade') == grade}
+    return [e for e in events(season) if e in have]
+
+
+DEFAULT_EVENT = {'一般': '5000m', '高校': '5000m', '中学': '3000m'}
+
+
 def team_summary(season):
     """チームごと：記録の在る人数・本数"""
     ppl, runs = defaultdict(set), Counter()

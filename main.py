@@ -1231,22 +1231,23 @@ KENJUDAN_PARENT = '山形県縦断駅伝競走大会'
 
 @app.route("/others")
 def others():
-    """県縦断11チームの今年の記録（陸連の結果・1人いちばん良い記録）"""
+    """県縦断11チームの今年度の記録。区分（一般・高校・中学）ごとに、チームの速い3人を並べる（kota 12-12『そんなに複雑にしなくていい。しかし、区分はいる』）"""
     from services import other_results as O
     ss = O.seasons()
     season = request.args.get('season') or (ss[0] if ss else '')
-    evs = O.events(season) if season else []
-    event = request.args.get('event') or (evs[0] if evs else '')
-    team = request.args.get('team', '')
     grade = request.args.get('grade', '')
-    grade = grade if grade in O.GRADES else ''
+    grade = grade if grade in O.GRADES else O.GRADES[0]
+    evs = O.grade_events(season, grade) if season else []
+    event = request.args.get('event', '')
+    if event not in evs:
+        event = O.DEFAULT_EVENT.get(grade) if O.DEFAULT_EVENT.get(grade) in evs else (evs[0] if evs else '')
+    team = request.args.get('team', '')
     rows_all = O.ranking(season, event, '', grade) if season and event else []
     rows = [r for r in rows_all if r['team'] == team] if team else rows_all
     for i, r in enumerate(rows, 1):
         r['pos'] = i
     return render_template('others.html', seasons=ss, season=season, events=evs, event=event, team=team,
-                           grade=grade, grades=O.GRADES, compare=O.team_compare(rows_all),
-                           teams=O.teams(), summary=O.team_summary(season) if season else {}, rows=rows,
+                           grade=grade, grades=O.GRADES, top3=O.team_top3(rows_all), rows=rows,
                            last=O.last_date(), own_team='南陽・東置賜')
 
 

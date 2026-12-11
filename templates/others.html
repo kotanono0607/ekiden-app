@@ -30,18 +30,19 @@
     .ot-mark small { display: block; font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Meiryo', sans-serif; font-weight: 400; font-size: 13px; color: var(--text-muted); }
     [data-theme="dark"] .ot-pos, [data-theme="dark"] .ot-sub, [data-theme="dark"] .ot-mark small, [data-theme="dark"] .ot-head p { color: var(--text-muted); }
     .ot-rest summary { font-size: 14px; color: var(--text-muted); cursor: pointer; margin-bottom: 6px; }
-    .tc-row { display: flex; align-items: center; gap: 10px; padding: 8px 2px; border-bottom: 1px solid rgba(0,0,0,0.06); }
-    [data-theme="dark"] .tc-row { border-bottom-color: rgba(255,255,255,0.08); }
-    .tc-row:last-child { border-bottom: none; }
-    .tc-row.own { background: rgba(229,62,62,0.10); border-radius: 6px; }
-    .tc-row.own .tc-name { font-weight: 700; }
-    .tc-pos { width: 20px; text-align: right; color: var(--text-muted); font-size: 14px; flex-shrink: 0; }
-    .tc-who { flex: 1; min-width: 0; }
-    .tc-name { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .tc-sub { font-size: 13px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .tc-mark { font-family: 'SF Mono', 'Consolas', monospace; font-weight: 700; font-size: 17px; text-align: right; flex-shrink: 0; font-variant-numeric: tabular-nums; }
-    .tc-mark small { display: block; font-size: 13px; font-weight: 400; color: var(--text-muted); }
-    .tc-mark small.fast { color: var(--fg-c53030); }
+    .gr-tabs { display: flex; gap: 0; margin-bottom: 10px; border-radius: 10px; overflow: hidden; border: 1px solid var(--border-color); }
+    .gr-tab { flex: 1; text-align: center; padding: 9px 0; font-size: 16px; font-weight: 600; text-decoration: none; color: var(--text-color); }
+    .gr-tab.on { background: #e53e3e; color: #fff; }
+    .ot-season { margin-left: auto; }
+    .ot-season select { font-size: 14px; width: auto; }
+    .t3-row { display: block; padding: 7px 6px; border-bottom: 1px solid rgba(0,0,0,0.06); text-decoration: none; color: inherit; }
+    [data-theme="dark"] .t3-row { border-bottom-color: rgba(255,255,255,0.08); }
+    .t3-row:last-child { border-bottom: none; }
+    .t3-row.own { background: rgba(229,62,62,0.10); border-radius: 6px; }
+    .t3-row.own .t3-team { font-weight: 700; }
+    .t3-row.sel { outline: 2px solid #e53e3e; border-radius: 6px; }
+    .t3-team { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .t3-marks { display: flex; gap: 14px; font-family: 'SF Mono', 'Consolas', monospace; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
     .ot-note { font-size: 13px; color: var(--text-muted); margin-top: 14px; }
 </style>
 {% endblock %}
@@ -54,63 +55,49 @@
 <a href="/ekiden" class="back-link"><i class="bi bi-chevron-left"></i> 駅伝メニュー</a>
 
 <div class="ot-head">
-    <h4>他チームの今年度</h4>
+    <div class="d-flex align-items-center"><h4>他チームの今年度</h4>
+    {% if seasons|length > 1 %}<form method="get" class="ot-season"><input type="hidden" name="grade" value="{{ grade }}"><input type="hidden" name="event" value="{{ event }}">
+    <select name="season" class="form-select form-select-sm" onchange="this.form.submit()">{% for s in seasons %}<option value="{{ s }}" {% if s == season %}selected{% endif %}>{{ s }}年度</option>{% endfor %}</select></form>{% endif %}
+    </div>
     <p>第70回 県縦断11チームの選手の公認記録（{{ last[5:]|replace('-', '/') if last else '' }} まで）</p>
 </div>
 
-<form method="get" class="ot-filter">
-    <input type="hidden" name="event" value="{{ event }}">
-    <select name="grade" class="form-select form-select-sm" onchange="this.form.submit()">
-        <option value="">全部の区分</option>
-        {% for g in grades %}<option value="{{ g }}" {% if g == grade %}selected{% endif %}>{{ g }}だけ</option>{% endfor %}
-    </select>
-    <select name="season" class="form-select form-select-sm" onchange="this.form.submit()">
-        {% for s in seasons %}<option value="{{ s }}" {% if s == season %}selected{% endif %}>{{ s }}年度</option>{% endfor %}
-    </select>
-    <select name="team" class="form-select form-select-sm" onchange="this.form.submit()">
-        <option value="">11チーム全部</option>
-        {% for t in teams %}<option value="{{ t }}" {% if t == team %}selected{% endif %}>{{ t }}{% if summary.get(t) %}（{{ summary[t].people }}人）{% endif %}</option>{% endfor %}
-    </select>
-</form>
-
-{# 種目は駅伝で使う5つを先に・ほかは畳む（kota 12-12『ごちゃごちゃしててよくわからない』） #}
+{# 区分（一般・高校・中学）を一番上のタブに・チームは速い3人だけ（kota 12-12『そんなに複雑にしなくていい。しかし、区分はいる』） #}
+<div class="gr-tabs">
+    {% for g in grades %}<a class="gr-tab {% if g == grade %}on{% endif %}" href="?season={{ season }}&grade={{ g|urlencode }}">{{ g }}</a>{% endfor %}
+</div>
 {% set main_evs = ['1500m', '3000m', '5000m', '10000m', 'ハーフ']|select('in', events)|list %}
 {% set rest_evs = events|reject('in', main_evs)|list %}
 <div class="chips">
     {% for e in main_evs %}
-    <a class="chip {% if e == event %}on{% endif %}" href="?season={{ season }}&team={{ team|urlencode }}&grade={{ grade|urlencode }}&event={{ e|urlencode }}">{{ e }}</a>
+    <a class="chip {% if e == event %}on{% endif %}" href="?season={{ season }}&grade={{ grade|urlencode }}&event={{ e|urlencode }}">{{ e }}</a>
     {% endfor %}
 </div>
 {% if rest_evs %}
 <details class="ot-rest" {% if event in rest_evs %}open{% endif %}><summary>ほかの種目</summary>
 <div class="chips mt-1">
     {% for e in rest_evs %}
-    <a class="chip {% if e == event %}on{% endif %}" href="?season={{ season }}&team={{ team|urlencode }}&grade={{ grade|urlencode }}&event={{ e|urlencode }}">{{ e }}</a>
+    <a class="chip {% if e == event %}on{% endif %}" href="?season={{ season }}&grade={{ grade|urlencode }}&event={{ e|urlencode }}">{{ e }}</a>
     {% endfor %}
 </div>
 </details>
 {% endif %}
 
-{% if compare %}
-{# チームの比べ＝表をやめて1チーム1行（kota 12-12『根本に考え直したほうがいい』）。数は上位5人の平均だけ・5人に足りないチームは順位も平均も出さず人数と最速だけ #}
-{% macro gap(d) %}{% set a = d|abs %}{{ '+' if d > 0 else '−' }}{% if a >= 60 %}{{ (a // 60)|int }}:{{ '%04.1f'|format(a % 60) }}{% else %}{{ '%.1f'|format(a) }}秒{% endif %}{% endmacro %}
-{% set own = (compare|selectattr('team', 'equalto', own_team)|list or [none])[0] %}
+{% if top3 %}
 <div class="ot-cmp">
-    <div class="ot-cmp-title">チームの比べ（{{ event }}{% if grade %}・{{ grade }}{% endif %}）上位5人の平均</div>
-    {% set ns = namespace(pos=0) %}
-    {% for c in compare %}
-    <div class="tc-row {% if c.team == own_team %}own{% endif %}">
-        <span class="tc-pos">{% if c.top5 %}{% set ns.pos = ns.pos + 1 %}{{ ns.pos }}{% endif %}</span>
-        <div class="tc-who">
-            <div class="tc-name">{{ c.team }}</div>
-            <div class="tc-sub">{{ c.n }}人・最速 {{ c.best }}{% if c.top10 %}・上位10人 {{ c.top10 }}{% endif %}</div>
-        </div>
-        {% if c.top5 %}<div class="tc-mark">{{ c.top5 }}{% if own and own.top5_s is not none and c.team != own_team %}{% set d = c.top5_s - own.top5_s %}<small class="{{ 'fast' if d < 0 else '' }}">{{ gap(d) }}</small>{% endif %}</div>{% endif %}
-    </div>
+    <div class="ot-cmp-title">{{ grade }}・{{ event }}　チームの速い3人</div>
+    {% for c in top3 %}
+    <a class="t3-row {% if c.team == own_team %}own{% endif %}{% if c.team == team %} sel{% endif %}" href="?season={{ season }}&grade={{ grade|urlencode }}&event={{ event|urlencode }}{% if c.team != team %}&team={{ c.team|urlencode }}{% endif %}#list">
+        <div class="t3-team">{{ c.team }}</div>
+        <div class="t3-marks">{% for x in c.top %}<span>{{ x.mark|st }}</span>{% endfor %}</div>
+    </a>
     {% endfor %}
 </div>
+{% else %}
+<div class="text-center text-muted py-4">この区分の記録はまだありません</div>
 {% endif %}
 
+<div class="ot-cmp-title mt-2" id="list">1人ずつ{% if team %}（{{ team }}）　<a href="?season={{ season }}&grade={{ grade|urlencode }}&event={{ event|urlencode }}#list" style="font-weight:400;font-size:13px;">全チームに戻す</a>{% endif %}</div>
 <div class="ot-cmp-title mt-2">1人ずつ{% if team %}（{{ team }}）{% endif %}</div>
 {% for r in rows %}
 <div class="ot-row {% if r.team == own_team %}own{% endif %}">
