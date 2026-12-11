@@ -247,7 +247,7 @@
 </div>
 {% endif %}
 
-{% if record.memo %}
+{% set mn = record.memo|memo_show %}{% if mn %}{# 出どころ・URL・照合の覚え書きは出さない（kota 12-12） #}
 <div class="section-card">
     <div class="section-header">
         <div class="section-header-left">
@@ -255,7 +255,7 @@
         </div>
     </div>
     <div class="section-body" style="padding: 16px;">
-        {{ record.memo }}
+        {{ mn }}
     </div>
 </div>
 {% endif %}

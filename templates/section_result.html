@@ -250,7 +250,7 @@
             </div>
             <div class="record-detail">
                 {{ record.player|aff_at(result.date) }}
-                {% if record.memo %} / {{ record.memo }}{% endif %}
+                {% set mn = record.memo|memo_show %}{% if mn %} / {{ mn }}{% endif %}
             </div>
         </div>
         <div class="record-time">{{ record.time or '-' }}</div>

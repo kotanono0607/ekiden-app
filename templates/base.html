@@ -1062,6 +1062,20 @@
     </script>
     <a href="#" id="toTop" aria-label="上へ戻る" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;" style="display:none;position:fixed;left:12px;bottom:calc(132px + env(safe-area-inset-bottom, 0px));z-index:1020;width:44px;height:44px;border-radius:50%;background:rgba(45,55,72,0.75);color:#fff;align-items:center;justify-content:center;font-size:20px;text-decoration:none;"><i class="bi bi-arrow-up"></i></a>{# 上へ戻る（ChatGPT 14回目 軽い）＝右下は各頁の＋ボタンなので左下 #}
     <script>(function(){var b=document.getElementById('toTop');function f(){b.style.display=window.scrollY>600?'flex':'none';}window.addEventListener('scroll',f,{passive:true});f();var n=document.querySelector('.top-navbar');function h(){document.documentElement.style.setProperty('--nav-h',(n?n.offsetHeight:0)+'px');}h();window.addEventListener('resize',h);})();</script>
+    <script>
+    // 戻るの印＝来た頁へ戻る（kota 12-12『個人→県縦断→戻れない』）。アプリの中から来た時だけ・直す頁や入口からは今まで通り
+    (function () {
+        try {
+            var r = document.referrer ? new URL(document.referrer) : null;
+            if (!r || r.origin !== location.origin || r.pathname === location.pathname) return;
+            if (/\/(edit|add|login)|_add|_edit/.test(r.pathname)) return;
+            document.querySelectorAll('a.back-link').forEach(function (a) {
+                a.addEventListener('click', function (e) { e.preventDefault(); history.back(); });
+                a.innerHTML = '<i class="bi bi-chevron-left"></i> 戻る';
+            });
+        } catch (e) {}
+    })();
+    </script>
     {% block extra_js %}{% endblock %}
 </body>
 </html>

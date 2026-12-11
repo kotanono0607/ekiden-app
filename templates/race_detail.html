@@ -255,9 +255,7 @@
     </div>
     {% endfor %}
     {% endfor %}
-    {% set srcs = race.records|race_sources %}{% if srcs %}
-    <div class="text-muted" style="font-size:13px;margin:10px 4px 0;">出典：{% for label, url in srcs %}<a href="{{ url }}" target="_blank" rel="noopener">{{ label }}</a>{% if not loop.last %}・{% endif %}{% endfor %}</div>
-    {% endif %}
+    {# 出典のリンクは出さない（kota 12-12『レースがどこから　URLみたいなの消せっていったよね』）。メモは直す頁に全部残る #}
     {% else %}
     <div class="empty-state">
         
