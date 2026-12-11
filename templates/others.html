@@ -42,7 +42,10 @@
     .t3-row.own .t3-team { font-weight: 700; }
     .t3-row.sel { outline: 2px solid #e53e3e; border-radius: 6px; }
     .t3-team { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .t3-marks { display: flex; gap: 14px; font-family: 'SF Mono', 'Consolas', monospace; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .t3-marks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .t3-p { min-width: 0; }
+    .t3-n { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .t3-t { font-family: 'SF Mono', 'Consolas', monospace; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
     .ot-note { font-size: 13px; color: var(--text-muted); margin-top: 14px; }
 </style>
 {% endblock %}
@@ -89,7 +92,7 @@
     {% for c in top3 %}
     <a class="t3-row {% if c.team == own_team %}own{% endif %}{% if c.team == team %} sel{% endif %}" href="?season={{ season }}&grade={{ grade|urlencode }}&event={{ event|urlencode }}{% if c.team != team %}&team={{ c.team|urlencode }}{% endif %}#list">
         <div class="t3-team">{{ c.team }}</div>
-        <div class="t3-marks">{% for x in c.top %}<span>{{ x.mark|st }}</span>{% endfor %}</div>
+        <div class="t3-marks">{% for x in c.top %}<div class="t3-p"><div class="t3-n">{{ x.name }}</div><div class="t3-t">{{ x.mark|st }}</div></div>{% endfor %}</div>
     </a>
     {% endfor %}
 </div>
@@ -97,8 +100,7 @@
 <div class="text-center text-muted py-4">この区分の記録はまだありません</div>
 {% endif %}
 
-<div class="ot-cmp-title mt-2" id="list">1人ずつ{% if team %}（{{ team }}）　<a href="?season={{ season }}&grade={{ grade|urlencode }}&event={{ event|urlencode }}#list" style="font-weight:400;font-size:13px;">全チームに戻す</a>{% endif %}</div>
-<div class="ot-cmp-title mt-2">1人ずつ{% if team %}（{{ team }}）{% endif %}</div>
+<div class="ot-cmp-title mt-2" id="list">個人{% if team %}（{{ team }}）　<a href="?season={{ season }}&grade={{ grade|urlencode }}&event={{ event|urlencode }}#list" style="font-weight:400;font-size:13px;">全チームに戻す</a>{% endif %}</div>
 {% for r in rows %}
 <div class="ot-row {% if r.team == own_team %}own{% endif %}">
     <span class="ot-pos">{{ r.pos }}</span>
