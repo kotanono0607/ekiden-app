@@ -45,7 +45,7 @@ def ranking(season, event, team='', grade=''):
     """その年度・その種目の、1人1行（いちばん良い記録）。速い順。grade＝名簿の区分（一般・高校・中学）で絞る"""
     roster = _ROSTER.get()
     best = {}
-    n_runs = defaultdict(int)
+    n_runs = defaultdict(set)  # 同じ走りが2つの結果表に載って2行ある（日付が1日ずれる時も）＝タイムで1本に数える
     for d in _RES.get().values():
         if str(d.get('season')) != season or d.get('event') != event:
             continue
@@ -57,7 +57,7 @@ def ranking(season, event, team='', grade=''):
         if s is None or s <= 0:
             continue
         no = d.get('no')
-        n_runs[no] += 1
+        n_runs[no].add(s)
         if no not in best or s < best[no][0]:
             best[no] = (s, d)
     out = []
@@ -66,7 +66,7 @@ def ranking(season, event, team='', grade=''):
         out.append({'no': no, 'name': p.get('name') or no, 'team': d.get('team') or p.get('team', ''),
                     'affil': d.get('affil_res') or p.get('affil', ''), 'mark': d.get('mark'), 'sec': s,
                     'grade': p.get('grade', ''),
-                    'date': d.get('date', ''), 'meet': d.get('meet', ''), 'runs': n_runs[no]})
+                    'date': d.get('date', ''), 'meet': d.get('meet', ''), 'runs': len(n_runs[no])})
     out.sort(key=lambda x: x['sec'])
     for i, r in enumerate(out, 1):
         r['pos'] = i
