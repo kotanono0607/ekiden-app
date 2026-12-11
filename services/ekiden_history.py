@@ -215,13 +215,9 @@ def get_ekiden_history(race):
                                     for t in e.get('trs') or [] if t.get('sec')],
                     'named': sum(1 for x in legs if x['player_name'] != '（名前不明）'),
                     'note': kj_note(kai, len(legs)) if kj else ''})
-    # 回によって出たチームの名が違う大会（東日本実業団＝南陽市役所の回と NDソフトウェアの回）は、回ごとに『◯◯として出場』を出す
-    # （同じチームの歴代に見える・ChatGPT 13回目 重い1）。名が1つだけの大会では出さない
+    # 回ごとに出たチームの名（南陽市役所・NDソフトウェアなど）を日付の横に出す＝『◯◯として出場』の言い方はやめた（kota 12-11）
     for h, (kai, e) in zip(out, eds.items()):
-        h['entry'] = '・'.join(sorted(c for c in e.get('cats') or () if c))
-    if len({h['entry'] for h in out if h['entry']}) < 2:
-        for h in out:
-            h['entry'] = ''
+        h['entry'] = '・'.join(sorted(c for c in e.get('cats') or () if c and c not in ('南陽・東置賜', '南陽東置賜')))
     return sorted(out, key=lambda x: x['kai'], reverse=True)
 
 
