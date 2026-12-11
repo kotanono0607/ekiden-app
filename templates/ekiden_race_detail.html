@@ -225,6 +225,8 @@
     .ed-team-row { padding: 2px 0 2px 8px; border-left: 3px solid rgba(107, 58, 58,0.35); margin-top: 3px; }  /* 複数チームを1チーム1行に（ChatGPT 11回目） */
     .ed-team-row { display: grid; grid-template-columns: minmax(5em, max-content) 5.5em 1fr; column-gap: 8px; font-variant-numeric: tabular-nums; }  /* チーム名・タイム・順位を列で揃える（ChatGPT 12回目 軽い） */
     .ed-team-row .tt { text-align: right; }
+.ed-team-row .tr, .ed-team-row .tn { white-space: nowrap; }
+.ed-team-row.long .tn { grid-column: 1 / -1; }  /* 長いチーム名（NDソフトウェア・南陽市役所）は名を1行・タイムと順位を次の行に */  /* 「総合 17位」を折り返さない（NDソフトウェアの長い名で 12-11） */
     .ed-day-head { font-size: 13px; font-weight: 700; color: #e53e3e; margin: 10px 0 2px 0; }
     .leg-row { display: flex; align-items: baseline; gap: 8px; padding: 6px 0; border-bottom: 1px dashed rgba(0,0,0,0.06); font-size: 14px; }
     [data-theme="dark"] .leg-row { border-bottom-color: rgba(255,255,255,0.06); }
@@ -290,9 +292,9 @@
                     {% endif %}
                 </div>
                 {% if h.split %}
-                <div class="record-date">{{ h.split|length }}チーム出場{% for t in h.split %}<div class="ed-team-row"><span class="tn">{{ t.name }}</span><span class="tt">{{ t.total_time|st }}{% if t.partial %}<small class="d-block text-warning-emphasis" title="{{ t.partial.miss }}区の記録が無く、総合タイムではない">{{ t.partial.n }}/{{ t.partial.of }}区の小計</small>{% endif %}</span><span class="tr">{% if t.rank %}総合 {{ t.rank }}位{% endif %}</span></div>{% endfor %}</div>
+                <div class="record-date">{{ h.split|length }}チーム出場{% set lg = (h.split|map(attribute='name')|map('length')|max) > 5 %}{% for t in h.split %}<div class="ed-team-row{% if lg %} long{% endif %}"><span class="tn">{{ t.name }}</span><span class="tt">{{ t.total_time|st }}{% if t.partial %}<small class="d-block text-warning-emphasis" title="{{ t.partial.miss }}区の記録が無く、総合タイムではない">{{ t.partial.n }}/{{ t.partial.of }}区の小計</small>{% endif %}</span><span class="tr">{% if t.rank %}総合 {{ t.rank }}位{% endif %}</span></div>{% endfor %}</div>
                 {% elif h.multi and h.n_team_totals >= 2 %}
-                <div class="record-date">{{ h.n_team_totals }}チーム出場{% for t in h.team_totals %}<div class="ed-team-row"><span class="tn">{{ t.name }}</span><span class="tt">{{ t.total_time|st }}{% if t.partial %}<small class="d-block text-warning-emphasis" title="{{ t.partial.miss }}区の記録が無く、総合タイムではない">{{ t.partial.n }}/{{ t.partial.of }}区の小計</small>{% endif %}</span><span class="tr">{% if t.rank %}総合 {{ t.rank }}位{% endif %}</span></div>{% endfor %}</div>
+                <div class="record-date">{{ h.n_team_totals }}チーム出場{% set lg = (h.team_totals|map(attribute='name')|map('length')|max) > 5 %}{% for t in h.team_totals %}<div class="ed-team-row{% if lg %} long{% endif %}"><span class="tn">{{ t.name }}</span><span class="tt">{{ t.total_time|st }}{% if t.partial %}<small class="d-block text-warning-emphasis" title="{{ t.partial.miss }}区の記録が無く、総合タイムではない">{{ t.partial.n }}/{{ t.partial.of }}区の小計</small>{% endif %}</span><span class="tr">{% if t.rank %}総合 {{ t.rank }}位{% endif %}</span></div>{% endfor %}</div>
                 {% endif %}
                 {% if h.days %}
                 <div class="ed-days">
@@ -332,7 +334,9 @@
             {% else %}
             <div class="leg-row"><span class="leg-name unknown">区間の記録はありません</span></div>
             {% endfor %}
-            {% if h.team_record_id %}
+            {% if h.split %}{% for t in h.split if t.id %}
+            <a class="ed-link" href="/team_record/{{ t.id }}">{{ t.name }}のチーム記録を開く・直す <i class="bi bi-chevron-right"></i></a>
+            {% endfor %}{% elif h.team_record_id %}
             <a class="ed-link" href="/team_record/{{ h.team_record_id }}">チーム記録を開く・直す <i class="bi bi-chevron-right"></i></a>
             {% endif %}
         </div>

@@ -173,7 +173,8 @@ def get_ekiden_history(race):
         e.setdefault('cats', set()).add(str(t.get('category') or '').strip())  # どのチームとして出たか（南陽市役所・NDソフトウェアなど）
         if kj:
             continue  # 県縦断のチーム記録は日ごと（1〜3日目）の行＝チームの数ではない（数えると総合が隠れる・12-03）
-        e.setdefault('trs', []).append({'id': str(t.get('team_record_id') or ''), 'name': str(t.get('team_name') or '').strip(), 'total_time': _short(t.get('total_time')),
+        # 名＝A・B などのチーム名。無ければ どのチームとして出たか（同じ回に南陽市役所と NDソフトウェアが出た東日本 2015・2017＝12-11 kota）
+        e.setdefault('trs', []).append({'id': str(t.get('team_record_id') or ''), 'name': str(t.get('team_name') or '').strip() or str(t.get('category') or '').strip(), 'total_time': _short(t.get('total_time')),
                                         'rank': _rank(t.get('rank')), 'sec': _sec(t.get('total_time'))})
 
     if kj:
@@ -200,7 +201,7 @@ def get_ekiden_history(race):
             for x in legs:
                 x['team'] = name_of.get(x.get('tr'), '') or 'チーム不明'
             legs = sorted(legs, key=lambda x: (order.get(x.get('tr'), 99), x['leg'], _sec(x['time']) or 1e9))
-            split = [{'name': lab(t), 'total_time': t['total_time'], 'rank': t['rank']} for t in sorted(trs, key=lambda t: t['name']) if t['id'] in linked]
+            split = [{'name': lab(t), 'id': t['id'], 'total_time': t['total_time'], 'rank': t['rank']} for t in sorted(trs, key=lambda t: t['name']) if t['id'] in linked]
             n_extra = sum(1 for x in legs if not x.get('tr'))
         year = e['year'] or (e['date'][:4] if e['date'] else '')
         days = [dict(day=k, **v) for k, v in sorted(e['days'].items())]
