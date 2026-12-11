@@ -737,10 +737,8 @@ def get_home_data(today=None):
             return False
         return sec == best.get((str(r.get('player_id')), ev, fy_of(r['date'])))
 
-    def pb_flag(r):  # 大会の欄の印＝2本以上走った中の一番だけ（1本なら必ず一番になるので印を付けない）
-        if not is_best(r):
-            return ''
-        return 'SB' if runs.get((str(r.get('player_id')), ev_of(r), fy_of(r['date'])), 0) >= 2 else ''
+    def pb_flag(r):  # 大会の欄の印＝その年度・その種目の一番（1本だけの人も＝ホームの『選手の今年度ベスト』の欄の代わり・kota 12-11）
+        return 'SB' if is_best(r) else ''
 
     groups = {}
     for r in recs:
@@ -749,10 +747,13 @@ def get_home_data(today=None):
         label = f"{_leg(r)}区" if _leg(r) else (norm_event(r.get('event')) or '')
         g['entries'].append({'player_id': r.get('player_id'), 'player_name': r.get('player_name') or '',
                              'label': label, 'time': _short_time(r.get('time')), 'pb': pb_flag(r),
+                             'group': player_group(get_player_by_id(r.get('player_id')) or {}, fy_of(r['date'])),
                              'rank': r.get('rank_in_section') or '', '_sec': time_to_sec(r.get('time')) or 0})
     for g in groups.values():
         g['entries'].sort(key=lambda e: (e['label'], e['_sec']))
-    recent = sorted(groups.values(), key=lambda g: (g['date'], g['race_name']), reverse=True)[:8]
+    recent = sorted(groups.values(), key=lambda g: (g['date'], g['race_name']), reverse=True)[:60]  # 区分の札で切り替える＝多めに取る（見せるのは札ごとに10件＋もっと見る）
+    for g in recent:
+        g['groups'] = ' '.join(sorted({e['group'] for e in g['entries']}))
 
     fy = fy_of(today.strftime('%Y-%m-%d'))
     if not any(fy_of(r['date']) == fy for r in recs):  # 年度の初めで0件なら前の年度を出す
@@ -775,7 +776,10 @@ def get_home_data(today=None):
     this_year = [r for r in recs if fy_of(r['date']) == fy]
     counts = {'year': str(fy), 'races': len({(r['date'], r.get('race_name')) for r in this_year}),
               'runners': len({str(r.get('player_id')) for r in this_year}), 'records': len(this_year)}
-    return {'recent': recent, 'pb_updates': pb_updates, 'counts': counts, 'team_recent': team_recent_activity()}
+    # ホームの一覧＝チームとして出た大会と個人のレースを日付で混ぜる（kota 12-11『混ぜていい』・上に社会人／実業団／学生／すべての札）
+    feed = [dict(x, kind='team') for x in team_recent_activity(n=10)] + [dict(g, kind='race') for g in recent]
+    feed.sort(key=lambda x: x['date'], reverse=True)
+    return {'recent': recent, 'pb_updates': pb_updates, 'counts': counts, 'feed': feed}
 
 
 # ============ ホームの線（kota 12-04『案のとおりでオーケー』＝ChatGPT 相談の C 案）============

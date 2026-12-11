@@ -518,7 +518,7 @@ def home():
         return render_template("home.html", home=sheet_api.get_home_data(), upcoming=upcoming, today=today)
     except Exception as e:
         flash(f'エラーが発生しました: {str(e)}', 'danger')
-        return render_template('home.html', home={'recent': [], 'pb_updates': [], 'counts': {'year': '', 'races': 0, 'runners': 0, 'records': 0}})
+        return render_template('home.html', home={'recent': [], 'pb_updates': [], 'feed': [], 'counts': {'year': '', 'races': 0, 'runners': 0, 'records': 0}})
 
 
 @app.route("/players")

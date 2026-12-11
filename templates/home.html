@@ -81,105 +81,79 @@
     {% endfor %}
 </div>
 
-<div class="quick-grid">
-    <a href="{{ url_for('attendance') }}"><i class="bi bi-check2-square"></i>出欠</a>
-    <a href="{{ url_for('practice_logs') }}"><i class="bi bi-journal-text"></i>練習日誌</a>
-    <a href="{{ url_for('calendar_view') }}"><i class="bi bi-calendar3"></i>カレンダー</a>
-</div>
-
 <div class="count-grid">
     <div class="count-card"><div class="count-value">{{ home.counts.races }}</div><div class="count-label">{{ home.counts.year }}年度のレース</div></div>
     <div class="count-card"><div class="count-value">{{ home.counts.runners }}</div><div class="count-label">{{ home.counts.year }}年度に走った人</div></div>
     <div class="count-card"><div class="count-value">{{ home.counts.records }}</div><div class="count-label">{{ home.counts.year }}年度の記録</div></div>
 </div>
 
-{# ★ホームの線（kota 12-04『案のとおりでオーケー』）＝上はチームとして出た大会（所属を問わず全員）・個人のベストは社会人をはじめに出し、実業団・学生は札で切り替え #}
-<div class="home-section-title">チームの最近の活動<span style="font-size:13px;font-weight:400;opacity:0.7;margin-left:6px;">南陽・東置賜として出た大会</span></div>
-{% if home.team_recent %}
-    {% for t in home.team_recent %}
-    <a class="pb-row" href="{{ t.link }}">
-        <div class="pb-main">
-            <div class="pb-name">{% if t.edition %}第{{ t.edition }}回 {% endif %}{{ t.race_name }}{% if t.team %}（{{ t.team }}{{ 'チーム' if t.team|length == 1 else '' }}）{% endif %}</div>
-            <div class="pb-date">{% if t.date_from %}{{ t.date_from }}〜{{ t.date[5:] }}{% else %}{{ t.date }}{% endif %}</div>
-        </div>
-        <div style="text-align:right;">
-            {% if t.days %}<div class="pb-ev">{% for d in t.days %}{{ d.day }}日目 {{ d.rank }}位{% if not loop.last %}・{% endif %}{% endfor %}</div>
-            {% else %}{% if t.total_time %}<div class="pb-val">{{ t.total_time }}</div>{% endif %}{% if t.rank %}<div class="pb-ev">総合 {{ t.rank }}位{% if t.total_teams %} / {{ t.total_teams }}チーム{% endif %}</div>{% endif %}{% endif %}
-        </div>
-    </a>
-    {% endfor %}
-{% else %}
-    <div class="empty-note">まだありません</div>
-{% endif %}
-
-<div class="home-section-title">選手の今年度ベスト<span style="font-size:13px;font-weight:400;opacity:0.7;margin-left:6px;">{{ home.counts.year }}年度</span></div>
-{% if home.pb_updates %}
+{# ★ホームの一覧（kota 12-11）＝チームとして出た大会と個人のレースを日付で混ぜる・上に社会人／実業団／学生／すべての札。
+   選手の今年度ベストの欄・選手名簿と統計のボタンはやめ、個人の記録に『今年度ベスト』の印を付ける #}
+<div class="home-section-title">最近の活動</div>
+{% if home.feed %}
     {% set groups = [('社会人', '社会人'), ('実業団', '実業団'), ('学生', '学生'), ('', 'すべて')] %}
-    <div class="d-flex flex-wrap gap-1 mb-1" id="pbGroups">
-        {% for g, label in groups %}{% set n = home.pb_updates|length if not g else home.pb_updates|selectattr('group', 'equalto', g)|list|length %}
-        <button type="button" class="btn btn-sm {{ 'btn-primary' if loop.first else 'btn-outline-primary' }}" data-g="{{ g }}">{{ label }} {{ n }}</button>
+    <div class="d-flex flex-wrap gap-1 mb-2" id="feedGroups">
+        {% for g, label in groups %}
+        <button type="button" class="btn btn-sm {{ 'btn-primary' if loop.first else 'btn-outline-primary' }}" data-g="{{ g }}">{{ label }}</button>
         {% endfor %}
     </div>
-    {% for p in home.pb_updates %}
-    <a class="pb-row" data-g="{{ p.group }}" href="/player/{{ p.player_id }}">
+    {% for f in home.feed %}
+    {% if f.kind == 'team' %}
+    <a class="pb-row feed-item" data-g="*" href="{{ f.link }}">
         <div class="pb-main">
-            <div class="pb-name">{{ p.player_name }}</div>
-            <div class="pb-date">{{ p.date }}</div><div class="pb-sub" title="{{ p.race_name }}">{{ p.race_name }}</div>
+            <div class="pb-name">{% if f.edition %}第{{ f.edition }}回 {% endif %}{{ f.race_name }}{% if f.team %}（{{ f.team }}{{ 'チーム' if f.team|length == 1 else '' }}）{% endif %}</div>
+            <div class="pb-date">{% if f.date_from %}{{ f.date_from }}〜{{ f.date[5:] }}{% else %}{{ f.date }}{% endif %}</div>
         </div>
-        <div>
-            <div class="pb-val">{{ p.time|st }}</div>
-            <div class="pb-ev">{{ p.event }}</div>
-            {% set pace = p.time|km_pace(none, p.event) %}{% if pace %}<div class="pb-ev">{{ pace }}/km</div>{% endif %}{# 前の1本・前年度との差はやめてキロのペース（kota 12-09） #}
+        <div style="text-align:right;">
+            {% if f.days %}<div class="pb-ev">{% for d in f.days %}{{ d.day }}日目 {{ d.rank }}位{% if not loop.last %}・{% endif %}{% endfor %}</div>
+            {% else %}{% if f.total_time %}<div class="pb-val">{{ f.total_time }}</div>{% endif %}{% if f.rank %}<div class="pb-ev">総合 {{ f.rank }}位{% if f.total_teams %} / {{ f.total_teams }}チーム{% endif %}</div>{% endif %}{% endif %}
         </div>
     </a>
-    {% endfor %}
-    <button type="button" class="btn btn-link w-100" id="pbMoreBtn"></button>
-    <div class="empty-note d-none" id="pbNone">この区分の今年度の記録はまだありません</div>
-{% else %}
-    <div class="empty-note">まだありません</div>
-{% endif %}
-
-<div class="home-section-title">最近の個人レース<span style="font-size:13px;font-weight:400;opacity:0.7;margin-left:6px;">所属を問わず</span></div>
-{% if home.recent %}
-    {% for g in home.recent %}
-    <div class="race-card-h">
-        <a class="race-head" href="/race/detail/{{ g.race_name|urlencode }}">
-            <div class="race-date">{{ g.date }}</div>
-            <div class="race-name">{{ g.race_name }}</div>
+    {% else %}
+    {% set gy = f.date[:4]|int %}{% set gfy = gy if f.date[5:7]|int >= 4 else gy - 1 %}
+    <div class="race-card-h feed-item" data-g="{{ f.groups }}">
+        <a class="race-head" href="/race/detail/{{ f.race_name|urlencode }}">
+            <div class="race-date">{{ f.date }}</div>
+            <div class="race-name">{{ f.race_name }}</div>
         </a>
-        {% for e in g.entries %}
-        <a class="entry" href="/player/{{ e.player_id }}">
+        {% for e in f.entries %}
+        <a class="entry" data-g="{{ e.group }}" href="/player/{{ e.player_id }}">
             <span class="entry-label">{{ e.label or '-' }}</span>
-            <span class="entry-name">{{ e.player_name }}{% if e.pb == 'SB' %}<span class="badge-pb">年度ベスト</span>{% endif %}</span>
+            <span class="entry-name">{{ e.player_name }}{% if e.pb == 'SB' and gfy|string == home.counts.year %}<span class="badge-pb">今年度ベスト</span>{% endif %}</span>
             <span class="entry-time">{{ e.time|st }}</span>
         </a>
         {% endfor %}
     </div>
+    {% endif %}
     {% endfor %}
+    <button type="button" class="btn btn-link w-100" id="feedMoreBtn"></button>
+    <div class="empty-note d-none" id="feedNone">この区分の記録はまだありません</div>
 {% else %}
     <div class="empty-note">まだ記録がありません</div>
 {% endif %}
-
-<div class="more-links">
-    <a href="/players"><i class="bi bi-people-fill"></i><br>選手名簿</a>
-    <a href="/statistics"><i class="bi bi-bar-chart-line"></i><br>統計</a>
-</div>
 <script>
-// 今年度のベスト：区分の札（社会人をはじめに）。札ごとに5件＋もっと見る
+// 最近の活動：区分の札（社会人をはじめに）。チームの大会はどの札にも出す。札ごとに10件＋もっと見る
 (function () {
     let g = '社会人', all = false;
-    const rows = [...document.querySelectorAll('.pb-row[data-g]')];
-    const more = document.getElementById('pbMoreBtn'), none = document.getElementById('pbNone');
+    const items = [...document.querySelectorAll('.feed-item')];
+    const more = document.getElementById('feedMoreBtn'), none = document.getElementById('feedNone');
     function draw() {
-        const hit = rows.filter(r => !g || r.dataset.g === g);
-        rows.forEach(r => { r.style.display = 'none'; });
-        hit.forEach((r, i) => { if (all || i < 5) r.style.display = ''; });
-        if (more) { more.style.display = (!all && hit.length > 5) ? '' : 'none'; more.textContent = 'もっと見る（あと ' + (hit.length - 5) + '件）'; }
-        if (none) none.classList.toggle('d-none', hit.length > 0);
+        let shown = 0, hit = 0;
+        items.forEach(it => {
+            let ok = !g || it.dataset.g === '*' || it.dataset.g.split(' ').includes(g);
+            it.querySelectorAll('.entry[data-g]').forEach(e => { e.style.display = (!g || e.dataset.g === g) ? '' : 'none'; });
+            if (ok) { hit++; ok = all || shown < 10; if (ok) shown++; }
+            it.style.display = ok ? '' : 'none';
+        });
+        if (more) { more.style.display = (!all && hit > 10) ? '' : 'none'; more.textContent = 'もっと見る（あと ' + (hit - 10) + '件）'; }
+        if (none) none.classList.toggle('d-none', hit > 0);
     }
-    const pick = (box, cls1, cls2, btn) => box.querySelectorAll('button').forEach(x => { x.classList.toggle(cls1, x === btn); x.classList.toggle(cls2, x !== btn); });
-    const gb = document.getElementById('pbGroups');
-    if (gb) gb.querySelectorAll('button').forEach(b => b.addEventListener('click', function () { g = this.dataset.g; all = false; pick(gb, 'btn-primary', 'btn-outline-primary', this); draw(); }));
+    const gb = document.getElementById('feedGroups');
+    if (gb) gb.querySelectorAll('button').forEach(b => b.addEventListener('click', function () {
+        g = this.dataset.g; all = false;
+        gb.querySelectorAll('button').forEach(x => { x.classList.toggle('btn-primary', x === this); x.classList.toggle('btn-outline-primary', x !== this); });
+        draw();
+    }));
     if (more) more.addEventListener('click', () => { all = true; draw(); });
     draw();
 })();
