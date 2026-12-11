@@ -81,10 +81,11 @@
     {% endfor %}
 </div>
 
+<div class="home-section-title" style="margin-top:4px;">{{ home.counts.year }}年度</div>
 <div class="count-grid">
-    <div class="count-card"><div class="count-value">{{ home.counts.races }}</div><div class="count-label">{{ home.counts.year }}年度のレース</div></div>
-    <div class="count-card"><div class="count-value">{{ home.counts.runners }}</div><div class="count-label">{{ home.counts.year }}年度に走った人</div></div>
-    <div class="count-card"><div class="count-value">{{ home.counts.records }}</div><div class="count-label">{{ home.counts.year }}年度の記録</div></div>
+    <div class="count-card"><div class="count-value">{{ home.counts.races }}</div><div class="count-label">レース</div></div>
+    <div class="count-card"><div class="count-value">{{ home.counts.runners }}</div><div class="count-label">選手</div></div>
+    <div class="count-card"><div class="count-value">{{ home.counts.records }}</div><div class="count-label">記録</div></div>
 </div>
 
 {# ★ホームの一覧（kota 12-11）＝チームとして出た大会と個人のレースを日付で混ぜる・上に社会人／実業団／学生／すべての札。

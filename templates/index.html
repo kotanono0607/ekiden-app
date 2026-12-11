@@ -147,16 +147,13 @@
 {% block content %}
 <!-- ヘッダー -->
 <div class="header-row">
-    <h5>選手名簿</h5>
+    <h5>選手名簿 <span id="playerCount" style="font-size:0.85em;font-weight:600;opacity:.75;">{{ players|length }}名</span></h5>
     <div class="d-flex align-items-center gap-2">
         <a href="/player/add" class="btn btn-primary btn-sm d-none d-md-inline-block">
             <i class="bi bi-person-plus"></i> 追加
         </a>
     </div>
 </div>
-<div class="mb-2"><span class="player-count" style="display:inline-block;" ><span id="countLabel">チーム</span> <span id="playerCount">{{ players|length }}名</span>{% if inactive_players %}・ほかの人 {{ inactive_players|length }}名{% endif %}</span></div>{# ChatGPT 9回目：活動中＝現役と読める・見出しが折り返す #}
-
-{% if inactive_players %}<div class="px-1 mb-2"><button type="button" class="btn btn-outline-secondary btn-sm" id="showOldBtn" onclick="toggleOld()">ほかの {{ inactive_players|length }}名も出す</button></div>{% endif %}
 <!-- 検索バー -->
 <div class="search-bar">
     <div class="row g-2">
@@ -172,13 +169,14 @@
                 {% for category in categories %}
                 <option value="{{ category }}">{{ category }}</option>
                 {% endfor %}
-                {% if inactive_players %}<option value="---">ほかの人（{{ inactive_players|length }}名）</option>{% endif %}
+                {% if inactive_players %}<option value="---">LINE のグループ外（{{ inactive_players|length }}名）</option>{% endif %}
             </select>
         </div>
     </div>
 </div>
 
-<div id="kanaJump" class="d-flex flex-wrap gap-1 mb-2" style="font-size:13px;"></div>{# 五十音で飛ぶ（ChatGPT 13回目 軽い・出欠の頁と同じ） #}
+<style>.kana-head { padding: 4px 16px; font-size: 13px; font-weight: 700; color: var(--text-muted); background: var(--bg-color, rgba(0,0,0,.03)); border-bottom: 1px solid var(--border-color); scroll-margin-top: 70px; }</style>
+<div id="kanaJump" class="d-flex flex-wrap gap-1 mb-2" style="font-size:13px;"></div>{# 五十音＝一覧の中の区切り（あ・か…）へ飛ぶ（kota 12-11『五十音で飛ぶは悪くないけど微妙』＝字の札をやめ区切りを足した） #}
 <!-- 選手リスト -->
 <div class="card">
     <div id="playerList">
@@ -228,6 +226,7 @@
         {% endfor %}
     </div>
 </div>
+{% if inactive_players %}<div class="text-center mt-2"><button type="button" class="btn btn-outline-secondary btn-sm" id="showOldBtn" onclick="toggleOld()">LINE のグループに居ない人も出す（{{ inactive_players|length }}名）</button></div>{% endif %}
 <div class="player-list-end" aria-hidden="true"></div>
 
 <!-- FAB（モバイル用追加ボタン） -->
@@ -245,8 +244,7 @@ let showOld = false;
 function toggleOld() {
     showOld = !showOld;
     const btn = document.getElementById('showOldBtn');
-    document.getElementById('countLabel').textContent = showOld ? '全員から' : 'チーム';
-    btn.textContent = showOld ? 'ほかの人を畳む' : 'ほかの {{ inactive_players|length if inactive_players else 0 }}名も出す';
+    btn.textContent = showOld ? 'LINE のグループに居ない人を畳む' : 'LINE のグループに居ない人も出す（{{ inactive_players|length if inactive_players else 0 }}名）';
     filterPlayers();
 }
 
@@ -282,6 +280,7 @@ function filterPlayers() {
 
     // 表示件数を更新
     document.getElementById('playerCount').textContent = visibleCount + '名';
+    if (window.drawKanaHeads) drawKanaHeads();
 }
 // 五十音で飛ぶ：読みの頭の行ごとに、今 見えている最初の人へ（出欠の頁と同じ作り）
 (function () {
@@ -299,19 +298,36 @@ function filterPlayers() {
     const rows = [...document.querySelectorAll('#playerList .player-item')];
     const have = new Set(rows.map(r => gyou(r.dataset.kana)).filter(g => g >= 0));
     if (have.size < 2) return;
-    box.insertAdjacentHTML('afterbegin', '<span class="text-muted w-100">五十音で飛ぶ</span>');
     heads.forEach((h, i) => {
         if (!have.has(i)) return;
         const b = document.createElement('button');
         b.type = 'button'; b.className = 'btn btn-outline-secondary btn-sm py-0 px-2'; b.textContent = h;
         b.onclick = () => {
-            const r = rows.find(x => gyou(x.dataset.kana) === i && x.offsetParent !== null);
+            const r = document.querySelector('.kana-head[data-g="' + i + '"]');
             if (!r) return;
             const nav = document.querySelector('.navbar, header');
             window.scrollTo({ top: r.getBoundingClientRect().top + window.scrollY - (nav ? nav.offsetHeight : 56) - 8, behavior: 'smooth' });
         };
         box.appendChild(b);
     });
+    // 一覧の中の区切り＝チームの人は行ごと（あ・か…）・LINE のグループ外の人は1本の区切り
+    window.drawKanaHeads = function () {
+        document.querySelectorAll('#playerList .kana-head').forEach(x => x.remove());
+        let last = null, oldDone = false;
+        rows.forEach(r => {
+            if (r.style.display === 'none') return;
+            let label = null, g = '';
+            if (r.dataset.status === 'inactive') { if (!oldDone) { label = 'LINE のグループ外'; oldDone = true; } }
+            else { const k = gyou(r.dataset.kana); if (k !== last) { last = k; g = k; label = k >= 0 ? heads[k] : 'ほか'; } }
+            if (label === null) return;
+            const h = document.createElement('div'); h.className = 'kana-head'; h.textContent = label;
+            if (g !== '') h.dataset.g = g;
+            r.parentNode.insertBefore(h, r);
+        });
+        box.querySelectorAll('button').forEach(b => { b.disabled = !document.querySelector('.kana-head[data-g="' + b.dataset.g + '"]'); });
+    };
+    box.querySelectorAll('button').forEach((b, n) => { b.dataset.g = heads.indexOf(b.textContent); });
+    drawKanaHeads();
 })();
 </script>
 {% endblock %}
