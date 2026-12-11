@@ -155,14 +155,6 @@
         <i class="bi bi-clock-history"></i>
         <span>全記録一覧</span>
     </a>
-    <a href="/team_record/add" class="quick-action-btn">
-        <i class="bi bi-plus-circle"></i>
-        <span>記録を追加</span>
-    </a>
-    <a href="/others" class="quick-action-btn">
-        <i class="bi bi-people"></i>
-        <span>他チームの今年度</span>
-    </a>
     <a href="/ekiden/leg/1" class="quick-action-btn">
         <i class="bi bi-signpost-split"></i>
         <span>県縦断 区間別の歴代</span>
@@ -182,9 +174,9 @@
                 <i class="bi bi-flag-fill"></i>
             </div>
             <div class="race-info">
-                <div class="race-name">{{ race.race_name }}{% if is_main %} <span class="badge bg-danger" style="font-size:12px;vertical-align:middle;">主の大会</span>{% endif %}</div>
+                <div class="race-name">{{ race.race_name }}</div>
                 <div class="race-meta">
-                    {% if race.location %}{{ race.location }}{% endif %}
+                    {% if race.location and race.location not in ('ー', '-', '−', '－') %}{{ race.location }}{% endif %}
                     {% if race.leg_n %}{{ race.leg_n }}区間（第{{ race.leg_kai }}回）{% endif %}{% if race.last_kai and race.last_kai != race.leg_kai %}・記録は第{{ race.last_kai }}回まで{% endif %}
                 </div>
             </div>
