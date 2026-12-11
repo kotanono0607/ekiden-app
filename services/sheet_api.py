@@ -678,13 +678,27 @@ def get_player_stats(player_id):
         sec = time_to_sec(r.get('time'))
         if _leg(r) or not ev or ev in ('その他', 'ロードレース') or sec == '' or sec <= 0:
             continue
-        by.setdefault(ev, []).append({'date': r['date'], 'race_name': str(r.get('race_name') or ''),
-                                      'time': _short_time(r.get('time')), '_sec': sec})
+        km = re.fullmatch(r'(\d+(?:\.\d+)?)km', ev)
+        m = re.fullmatch(r'(\d+)m', ev)
+        dist = float(km.group(1)) * 1000 if km else (float(m.group(1)) if m else None)
+        by.setdefault(dist or ev, []).append({'date': r['date'], 'race_name': str(r.get('race_name') or ''),
+                                      'time': _short_time(r.get('time')), '_sec': sec, 'ev': ev,
+                                      'kind': 'ロード' if km else ('トラック' if m else '')})
 
+    # 同じ距離のトラックとロード（10000m と 10km 等）は1つのタブ（kota 12-12『同じでいい。グラフだって色分けすればいい』）
     order = {e: i for i, e in enumerate(PB_ORDER)}
+    def _ev_name(k):
+        evs = []
+        for x in sorted(by[k], key=lambda x: x['kind'] != 'トラック'):
+            if x['ev'] not in evs:
+                evs.append(x['ev'])
+        return evs
     out = []
-    for ev in sorted(by, key=lambda e: (order.get(e, 99), e)):
-        runs = by[ev]
+    for key in sorted(by, key=lambda k: (min(order.get(e, 99) for e in _ev_name(k)), str(k))):
+        runs = by[key]
+        evs = _ev_name(key)
+        ev = '・'.join(evs)
+        mixed = len({x['kind'] for x in runs}) > 1
         best = min(runs, key=lambda x: x['_sec'])
         fys = {}
         for x in runs:
@@ -695,11 +709,11 @@ def get_player_stats(player_id):
         for i in range(len(runs) - 1, max(-1, len(runs) - 6), -1):
             x = runs[i]
             last5.append({'date': x['date'], 'race_name': x['race_name'], 'time': x['time'],
-                          'is_best': x is best})
-        out.append({'event': ev, 'n': len(runs), 'best': best['time'], 'best_date': best['date'],
-                    'best_race': best['race_name'],
+                          'is_best': x is best, 'kind': x['kind'] if mixed else ''})
+        out.append({'event': ev, 'pace_event': evs[0], 'mixed': mixed, 'n': len(runs), 'best': best['time'], 'best_date': best['date'],
+                    'best_race': best['race_name'], 'best_kind': best['kind'] if mixed else '',
                     'by_fy': [{'fy': fy, 'time': fys[fy]['time']} for fy in sorted(fys)],
-                    'series': [{'d': x['date'], 's': round(x['_sec'], 2), 'r': x['race_name']} for x in runs],  # 折れ線（穴のまとめ3回目 18）
+                    'series': [{'d': x['date'], 's': round(x['_sec'], 2), 'r': x['race_name'], 'k': x['kind'] if mixed else ''} for x in runs],  # 折れ線（穴のまとめ3回目 18）・k＝トラック/ロード（色分け）
                     'last5': last5})
     return out
 

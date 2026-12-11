@@ -9,6 +9,9 @@
     .ps-ev-name { font-weight: 700; font-size: 16px; }
     .ps-best { font-family: ui-monospace, monospace; font-weight: 700; color: var(--fg-b45309); }
     .ps-sub { font-size: 13px; color: var(--text-muted); }
+    .ps-kind { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 8px; font-size: 12px; color: #fff; }
+    .ps-kind-track { background: #b35c5c; }
+    .ps-kind-road { background: #2563eb; }
     .ps-fy { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
     .ps-fy span { font-size: 13px; background: rgba(107, 58, 58,0.08); border-radius: 8px; padding: 2px 8px; font-variant-numeric: tabular-nums; }
     .ps-table { font-size: 13px; font-variant-numeric: tabular-nums; margin: 0; }
@@ -37,20 +40,20 @@
         <div class="ps-ev-name">{{ s.event }}<span class="ps-sub">　{{ s.n }}本</span></div>
         <div class="ps-best text-end">{{ s.best|st }}<div class="ps-sub" style="font-family:inherit;font-weight:400;">{{ s.best_date }}</div></div>{# ベストの日をタイムの下に（ChatGPT 14回目 軽い） #}
     </div>
-    <div class="ps-sub">登録した中の一番 {{ s.best_race }}</div>
+    <div class="ps-sub">登録した中の一番 {{ s.best_race }}{% if s.best_kind %}（{{ s.best_kind }}）{% endif %}</div>
     {% if s.series|length > 1 %}<div style="height:170px;margin:6px 0;"><canvas class="ps-chart" data-series='{{ s.series|tojson }}' aria-label="{{ s.event }}の推移"></canvas></div><div class="ps-sub" style="margin-top:-2px;">グラフは上ほど速い</div>{% endif %}
     {% if s.by_fy|length > 1 %}
     <div class="ps-fy">年度ごとの一番：{% for f in s.by_fy %}<span>{{ f.fy }}年度 {{ f.time|st }}</span>{% endfor %}</div>
     {% endif %}
-    {% set has_pace = s.best|km_pace(none, s.event) %}{# 前の1本・一番との差はやめてキロのペース（kota 12-09） #}
+    {% set has_pace = s.best|km_pace(none, s.pace_event) %}{# 前の1本・一番との差はやめてキロのペース（kota 12-09） #}
     <table class="table table-sm ps-table">
         <thead><tr><th>直近{{ s.last5|length }}本</th><th class="text-end">記録</th>{% if has_pace %}<th class="text-end">1kmあたり</th>{% endif %}</tr></thead>
         <tbody>
         {% for x in s.last5 %}
-        {% if x.race_name %}<tr class="ps-race"><td colspan="{{ 3 if has_pace else 2 }}">{{ x.race_name }}</td></tr>{% endif %}
+        {% if x.race_name or x.kind %}<tr class="ps-race"><td colspan="{{ 3 if has_pace else 2 }}">{{ x.race_name }}{% if x.kind %}<span class="ps-kind ps-kind-{{ 'road' if x.kind == 'ロード' else 'track' }}">{{ x.kind }}</span>{% endif %}</td></tr>{% endif %}
         <tr class="ps-num"><td style="white-space:nowrap">{{ x.date }}</td>
             <td class="text-end">{{ x.time|st }}</td>
-            {% if has_pace %}<td class="text-end">{{ x.time|km_pace(none, s.event) or '-' }}</td>{% endif %}</tr>
+            {% if has_pace %}<td class="text-end">{{ x.time|km_pace(none, s.pace_event) or '-' }}</td>{% endif %}</tr>
         {% endfor %}
         </tbody>
     </table>
@@ -68,12 +71,15 @@
     const dark = document.documentElement.getAttribute('data-theme') === 'dark';
     document.querySelectorAll('canvas.ps-chart').forEach(c => {
         const d = JSON.parse(c.dataset.series);
+        const kinds = [...new Set(d.map(x => x.k).filter(Boolean))].sort((a, b) => (a === 'トラック' ? -1 : 1));
         new Chart(c, {
             type: 'line',
             // 横軸＝本当の日付の間隔（穴のまとめ4回目 15）＝日付を数（ミリ秒）にして linear の軸に置く
-            data: { datasets: [{ data: d.map(x => ({ x: Date.parse(String(x.d).slice(0, 10)), y: x.s })), borderColor: '#b35c5c', backgroundColor: '#b35c5c', pointRadius: 3, tension: 0 }] },
-            options: { maintainAspectRatio: false, plugins: { legend: { display: false },
-                tooltip: { callbacks: { title: it => String(d[it[0].dataIndex].d).slice(0, 10), label: i => fmt(i.parsed.y) + '　' + (d[i.dataIndex].r || '') } } },
+            // トラックとロードが混ざる種目（10000m・10km 等）は色を分けて2本の線（kota 12-12）
+            data: { datasets: (kinds.length > 1 ? kinds : ['']).map(k => { const pts = d.filter(x => !k || x.k === k); const col = k === 'ロード' ? (dark ? '#60a5fa' : '#2563eb') : '#b35c5c';
+                return { label: k, data: pts.map(x => ({ x: Date.parse(String(x.d).slice(0, 10)), y: x.s, r: x.r, d: x.d })), borderColor: col, backgroundColor: col, pointRadius: 3, tension: 0 }; }) },
+            options: { maintainAspectRatio: false, plugins: { legend: { display: kinds.length > 1, labels: { boxWidth: 12, font: { size: 12 }, color: dark ? '#cbd5e1' : '#4a5568' } },
+                tooltip: { callbacks: { title: it => String(it[0].raw.d).slice(0, 10), label: i => fmt(i.parsed.y) + '　' + (i.raw.r || '') + (i.dataset.label ? '（' + i.dataset.label + '）' : '') } } },
                 scales: { y: { reverse: true, ticks: { callback: v => fmt(v), font: { size: 12 }, color: dark ? '#cbd5e1' : '#4a5568' } },
                           x: { type: 'linear', ticks: { maxTicksLimit: 5, font: { size: 12 }, color: dark ? '#cbd5e1' : '#4a5568', callback: v => { const t = new Date(v); return t.getFullYear() + '/' + (t.getMonth() + 1); } } } } }
         });
