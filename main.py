@@ -347,6 +347,8 @@ def aff_pick_filter(player):
         return ''
     aff = str(player.get('affiliation') or '').strip()
     t = re.fullmatch(r'(.+?)（(\d{4})年の大会(?:・同じ名前から)?）', aff)
+    if t and not sheet_api._STUDENT_AFF.search(t.group(1).strip()):  # 年を添えるのは学生だけ（kota 12-11）
+        return t.group(1).strip()
     return f"{t.group(1)}・{t.group(2)}年" if t else aff
 
 
@@ -360,6 +362,39 @@ def memo_parts_filter(memo):
     t = re.sub(r'（[^（）]*(?:kota|確認|確定)[^（）]*）', '', t)
     t = re.sub(r'\s+', ' ', t).strip(' ／/・:：')
     return t, urls
+
+
+@app.template_filter('race_sources')
+def race_sources_filter(records):
+    """大会の頁の出典＝記録のメモの URL を重ねずに並べる（名前は『陸協の公式結果』『インスタの投稿』の短い形）"""
+    out, seen = [], set()
+    for r in records or []:
+        t, urls = memo_parts_filter(r.get('memo'))
+        for u in urls:
+            if u in seen:
+                continue
+            seen.add(u)
+            if '公式' in t:
+                label = '公式の結果'
+            elif '写真' in t:
+                label = '結果表の写真'
+            elif 'インスタ' in t or 'instagram' in u:
+                label = 'インスタの投稿'
+            elif 'Facebook' in t or 'facebook' in u:
+                label = 'Facebook の投稿'
+            elif re.search(r'\bX\b', t) or 'x.com' in u or 'twitter' in u:
+                label = 'X の投稿'
+            else:
+                label = '結果'
+            out.append((label, u))
+    total = {}
+    for l, _ in out:
+        total[l] = total.get(l, 0) + 1
+    n, named = {}, []
+    for l, u in out:  # 同じ名前が並ぶ時は番号を付ける
+        n[l] = n.get(l, 0) + 1
+        named.append((l + (str(n[l]) if total[l] > 1 else ''), u))
+    return named[:8]
 
 
 @app.template_filter('ekiden_leg')
@@ -528,7 +563,7 @@ def index():
         all_players = sheet_api.mark_recent(sheet_api.get_all_players())
 
         # チームの人（sheet_api.TEAM_MEMBERS）とほかに分ける＝ほかは「ほかの人も出す」で出す
-        active_players = [p for p in all_players if (p.get('status', '現役') == '現役' or not p.get('status')) and p['recent']]
+        active_players = [p for p in all_players if p['recent']]  # 現役・休止の札は外した（kota 12-11『機能していない』）
         inactive_players = [p for p in all_players if p not in active_players]
 
         # 区分＝社会人・実業団・大学生・高校生・中学生（所属の字から）＋名簿外（kota 12-11）
@@ -675,7 +710,7 @@ def player_edit(player_id):
             registration_number = request.form.get('registration_number', '')
             affiliation = request.form.get('affiliation', '')
             category = request.form.get('category', '')
-            status = request.form.get('status', '現役')
+            status = request.form.get('status') or player.get('status') or '現役'  # 頁から札は外した＝前の値のまま
             role = request.form.get('role', '')
             grade = request.form.get('grade', '')
             birth_date = request.form.get('birth_date', '')
@@ -1517,7 +1552,7 @@ def team_record_section_add(team_record_id):
 # ============ マスタ管理 ============
 
 # 大会の追加の種別（トラック・ロード・駅伝）と重要度（A・B・C）・出欠は頁に固定＝マスタは読まない
-MASTERS_NOT_USED = {'race_type_list', 'importance_list', 'attendance_status_list'}
+MASTERS_NOT_USED = {'race_type_list', 'importance_list', 'attendance_status_list', 'status_list'}
 
 
 @app.route("/masters")

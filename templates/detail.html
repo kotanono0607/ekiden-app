@@ -504,9 +504,6 @@
         {% if player.aff_now %}<span class="profile-tag">{{ player.aff_now }}</span>{% elif player.aff_then %}<span class="profile-tag" title="今の所属は分かっていません">{{ player.aff_then }}</span>{% endif %}
         {% if player.grade %}<span class="profile-tag">{{ player.grade }}</span>{% endif %}
         {% if player.category %}<span class="profile-tag">{{ player.category }}</span>{% endif %}
-        {% if player.status and player.status != '現役' %}
-        <span class="profile-tag">{{ player.status }}</span>
-        {% endif %}
     </div>
 </div>
 {% if records %}<div style="margin:12px 0;"><a href="#records-list" class="btn btn-outline-primary btn-sm w-100"><i class="bi bi-arrow-down-circle"></i> 記録一覧へ（{{ records|length }}件）</a></div>{% endif %}{# 上のカードから離した独立のボタン（ChatGPT 12回目 軽い） #}

@@ -167,6 +167,8 @@ def _player_out(pid, d):
     aff = str(p.get('affiliation') or '').strip()
     m = re.fullmatch(r'(.+?)（(\d{4})年の大会(?:・同じ名前から)?）', aff)
     p['aff_now'], p['aff_then'] = ('', f"{m.group(1)}（{m.group(2)}年の大会の時）") if m else (aff, '')
+    if m and not _STUDENT_AFF.search(m.group(1).strip()):  # 『○年の大会の時』は学生だけ＝学年が変わるから（kota 12-11）
+        p['aff_now'], p['aff_then'] = m.group(1).strip(), ''
     p['is_deleted'] = 'TRUE' if _is_true(d.get('is_deleted')) else 'FALSE'
     p['is_own'] = _is_own(d)
     return p
@@ -807,14 +809,14 @@ def player_group(p, fy):
     return '社会人'
 
 
-KUBUN = ('社会人', '実業団', '大学生', '高校生', '中学生')  # 選手名簿の区分（kota 12-11）＋名簿に居ない人は『名簿外』
+KUBUN = ('社会人', '大学生', '高校生', '中学生')  # 選手名簿の区分（kota 12-11）＋名簿に居ない人は『名簿外』
 
 
 def player_kubun(p, fy):
     """選手名簿の区分＝所属の字から推し量る（名簿の欄は書き換えない）"""
     g = player_group(p, fy)
     if g != '学生':
-        return '実業団' if g == '実業団' else '社会人'
+        return '社会人'  # 実業団も社会人に混ぜる（1人しか居ない・kota 12-11）
     aff = re.sub(r'（\d{4}年の大会.*?）$', '', str(p.get('affiliation') or '').strip()).strip()
     m = _STUDENT_AFF.search(aff)
     k = m.group(1) if m else '大'

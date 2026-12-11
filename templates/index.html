@@ -216,7 +216,6 @@
             <div class="player-info">
                 <div class="player-name" style="opacity: 0.8;">{{ player.name }} {% if player.name_unsure %}<span class="badge bg-warning text-dark" style="font-size:13px;font-weight:600;vertical-align:middle;" title="下の名前は確認中">下の名前 確認中</span>{% endif %}</div>
                 <div class="player-meta">
-                    {% if player.status %}<span>{{ player.status }}</span>{% endif %}
                     {% if player.category %}<span>{{ player.category }}</span>{% endif %}
                     {% if player.aff_now %}<span>{{ player.aff_now }}</span>{% elif player.aff_then %}<span class="text-muted">{{ player.aff_then }}</span>{% endif %}
                 </div>

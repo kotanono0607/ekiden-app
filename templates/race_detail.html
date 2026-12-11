@@ -248,13 +248,16 @@
                 {% if record.event %}{{ record.event }}{% endif %}
                 {% if record.section %}{{ record.section|ku }}{% endif %}
                 {% set aff = player|aff_at(race.date) %}{% if aff %} / {{ aff }}{% endif %}
-                {% if record.memo %} / {{ record.memo }}{% endif %}
+                {% set mn = record.memo|memo_show %}{% if mn %} / {{ mn }}{% endif %}
             </div>
         </div>
         <div class="record-time">{{ record.time|st }}</div>
     </div>
     {% endfor %}
     {% endfor %}
+    {% set srcs = race.records|race_sources %}{% if srcs %}
+    <div class="text-muted" style="font-size:13px;margin:10px 4px 0;">出典：{% for label, url in srcs %}<a href="{{ url }}" target="_blank" rel="noopener">{{ label }}</a>{% if not loop.last %}・{% endif %}{% endfor %}</div>
+    {% endif %}
     {% else %}
     <div class="empty-state">
         
