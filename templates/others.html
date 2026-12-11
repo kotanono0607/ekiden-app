@@ -29,6 +29,8 @@
     .ot-mark { font-family: 'SF Mono', 'Consolas', monospace; font-weight: 700; font-size: 17px; flex-shrink: 0; text-align: right; }
     .ot-mark small { display: block; font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Meiryo', sans-serif; font-weight: 400; font-size: 13px; color: var(--text-muted); }
     [data-theme="dark"] .ot-pos, [data-theme="dark"] .ot-sub, [data-theme="dark"] .ot-mark small, [data-theme="dark"] .ot-head p { color: var(--text-muted); }
+    .ot-rest summary { font-size: 14px; color: var(--text-muted); cursor: pointer; margin-bottom: 6px; }
+    .ot-cmp th { white-space: nowrap; }
     .ot-note { font-size: 13px; color: var(--text-muted); margin-top: 14px; }
     .ot-cmp .short { color: var(--fg-374151); font-size: 14px; white-space: nowrap; }
     .ot-cmp .short small { font-size: 13px; }
@@ -49,9 +51,7 @@
 
 <div class="ot-head">
     <h4>他チームの今年度</h4>
-    <p>県縦断11チームの選手の公認記録（{{ last }} まで）</p>
-    <div class="text-muted mb-1" style="font-size:13px;">第70回 県縦断の名簿の人</div>
-    <div class="ot-own">薄い赤の行が自チーム（{{ own_team }}）です</div>
+    <p>第70回 県縦断11チームの選手の公認記録（{{ last[5:]|replace('-', '/') if last else '' }} まで）</p>
 </div>
 
 <form method="get" class="ot-filter">
@@ -69,21 +69,33 @@
     </select>
 </form>
 
+{# 種目は駅伝で使う5つを先に・ほかは畳む（kota 12-12『ごちゃごちゃしててよくわからない』） #}
+{% set main_evs = ['1500m', '3000m', '5000m', '10000m', 'ハーフ']|select('in', events)|list %}
+{% set rest_evs = events|reject('in', main_evs)|list %}
 <div class="chips">
-    {% for e in events %}
+    {% for e in main_evs %}
     <a class="chip {% if e == event %}on{% endif %}" href="?season={{ season }}&team={{ team|urlencode }}&grade={{ grade|urlencode }}&event={{ e|urlencode }}">{{ e }}</a>
     {% endfor %}
 </div>
+{% if rest_evs %}
+<details class="ot-rest" {% if event in rest_evs %}open{% endif %}><summary>ほかの種目</summary>
+<div class="chips mt-1">
+    {% for e in rest_evs %}
+    <a class="chip {% if e == event %}on{% endif %}" href="?season={{ season }}&team={{ team|urlencode }}&grade={{ grade|urlencode }}&event={{ e|urlencode }}">{{ e }}</a>
+    {% endfor %}
+</div>
+</details>
+{% endif %}
 
 {% if compare %}
 <div class="ot-cmp">
-    <div class="ot-cmp-title">チームの比べ（{{ event }}{% if grade %}・{{ grade }}{% endif %}）上位5人・10人の平均</div>
+    <div class="ot-cmp-title">チームの比べ（{{ event }}{% if grade %}・{{ grade }}{% endif %}）</div>
     <table class="table table-sm mb-0">
-        <thead><tr><th>順位</th><th>チーム</th><th class="text-end">記録者数</th><th class="text-end">上位5人平均</th><th class="text-end">上位10人平均</th><th class="text-end">最速記録</th></tr></thead>
+        <thead><tr><th></th><th>チーム</th><th class="text-end">人数</th><th class="text-end">上位5人</th><th class="text-end">上位10人</th><th class="text-end">最速</th></tr></thead>
         <tbody>
         {% set own = (compare|selectattr('team', 'equalto', own_team)|list or [none])[0] %}
         {% for c in compare %}
-        <tr class="{% if c.team == own_team %}own{% endif %}"><td>{% if c.top5 %}{{ loop.index }}{% else %}―{% endif %}</td><td>{{ c.team }}</td><td class="text-end">{{ c.n }}</td>
+        <tr class="{% if c.team == own_team %}own{% endif %}"><td>{% if c.top5 %}{{ loop.index }}{% else %}―{% endif %}</td><td>{% if c.team == own_team %}<b>{{ c.team }}</b>{% else %}{{ c.team }}{% endif %}</td><td class="text-end">{{ c.n }}</td>
             {% for k in ('top5', 'top10') %}{% set a, b = c[k ~ '_s'], (own[k ~ '_s'] if own else none) %}
             <td class="text-end">{% if c[k] %}{{ c[k] }}{% else %}<span class="short" title="{{ 5 if k == 'top5' else 10 }}人に足りない">人数不足<small>（{{ c.n }}/{{ 5 if k == 'top5' else 10 }}人）</small></span>{% endif %}{% if a is not none and b is not none and c.team != own_team %}{% set d = a - b %}<span class="gap{% if d < 0 %} fast{% endif %}">{{ '%+.1f'|format(d) }}秒</span>{% endif %}</td>{% endfor %}
             <td class="text-end">{{ c.best }}</td></tr>
@@ -92,7 +104,6 @@
         {% if not team %}{% for t in teams if t not in shown %}<tr class="text-muted"><td>―</td><td>{{ t }}</td><td class="text-end">0</td><td class="text-end" colspan="3">この種目の記録なし</td></tr>{% endfor %}{% endif %}
         </tbody>
     </table>
-    <div class="ot-cmp-note">小さい数は自チームとの差・赤は自チームより速いチーム</div>
 </div>
 {% endif %}
 

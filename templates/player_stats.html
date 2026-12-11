@@ -41,7 +41,7 @@
         <div class="ps-best text-end">{{ s.best|st }}<div class="ps-sub" style="font-family:inherit;font-weight:400;">{{ s.best_date }}</div></div>{# ベストの日をタイムの下に（ChatGPT 14回目 軽い） #}
     </div>
     <div class="ps-sub">登録した中の一番 {{ s.best_race }}{% if s.best_kind %}（{{ s.best_kind }}）{% endif %}</div>
-    {% if s.series|length > 1 %}<div style="height:170px;margin:6px 0;"><canvas class="ps-chart" data-series='{{ s.series|tojson }}' aria-label="{{ s.event }}の推移"></canvas></div><div class="ps-sub" style="margin-top:-2px;">グラフは上ほど速い</div>{% endif %}
+    {% if s.series|length > 1 %}<div style="height:170px;margin:6px 0;"><canvas class="ps-chart" data-series='{{ s.series|tojson }}' aria-label="{{ s.event }}の推移"></canvas></div>{% endif %}
     {% if s.by_fy|length > 1 %}
     <div class="ps-fy">年度ごとの一番：{% for f in s.by_fy %}<span>{{ f.fy }}年度 {{ f.time|st }}</span>{% endfor %}</div>
     {% endif %}
