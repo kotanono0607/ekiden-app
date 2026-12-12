@@ -1932,6 +1932,17 @@ def practice_log_delete(log_id):
         flash(f'削除に失敗しました: {str(e)}', 'danger')
     return redirect(url_for('practice_logs'))
 
+
+@app.route("/lap")
+def lap_timer():
+    """ラップ計（kota 12-12：物理ボタンで2組まで・押した記録は携帯の中だけ・終わりに LINE の報告の文を作る）"""
+    try:
+        ps = [p for p in sheet_api.mark_recent(sheet_api.get_all_players()) if p.get('recent')]
+        names = [p.get('name') for p in sorted(ps, key=sheet_api.kana_key) if p.get('name')]
+    except Exception:
+        names = []
+    return render_template('lap.html', names=names)
+
 # ============ 出欠管理 ============
 
 @app.route("/attendance")

@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111">
+<title>ラップ計 - 南陽東置賜</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; background: #111; color: #f2f2f2; }
+  a { color: #8ecbff; }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 12px; }
+  h1 { font-size: 20px; margin: 4px 0 12px; }
+  h2 { font-size: 16px; margin: 18px 0 8px; }
+  label { display: block; font-size: 13px; color: #bbb; margin: 8px 0 2px; }
+  input, textarea, select { width: 100%; font-size: 16px; padding: 8px; border-radius: 8px; border: 1px solid #444; background: #1d1d1d; color: #f2f2f2; }
+  textarea { min-height: 60px; }
+  .row { display: flex; gap: 8px; }
+  .row > * { flex: 1; }
+  .grp { border: 1px solid #333; border-radius: 12px; padding: 10px; margin-bottom: 12px; }
+  .grp.off { opacity: .45; }
+  .btn { display: inline-block; font-size: 16px; padding: 10px 14px; border-radius: 10px; border: 1px solid #555; background: #262626; color: #f2f2f2; }
+  .btn.main { background: #1f6feb; border-color: #1f6feb; font-weight: bold; width: 100%; padding: 16px; font-size: 18px; }
+  .btn.warn { background: #6e2b2b; border-color: #a33; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; max-height: 160px; overflow-y: auto; }
+  .chip { font-size: 14px; padding: 6px 10px; border-radius: 999px; border: 1px solid #444; background: #1d1d1d; color: #ddd; }
+  .key { font-family: ui-monospace, monospace; color: #ffd866; }
+  .muted { color: #999; font-size: 13px; }
+  .keylog { font-family: ui-monospace, monospace; font-size: 12px; color: #9fd; background: #0b0b0b; border-radius: 8px; padding: 6px; min-height: 40px; white-space: pre-wrap; }
+  /* 計っている時 */
+  #run { display: none; }
+  .panels { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  .panel { border-radius: 14px; padding: 12px; background: #1a1a1a; border: 2px solid #333; }
+  .panel.A { border-color: #2f81f7; } .panel.B { border-color: #f0883e; }
+  .panel.flash { background: #2a2a2a; }
+  .panel.late { background: #4a1414; }
+  .pname { font-size: 22px; font-weight: bold; }
+  .pmem { font-size: 13px; color: #bbb; }
+  .pnow { font-size: 56px; font-weight: bold; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .plast { font-size: 20px; font-variant-numeric: tabular-nums; }
+  .plaps { font-size: 14px; color: #ccc; font-variant-numeric: tabular-nums; max-height: 120px; overflow-y: auto; white-space: pre-wrap; }
+  #result { display: none; }
+  #out { min-height: 420px; font-family: ui-monospace, monospace; font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- 用意 -->
+<div id="setup">
+  <h1>ラップ計 <a href="/practice_logs" style="font-size:14px; float:right;">練習日誌へ</a></h1>
+  <div class="row">
+    <div><label>日付</label><input id="f_date" type="date"></div>
+    <div><label>気温（℃）</label><input id="f_temp" inputmode="decimal"></div>
+  </div>
+  <div class="row">
+    <div><label>場所</label><input id="f_place"></div>
+    <div><label>天候</label><input id="f_weather"></div>
+  </div>
+
+  <div id="groups"></div>
+
+  <h2>選手（押すと、選んでいる組に入ります）</h2>
+  <div class="muted">入れる組：<select id="pick_to" style="width:auto"><option value="0">A</option><option value="1">B</option></select></div>
+  <div class="chips" id="chips">
+    {% for n in names %}<button type="button" class="chip" data-n="{{ n }}">{{ n }}</button>{% endfor %}
+  </div>
+
+  <h2>ボタン</h2>
+  <div class="muted">組のボタンを覚えさせます。押してから、手元の物理ボタンを1回押してください。</div>
+  <div class="row" style="margin-top:6px">
+    <button type="button" class="btn" data-learn="A">A のボタン：<span class="key" id="k_A">未</span></button>
+    <button type="button" class="btn" data-learn="B">B のボタン：<span class="key" id="k_B">未</span></button>
+  </div>
+  <div class="row" style="margin-top:6px">
+    <button type="button" class="btn" data-learn="U">取り消しのボタン：<span class="key" id="k_U">未</span></button>
+    <button type="button" class="btn" id="k_clear">覚えたボタンを消す</button>
+  </div>
+  <div id="learn_msg" class="muted" style="margin-top:6px"></div>
+  <label>届いたキー（新しい順）</label>
+  <div class="keylog" id="keylog_setup"></div>
+
+  <p><button type="button" class="btn main" id="start">計り始める</button></p>
+  <div class="muted">始めると画面が消えないようにします。組のボタンの1回目がその組のスタートです。記録はこの携帯の中にだけ残ります。</div>
+  <p id="resume_box" style="display:none"><button type="button" class="btn" id="resume">前の続きを開く</button></p>
+</div>
+
+<!-- 計っている時 -->
+<div id="run">
+  <div class="panels" id="panels"></div>
+  <div class="row" style="margin-top:10px">
+    <button type="button" class="btn" id="undo_tap">最後の押しを取り消す</button>
+    <button type="button" class="btn warn" id="finish">終える</button>
+  </div>
+  <label>届いたキー（新しい順）</label>
+  <div class="keylog" id="keylog_run"></div>
+</div>
+
+<!-- 終わり -->
+<div id="result">
+  <h1>報告の文</h1>
+  <div class="muted">ここで直してから写してください（OUT や rec などもここで足せます）。</div>
+  <textarea id="out"></textarea>
+  <div class="row" style="margin-top:8px">
+    <button type="button" class="btn main" id="copy">写す</button>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <button type="button" class="btn" id="back_run">計る画面へ戻る</button>
+    <button type="button" class="btn warn" id="new_session">新しく計る（今の記録を消す）</button>
+  </div>
+  <div id="copy_msg" class="muted"></div>
+</div>
+
+</div>
+<script>
+(function () {
+  'use strict';
+  var KEY = 'lap_v1';
+  var DEBOUNCE = 1500;      // 同じボタンの続けての押しはこの ms の間は数えない
+  var LATE = 1.5;           // いつものラップの何倍で鳴らすか
+  var S = load() || fresh();
+  var learning = null, audio = null, wake = null, finishArm = 0, keylog = [];
+
+  function fresh() {
+    var d = new Date();
+    var iso = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+    return { v: 1, date: iso, place: '', weather: '', temp: '', keys: (load_keys() || {}), running: false, finished: false,
+      groups: [g('A'), g('B')] };
+  }
+  function g(name) { return { name: name, on: true, members: '', menu: '', kind: 'dist', lapM: 1000, presses: [] }; }
+  function load() { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } }
+  function load_keys() { try { return JSON.parse(localStorage.getItem(KEY + '_keys')); } catch (e) { return null; } }
+  function save() { localStorage.setItem(KEY, JSON.stringify(S)); localStorage.setItem(KEY + '_keys', JSON.stringify(S.keys)); }
+  function $(id) { return document.getElementById(id); }
+
+  // ---------- 用意の画面 ----------
+  function drawGroups() {
+    var h = '';
+    S.groups.forEach(function (gr, i) {
+      h += '<div class="grp' + (gr.on ? '' : ' off') + '">' +
+        '<div class="row"><div><b>' + gr.name + ' 組</b></div>' +
+        '<div style="text-align:right"><label style="display:inline"><input type="checkbox" data-gi="' + i + '" data-f="on" style="width:auto"' + (gr.on ? ' checked' : '') + '> 計る</label></div></div>' +
+        '<label>組の名前（報告の頭）</label><input data-gi="' + i + '" data-f="name" value="' + esc(gr.name) + '">' +
+        '<label>選手</label><textarea data-gi="' + i + '" data-f="members">' + esc(gr.members) + '</textarea>' +
+        '<label>メニュー（報告にそのまま出ます）</label><input data-gi="' + i + '" data-f="menu" value="' + esc(gr.menu) + '" placeholder="16000m(3\'50-3\'50-3\'40-3\'40×4)">' +
+        '<div class="row"><div><label>形</label><select data-gi="' + i + '" data-f="kind">' +
+        '<option value="dist"' + (gr.kind === 'dist' ? ' selected' : '') + '>距離走（押すたびに1区切り）</option>' +
+        '<option value="int"' + (gr.kind === 'int' ? ' selected' : '') + '>インターバル（走り終わり・つなぎ終わりを交互に）</option>' +
+        '</select></div><div><label>1区切り・1本の距離（m）</label><input data-gi="' + i + '" data-f="lapM" inputmode="numeric" value="' + gr.lapM + '"></div></div>' +
+        '</div>';
+    });
+    $('groups').innerHTML = h;
+  }
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+  function drawKeys() { ['A', 'B', 'U'].forEach(function (k) { $('k_' + k).textContent = S.keys[k] || '未'; }); }
+  function fillSetup() {
+    $('f_date').value = S.date; $('f_temp').value = S.temp; $('f_place').value = S.place; $('f_weather').value = S.weather;
+    drawGroups(); drawKeys();
+    $('resume_box').style.display = (S.running || S.finished) && anyPress() ? '' : 'none';
+  }
+  function anyPress() { return S.groups.some(function (gr) { return gr.presses.length; }); }
+
+  document.addEventListener('input', function (e) {
+    var t = e.target, gi = t.getAttribute('data-gi');
+    if (gi !== null) {
+      var f = t.getAttribute('data-f'), gr = S.groups[+gi];
+      if (f === 'on') gr.on = t.checked;
+      else if (f === 'lapM') gr.lapM = parseInt(t.value, 10) || 0;
+      else gr[f] = t.value;
+      if (f === 'on') drawGroups();
+      save(); return;
+    }
+    if (t.id === 'f_date') S.date = t.value; else if (t.id === 'f_temp') S.temp = t.value;
+    else if (t.id === 'f_place') S.place = t.value; else if (t.id === 'f_weather') S.weather = t.value;
+    save();
+  });
+  $('chips').addEventListener('click', function (e) {
+    var n = e.target.getAttribute('data-n'); if (!n) return;
+    var gr = S.groups[+$('pick_to').value];
+    gr.members = (gr.members ? gr.members.trim() + ' ' : '') + n;
+    save(); drawGroups();
+  });
+  document.querySelectorAll('[data-learn]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      learning = b.getAttribute('data-learn');
+      $('learn_msg').textContent = (learning === 'U' ? '取り消し' : learning + ' 組') + 'の物理ボタンを1回押してください';
+      b.blur();
+    });
+  });
+  $('k_clear').addEventListener('click', function () { S.keys = {}; save(); drawKeys(); });
+
+  // ---------- キー ----------
+  function keyId(e) { return e.code || e.key || ('kc' + e.keyCode); }
+  function logKey(e, note) {
+    var at = new Date(performance.timeOrigin + e.timeStamp);
+    keylog.unshift(at.toTimeString().slice(0, 8) + '.' + ('00' + at.getMilliseconds()).slice(-3) +
+      '  key=' + e.key + '  code=' + (e.code || '-') + '  keyCode=' + e.keyCode + (e.repeat ? '  repeat' : '') + (note ? '  → ' + note : ''));
+    keylog = keylog.slice(0, 12);
+    var t = keylog.join('\n'); $('keylog_setup').textContent = t; $('keylog_run').textContent = t;
+  }
+  document.addEventListener('keydown', function (e) {
+    var id = keyId(e), mine = null;
+    Object.keys(S.keys).forEach(function (k) { if (S.keys[k] === id) mine = k; });
+    if (learning) {
+      e.preventDefault();
+      if (e.repeat) return;
+      Object.keys(S.keys).forEach(function (k) { if (S.keys[k] === id) delete S.keys[k]; });
+      S.keys[learning] = id; save(); drawKeys();
+      logKey(e, (learning === 'U' ? '取り消し' : learning) + ' に覚えた');
+      $('learn_msg').textContent = '覚えました：' + id; learning = null; return;
+    }
+    if (!S.running) { logKey(e, mine ? (mine === 'U' ? '取り消し' : mine + ' 組') : ''); return; }
+    if (mine || /^(Arrow|Enter|Space| )/.test(e.key) || e.code === 'Space') e.preventDefault();
+    if (e.repeat) { logKey(e, '続け押し＝数えない'); return; }
+    if (!mine) { logKey(e, '覚えていないキー'); return; }
+    var t = performance.timeOrigin + e.timeStamp;
+    if (mine === 'U') { undo(); logKey(e, '取り消し'); return; }
+    press(mine === 'A' ? 0 : 1, t, e);
+  }, true);
+
+  // ---------- 押し ----------
+  function live(gr) { return gr.presses.filter(function (p) { return !p.x; }); }
+  function press(gi, t, e) {
+    var gr = S.groups[gi];
+    if (!gr.on) { logKey(e, gr.name + ' は計らない組'); return; }
+    var lv = live(gr), last = lv[lv.length - 1];
+    if (last && t - last.t < DEBOUNCE) { logKey(e, '近すぎる押し＝数えない'); return; }
+    gr.presses.push({ t: t }); gr.lateFor = null; save();
+    logKey(e, gr.name + ' ' + label(gr, live(gr).length - 1));
+    beep(gi === 0 ? 880 : 620, live(gr).length === 1 ? 0.45 : 0.15);
+    vib(gi === 0 ? [90] : [90, 90, 90]);
+    flash(gi); draw();
+  }
+  function label(gr, idx) {
+    if (idx === 0) return 'スタート';
+    if (gr.kind === 'int') return (idx % 2 ? Math.ceil(idx / 2) + '本目 終わり' : 'つなぎ 終わり');
+    return (idx * gr.lapM) + 'm';
+  }
+  function undo() {
+    var best = null;
+    S.groups.forEach(function (gr) { live(gr).forEach(function (p) { if (!best || p.t > best.t) best = p; }); });
+    if (!best) return;
+    best.x = 1; save(); beep(300, 0.5); vib([300]); draw();
+  }
+
+  // ---------- 計る画面 ----------
+  function laps(gr) {  // 距離走＝[秒…]／インターバル＝{run:[], rest:[]}
+    var lv = live(gr), d = [];
+    for (var i = 1; i < lv.length; i++) d.push((lv[i].t - lv[i - 1].t) / 1000);
+    if (gr.kind !== 'int') return d;
+    var r = { run: [], rest: [] };
+    d.forEach(function (s, i) { (i % 2 ? r.rest : r.run).push(s); });
+    return r;
+  }
+  function median(a) { if (!a.length) return 0; var b = a.slice().sort(function (x, y) { return x - y; }); return b[Math.floor(b.length / 2)]; }
+  function draw() {
+    var h = '', now = Date.now();
+    S.groups.forEach(function (gr, i) {
+      if (!gr.on) return;
+      var lv = live(gr), last = lv[lv.length - 1], L = laps(gr), lines = [];
+      var since = last ? (now - last.t) / 1000 : 0;
+      var lastLap = '';
+      if (gr.kind === 'int') {
+        L.run.forEach(function (s, k) { lines.push((k + 1) + '本目 ' + fmtRun(gr, s) + (L.rest[k] != null ? '(' + Math.round(L.rest[k]) + ')' : '')); });
+        var phase = lv.length === 0 ? '待ち' : (lv.length % 2 ? (Math.ceil(lv.length / 2)) + '本目 走り' : 'つなぎ');
+        lastLap = phase;
+      } else {
+        L.forEach(function (s, k) { lines.push(pad((k + 1) * gr.lapM + 'm') + ' ' + fmt(s)); });
+        lastLap = lv.length ? (L.length ? '前 ' + fmt(L[L.length - 1]) + '　' + (L.length * gr.lapM) + 'm' : 'スタート済み') : '待ち';
+      }
+      h += '<div class="panel ' + (i === 0 ? 'A' : 'B') + (gr.lateFor ? ' late' : '') + '" id="pn' + i + '">' +
+        '<div class="row"><div class="pname">' + esc(gr.name) + '</div><div class="pmem" style="text-align:right">' + esc(gr.members) + '</div></div>' +
+        '<div class="pnow">' + (last ? fmtClock(since) : '--') + '</div>' +
+        '<div class="plast">' + lastLap + '</div>' +
+        '<div class="plaps">' + lines.slice().reverse().join('\n') + '</div></div>';
+    });
+    $('panels').innerHTML = h;
+  }
+  function flash(gi) { var p = $('pn' + gi); if (!p) return; p.classList.add('flash'); setTimeout(function () { p && p.classList.remove('flash'); }, 250); }
+  setInterval(function () {
+    if (!S.running) return;
+    var now = Date.now();
+    S.groups.forEach(function (gr, i) {
+      if (!gr.on) return;
+      var lv = live(gr); if (lv.length < 2) return;
+      var L = laps(gr), ref;
+      if (gr.kind === 'int') ref = median(lv.length % 2 ? L.run : L.rest); else ref = median(L);
+      if (!ref) return;
+      var since = (now - lv[lv.length - 1].t) / 1000;
+      if (since > ref * LATE && gr.lateFor !== lv.length) {
+        gr.lateFor = lv.length; save(); beep(1200, 0.12); setTimeout(function () { beep(1200, 0.12); }, 200); setTimeout(function () { beep(1200, 0.12); }, 400); vib([200, 100, 200, 100, 200]);
+      }
+    });
+    draw();
+  }, 500);
+
+  // ---------- 音・震え・画面を消さない ----------
+  function beep(hz, sec) {
+    try {
+      if (!audio) return;
+      var o = audio.createOscillator(), gn = audio.createGain();
+      o.frequency.value = hz; o.connect(gn); gn.connect(audio.destination);
+      gn.gain.setValueAtTime(0.4, audio.currentTime); gn.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + sec);
+      o.start(); o.stop(audio.currentTime + sec);
+    } catch (e) {}
+  }
+  function vib(p) { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} }
+  async function keepAwake() { try { if ('wakeLock' in navigator && document.visibilityState === 'visible') wake = await navigator.wakeLock.request('screen'); } catch (e) {} }
+  document.addEventListener('visibilitychange', function () { if (S.running && document.visibilityState === 'visible') keepAwake(); });
+
+  function show(which) { ['setup', 'run', 'result'].forEach(function (k) { $(k).style.display = k === which ? 'block' : 'none'; }); }
+  function startRun() {
+    try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) {}
+    S.running = true; S.finished = false; save(); keepAwake();
+    if (document.activeElement) document.activeElement.blur();
+    show('run'); draw(); beep(660, 0.1);
+  }
+  $('start').addEventListener('click', function () {
+    if (!S.keys.A && !S.keys.B) { $('learn_msg').textContent = '先に組のボタンを覚えさせてください'; return; }
+    if (anyPress()) S.groups.forEach(function (gr) { gr.presses = []; gr.lateFor = null; });
+    startRun();
+  });
+  $('resume').addEventListener('click', startRun);
+  $('undo_tap').addEventListener('click', function (e) { undo(); e.target.blur(); });
+  $('finish').addEventListener('click', function (e) {
+    e.target.blur();
+    if (Date.now() - finishArm > 3000) { finishArm = Date.now(); e.target.textContent = 'もう一度押すと終える'; setTimeout(function () { $('finish').textContent = '終える'; }, 3000); return; }
+    S.running = false; S.finished = true; save();
+    try { wake && wake.release(); } catch (er) {}
+    $('out').value = report(); show('result');
+  });
+  $('back_run').addEventListener('click', startRun);
+  $('new_session').addEventListener('click', function () { var k = S.keys; S = fresh(); S.keys = k; save(); fillSetup(); show('setup'); });
+  $('copy').addEventListener('click', function () {
+    var t = $('out').value;
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { $('copy_msg').textContent = '写しました。LINE に貼れます。'; },
+      function () { $('out').select(); document.execCommand('copy'); $('copy_msg').textContent = '写しました。LINE に貼れます。'; });
+  });
+
+  // ---------- 報告の文（LINE の形） ----------
+  function fmt(s) { s = Math.floor(s + 1e-6); return Math.floor(s / 60) + "'" + ('0' + (s % 60)).slice(-2); }
+  function fmtRun(gr, s) { return gr.lapM && gr.lapM <= 600 ? (Math.floor(s * 10 + 1e-6) / 10).toFixed(1) : fmt(s); }
+  function fmtClock(s) { s = Math.floor(s); var m = Math.floor(s / 60); return (m ? m + ':' + ('0' + (s % 60)).slice(-2) : String(s)); }
+  function pad(t) { while (t.length < 6) t = ' ' + t; return t; }
+  function report() {
+    var d = S.date ? S.date.split('-') : null, out = [];
+    out.push((d ? (+d[0]) + '/' + (+d[1]) + '/' + (+d[2]) : '') + ' 練習会');
+    if (S.place) out.push('場所：' + S.place);
+    if (S.weather) out.push('天候；' + S.weather);
+    if (S.temp) out.push('気温；' + S.temp + '℃');
+    S.groups.forEach(function (gr) {
+      if (!gr.on || !live(gr).length) return;
+      out.push('');
+      out.push((gr.name + ' ' + gr.members).trim());
+      if (gr.menu) out.push(gr.menu);
+      var L = laps(gr);
+      if (gr.kind === 'int') {
+        L.run.forEach(function (s, k) { out.push((k + 1) + '本目 ' + fmtRun(gr, s) + (L.rest[k] != null ? '(' + Math.round(L.rest[k]) + ')' : '')); });
+      } else {
+        var tot = 0;
+        L.forEach(function (s, k) { tot += s; out.push(pad((k + 1) * gr.lapM + 'm') + ' ' + fmt(s)); });
+        if (L.length) out.push('total ' + fmt(tot) + (gr.lapM ? '(' + fmt(tot / (L.length * gr.lapM / 1000)) + '/km平均)' : ''));
+      }
+    });
+    return out.join('\n');
+  }
+
+  fillSetup();
+  if (S.running && anyPress()) startRun(); else if (S.finished && anyPress()) { $('out').value = report(); show('result'); } else show('setup');
+})();
+</script>
+</body>
+</html>
