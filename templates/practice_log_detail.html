@@ -348,6 +348,13 @@
     </div>
 </div>
 
+{% if log.report %}
+<div class="content-section">
+    <h6>練習の報告</h6>
+    <div class="content-text" id="reportText">{{ log.report }}</div>
+</div>
+{% endif %}
+
 {% if log.memo %}
 <div class="content-section">
     <h6>メモ</h6>

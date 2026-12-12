@@ -43,7 +43,7 @@ MASTERS_EXPECTED_HEADERS = ['type', 'code', 'name', 'sort_order', 'memo']
 EVENTS_EXPECTED_HEADERS = ['event_id', 'date', 'event_type', 'title', 'start_time', 'end_time',
                            'location', 'memo', 'created_at', 'updated_at']
 PRACTICE_LOGS_EXPECTED_HEADERS = ['log_id', 'date', 'title', 'content', 'menu_data', 'weather', 'temperature',
-                                  'participants', 'memo', 'created_at', 'updated_at']
+                                  'participants', 'memo', 'report', 'created_at', 'updated_at']
 ATTENDANCE_EXPECTED_HEADERS = ['attendance_id', 'date', 'player_id', 'status', 'memo', 'created_at']
 
 # マスタが Firestore に1件も無い種別は、この初めの値を出す（docs/table_definition.md より）
@@ -1170,17 +1170,17 @@ def get_practice_log_by_date(date):
     return None
 
 
-def add_practice_log(date, title, content='', weather='', temperature='', participants='', memo='', menu_data=''):
+def add_practice_log(date, title, content='', weather='', temperature='', participants='', memo='', menu_data='', report=''):
     snap = _snaps['practice_logs']
     new_id = _next_id('LOG', snap.get().keys())
     _write_new(snap, 'practice_logs', new_id, {
         'log_id': new_id, 'date': date, 'title': title, 'content': content, 'menu_data': menu_data,
         'weather': weather, 'temperature': temperature, 'participants': participants, 'memo': memo,
-        'is_deleted': False})
+        'report': _norm_report(report), 'is_deleted': False})
     return new_id
 
 
-def update_practice_log(log_id, date, title, content='', weather='', temperature='', participants='', memo='', menu_data=None):
+def update_practice_log(log_id, date, title, content='', weather='', temperature='', participants='', memo='', menu_data=None, report=None):
     snap = _snaps['practice_logs']
     if str(log_id) not in snap.get():
         return False
@@ -1188,6 +1188,8 @@ def update_practice_log(log_id, date, title, content='', weather='', temperature
               'temperature': temperature, 'participants': participants, 'memo': memo}
     if menu_data is not None:
         fields['menu_data'] = menu_data
+    if report is not None:  # 報告の文の欄が無い書き込み（古い画面など）は、報告の文を消さない
+        fields['report'] = _norm_report(report)
     _write_update(snap, 'practice_logs', log_id, fields)
     return True
 
@@ -1225,6 +1227,7 @@ def merge_practice_logs(keep_id, other_id):
         'title': _t(keep.get('title')) or _t(other.get('title')) or str(keep.get('title') or ''),
         'content': _join(keep.get('content'), other.get('content')),
         'memo': _join(keep.get('memo'), other.get('memo')),
+        'report': _join_report(keep.get('report'), other.get('report')),
         'menu_data': _json.dumps({'menus': _menus(keep.get('menu_data')) + _menus(other.get('menu_data'))}, ensure_ascii=False),
         'weather': keep.get('weather') or other.get('weather') or '',
         'temperature': keep.get('temperature') or other.get('temperature') or '',
@@ -1235,6 +1238,44 @@ def merge_practice_logs(keep_id, other_id):
     _write_update(snap, 'practice_logs', str(keep_id), fields)
     _write_update(snap, 'practice_logs', str(other_id), {'is_deleted': True, 'merged_into': str(keep_id)})
     return True
+
+
+def _norm_report(t):
+    # 改行を揃え、行末の空白と前後の空行を落とす（同じ文を2度入れても1つにするため）
+    lines = [ln.rstrip() for ln in str(t or '').replace('\r\n', '\n').replace('\r', '\n').split('\n')]
+    return '\n'.join(lines).strip('\n')
+
+
+def _join_report(a, b):
+    a, b = _norm_report(a), _norm_report(b)
+    if not b or b in a:
+        return a
+    if not a or a in b:
+        return b
+    return a + '\n\n' + b
+
+
+def add_practice_report(date, text, weather='', temperature=''):
+    """練習の報告の文（LINE に送る文）を、その日の練習日誌へ原文のまま入れる（kota 12-12『テキストが正本・アプリは取り込む』）。
+    その日の日誌が在ればそこへ足す（同じ文は2度入れない）。無ければ題『練習会』で作る。返り値＝(log_id, 'new'|'added'|'same'|'empty')"""
+    text = _norm_report(text)
+    if not date or not text:
+        return None, 'empty'
+    log = get_practice_log_by_date(date)
+    if not log:
+        return add_practice_log(date, '練習会', weather=weather or '', temperature=temperature or '', report=text), 'new'
+    old = _norm_report(log.get('report'))
+    joined = _join_report(old, text)
+    fields = {}
+    if joined != old:
+        fields['report'] = joined
+    if weather and not log.get('weather'):
+        fields['weather'] = weather
+    if temperature and not log.get('temperature'):
+        fields['temperature'] = temperature
+    if fields:
+        _write_update(_snaps['practice_logs'], 'practice_logs', str(log['log_id']), fields)
+    return log['log_id'], ('added' if 'report' in fields else 'same')
 
 
 def delete_practice_log(log_id):

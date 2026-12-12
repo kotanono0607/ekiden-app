@@ -84,6 +84,38 @@
     </div>
 </div>
 
+<details class="card mb-3" id="reportPaste" style="padding:10px 14px;">
+    <summary style="cursor:pointer;font-weight:600;">練習の報告を貼る</summary>
+    <form method="post" action="{{ url_for('practice_log_report') }}" class="mt-2" onsubmit="this.querySelector('button').disabled=true;">
+        <textarea class="form-control mb-2" name="text" id="rpText" rows="8" required placeholder="LINE に送った報告の文を、そのまま貼ってください" oninput="rpGuessDate()"></textarea>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <label for="rpDate" style="font-size:14px;">練習の日</label>
+            <input type="date" class="form-control form-control-sm" style="width:auto;" name="date" id="rpDate" required>
+            <button type="submit" class="btn btn-primary btn-sm">練習日誌に入れる</button>
+        </div>
+        <div style="font-size:13px;color:var(--text-muted);margin-top:4px;">その日の練習日誌に入ります（無ければ作ります）。同じ文を2回入れても1つです。</div>
+    </form>
+</details>
+<script>
+(function () {
+    function iso(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+    var el = document.getElementById('rpDate'), touched = false;
+    el.value = iso(new Date());
+    el.addEventListener('input', function () { touched = true; });
+    // 文の頭の日付（2026/12/12 や 12/21）を日付の欄へ。年が無い時は今日から見て一番近い過去の日。欄は直せる
+    window.rpGuessDate = function () {
+        if (touched) return;
+        var head = (document.getElementById('rpText').value.split(String.fromCharCode(10)).find(function (l) { return l.trim(); }) || '');
+        var m = head.match(/(\d{4})[\/\-.年](\d{1,2})[\/\-.月](\d{1,2})/), d = null, now = new Date();
+        if (m) d = new Date(+m[1], +m[2] - 1, +m[3]);
+        else if ((m = head.match(/(\d{1,2})[\/月](\d{1,2})/))) {
+            d = new Date(now.getFullYear(), +m[1] - 1, +m[2]);
+            if (d > now) d.setFullYear(d.getFullYear() - 1);
+        }
+        if (d && !isNaN(d)) el.value = iso(d);
+    };
+})();
+</script>
 {% set fys = [] %}{% for log in logs %}{% set d = (log.date or '')|string %}{% if d[:4].isdigit() and d[5:7].isdigit() %}{% set fy = d[:4]|int - (1 if d[5:7]|int < 4 else 0) %}{% if fy not in fys %}{% set _ = fys.append(fy) %}{% endif %}{% endif %}{% endfor %}
 {% if logs %}
 <div class="log-filter d-flex flex-wrap gap-2 mb-2">
@@ -106,11 +138,11 @@
     {% for log in logs %}{% set d = (log.date or '')|string %}
     <a href="{{ url_for('practice_log_detail', log_id=log.log_id) }}" class="log-card"
        data-fy="{% if d[:4].isdigit() and d[5:7].isdigit() %}{{ d[:4]|int - (1 if d[5:7]|int < 4 else 0) }}{% endif %}" data-m="{{ d[5:7]|int if d[5:7].isdigit() else '' }}"
-       data-draft="{{ 1 if (not (log.content or '')|trim and not (log.memo or '')|trim and (log.menu_data or '{"menus":[]}')|replace(' ', '') in ('', '{"menus":[]}')) else 0 }}"
-       data-q="{{ ((log.title or '') ~ ' ' ~ (log.content or '') ~ ' ' ~ (log.memo or '') ~ ' ' ~ (log.menu_data or ''))|lower }}">
+       data-draft="{{ 1 if (not (log.content or '')|trim and not (log.report or '')|trim and not (log.memo or '')|trim and (log.menu_data or '{"menus":[]}')|replace(' ', '') in ('', '{"menus":[]}')) else 0 }}"
+       data-q="{{ ((log.title or '') ~ ' ' ~ (log.content or '') ~ ' ' ~ (log.report or '') ~ ' ' ~ (log.memo or '') ~ ' ' ~ (log.menu_data or ''))|lower }}">
         <div class="log-date">{{ log.date }}</div>
         <div class="log-title">{% set t = (log.title or '')|trim %}{% if not t or t.isdigit() %}練習{% else %}{{ t }}{% endif %}
-            {% set same = logs|selectattr('date', 'equalto', log.date)|list|length %}{% if not (log.content or '')|trim and not (log.memo or '')|trim and (log.menu_data or '{"menus":[]}')|replace(' ', '') in ('', '{"menus":[]}') %}{% if att_dates and log.date in att_dates %}<span class="badge bg-info text-dark ms-1" style="font-size:13px;" title="本文・メモ・メニューは無く、この日の出欠だけが入っている">出欠だけ</span>{% else %}<span class="badge bg-secondary ms-1" style="font-size:13px;" title="本文・メモ・メニューがまだ無い">下書き</span>{% endif %}{% endif %}
+            {% set same = logs|selectattr('date', 'equalto', log.date)|list|length %}{% if not (log.content or '')|trim and not (log.report or '')|trim and not (log.memo or '')|trim and (log.menu_data or '{"menus":[]}')|replace(' ', '') in ('', '{"menus":[]}') %}{% if att_dates and log.date in att_dates %}<span class="badge bg-info text-dark ms-1" style="font-size:13px;" title="本文・メモ・メニューは無く、この日の出欠だけが入っている">出欠だけ</span>{% else %}<span class="badge bg-secondary ms-1" style="font-size:13px;" title="本文・メモ・メニューがまだ無い">下書き</span>{% endif %}{% endif %}
             {% if same > 1 %}<span class="badge bg-warning text-dark ms-1" style="font-size:13px;">同じ日に{{ same }}件</span>{% endif %}</div>
         <div class="log-meta">
             {% if log.weather %}

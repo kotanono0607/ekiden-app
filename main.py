@@ -48,7 +48,7 @@ GATE_ENDPOINTS = {'login_me'}
 ADMIN_ENDPOINTS = {'masters', 'export_players', 'export_records', 'pins_admin'}
 # 選手（4桁で入った人）が書ける所。★ここに無い書き込みは管理者だけ（消す・選手の追加・マスタ・数字の発行）
 PLAYER_WRITE = {'record_add', 'record_edit', 'race_add', 'race_edit', 'team_record_add', 'team_record_section_add',
-                'event_add', 'event_edit', 'practice_log_add', 'practice_log_edit', 'attendance_save',
+                'event_add', 'event_edit', 'practice_log_add', 'practice_log_edit', 'practice_log_report', 'attendance_save',
                 'player_edit'}  # player_edit は自分の頁だけ
 REAL_ADMIN_ONLY = {'pins_admin', 'pins_issue', 'pins_revoke', 'pins_set_admin'}
 _fails = []  # 門のパスワードの失敗（全体で数える＝送り元の名乗りは偽れるため。Cloud Run は1台で動かす）
@@ -994,7 +994,7 @@ def export_players():
                 p.get('name', ''),
                 p.get('birth_date', ''),
                 p.get('grade', ''),
-                p.get('affiliation', ''),
+                p.get('aff_now') or p.get('aff_then') or '',  # 画面と同じ見せ方（kota 12-12＝照合の覚え書きを人に見える所へ出さない）
                 p.get('category', ''),
                 p.get('status', ''),
                 p.get('pb_1500m', ''),
@@ -1769,7 +1769,8 @@ def practice_log_add():
             # メニューデータを取得
             menu_data = request.form.get('menu_data', '')
 
-            log_id = sheet_api.add_practice_log(date, title, content, weather, temperature, participants, memo, menu_data)
+            log_id = sheet_api.add_practice_log(date, title, content, weather, temperature, participants, memo, menu_data,
+                                                report=request.form.get('report', ''))
 
             # 出欠データも保存
             all_players = sheet_api.get_all_players()
@@ -1896,7 +1897,8 @@ def practice_log_edit(log_id):
             memo = request.form.get('memo', '')
             menu_data = request.form.get('menu_data', None)
 
-            sheet_api.update_practice_log(log_id, date, title, content, weather, temperature, participants, memo, menu_data)
+            sheet_api.update_practice_log(log_id, date, title, content, weather, temperature, participants, memo, menu_data,
+                                          report=request.form.get('report', None))
             flash('練習日誌を更新しました', 'success')
             return redirect(url_for('practice_log_detail', log_id=log_id))
         except Exception as e:
@@ -1908,6 +1910,26 @@ def practice_log_edit(log_id):
     players = [p for p in all_players if str(p.get('status', 'TRUE')).upper() != 'FALSE']
     attendance_data = sheet_api.get_attendance_by_date(log.get('date', ''))
     return render_template('practice_log_edit.html', log=log, weather_list=weather_list, players=players, attendance_data=attendance_data)
+
+@app.route("/practice_log/report", methods=['POST'])
+def practice_log_report():
+    """練習の報告の文を、その日の練習日誌へ原文のまま入れる（ラップ計の『練習日誌に入れる』・日誌の一覧の『報告の文を貼る』）"""
+    date = (request.form.get('date') or '').strip()
+    text = request.form.get('text') or ''
+    if not re.fullmatch(r'\d{4}-\d{2}-\d{2}', date):
+        flash('日付を選んでください', 'warning')
+        return redirect(url_for('practice_logs'))
+    if not text.strip():
+        flash('報告の文が空です', 'warning')
+        return redirect(url_for('practice_logs'))
+    try:
+        log_id, how = sheet_api.add_practice_report(date, text, request.form.get('weather', ''), request.form.get('temperature', ''))
+    except Exception as e:
+        flash(f'入れられませんでした: {str(e)}', 'danger')
+        return redirect(url_for('practice_logs'))
+    flash({'new': '練習日誌を作って、報告の文を入れました', 'added': 'この日の練習日誌に、報告の文を入れました',
+           'same': 'この報告の文は、もう入っています'}.get(how, '入れました'), 'success')
+    return redirect(url_for('practice_log_detail', log_id=log_id))
 
 @app.route("/practice_log/<log_id>/merge", methods=['POST'])
 def practice_log_merge(log_id):
