@@ -48,7 +48,7 @@ GATE_ENDPOINTS = {'login_me'}
 ADMIN_ENDPOINTS = {'masters', 'export_players', 'export_records', 'pins_admin'}
 # 選手（4桁で入った人）が書ける所。★ここに無い書き込みは管理者だけ（消す・選手の追加・マスタ・数字の発行）
 PLAYER_WRITE = {'record_add', 'record_edit', 'race_add', 'race_edit', 'team_record_add', 'team_record_section_add',
-                'event_add', 'event_edit', 'practice_log_add', 'practice_log_edit', 'practice_log_report', 'attendance_save',
+                'event_add', 'event_edit', 'practice_log_add', 'practice_log_edit', 'practice_log_report', 'practice_log_meeting', 'attendance_save',
                 'player_edit'}  # player_edit は自分の頁だけ
 REAL_ADMIN_ONLY = {'pins_admin', 'pins_issue', 'pins_revoke', 'pins_set_admin'}
 _fails = []  # 門のパスワードの失敗（全体で数える＝送り元の名乗りは偽れるため。Cloud Run は1台で動かす）
@@ -1770,7 +1770,8 @@ def practice_log_add():
             menu_data = request.form.get('menu_data', '')
 
             log_id = sheet_api.add_practice_log(date, title, content, weather, temperature, participants, memo, menu_data,
-                                                report=request.form.get('report', ''))
+                                                report=request.form.get('report', ''), place=request.form.get('place', ''),
+                                                meeting=request.form.get('meeting', ''))
 
             # 出欠データも保存
             all_players = sheet_api.get_all_players()
@@ -1898,7 +1899,8 @@ def practice_log_edit(log_id):
             menu_data = request.form.get('menu_data', None)
 
             sheet_api.update_practice_log(log_id, date, title, content, weather, temperature, participants, memo, menu_data,
-                                          report=request.form.get('report', None))
+                                          report=request.form.get('report', None), place=request.form.get('place', None),
+                                          meeting=request.form.get('meeting', None))
             flash('練習日誌を更新しました', 'success')
             return redirect(url_for('practice_log_detail', log_id=log_id))
         except Exception as e:
@@ -1923,13 +1925,24 @@ def practice_log_report():
         flash('報告の文が空です', 'warning')
         return redirect(url_for('practice_logs'))
     try:
-        log_id, how = sheet_api.add_practice_report(date, text, request.form.get('weather', ''), request.form.get('temperature', ''))
+        log_id, how = sheet_api.add_practice_report(date, text, request.form.get('weather', ''), request.form.get('temperature', ''),
+                                                   place=request.form.get('place', ''))
     except Exception as e:
         flash(f'入れられませんでした: {str(e)}', 'danger')
         return redirect(url_for('practice_logs'))
     flash({'new': '練習日誌を作って、報告の文を入れました', 'added': 'この日の練習日誌に、報告の文を入れました',
            'same': 'この報告の文は、もう入っています'}.get(how, '入れました'), 'success')
     return redirect(url_for('practice_log_detail', log_id=log_id))
+
+@app.route("/practice_log/meeting", methods=['POST'])
+def practice_log_meeting():
+    """練習前の打ち合わせの要点を、その日の練習日誌へ入れる（録音→文字起こし→要点・12-13）。返事は JSON（台本から送る）"""
+    date = (request.form.get('date') or '').strip()
+    text = request.form.get('text') or ''
+    if not re.fullmatch(r'\d{4}-\d{2}-\d{2}', date) or not text.strip():
+        return jsonify({'ok': False, 'error': 'date と text が要ります'}), 400
+    log_id, how = sheet_api.add_practice_report(date, text, field='meeting', place=request.form.get('place', ''))
+    return jsonify({'ok': True, 'log_id': log_id, 'how': how, 'url': url_for('practice_log_detail', log_id=log_id, _external=True)})
 
 @app.route("/practice_log/<log_id>/merge", methods=['POST'])
 def practice_log_merge(log_id):

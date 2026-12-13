@@ -107,7 +107,7 @@
   </div>
   <form method="post" action="/practice_log/report" id="to_log_form" style="display:none">
     <input type="hidden" name="date" id="to_log_date"><input type="hidden" name="text" id="to_log_text">
-    <input type="hidden" name="weather" id="to_log_weather"><input type="hidden" name="temperature" id="to_log_temp">
+    <input type="hidden" name="weather" id="to_log_weather"><input type="hidden" name="place" id="to_log_place"><input type="hidden" name="temperature" id="to_log_temp">
   </form>
   <div class="row" style="margin-top:8px">
     <button type="button" class="btn" id="back_run">計る画面へ戻る</button>
@@ -347,7 +347,7 @@
     var t = $('out').value.trim();
     if (!t) { $('copy_msg').textContent = '報告の文が空です。'; return; }
     $('to_log_date').value = S.date || ''; $('to_log_text').value = t;
-    $('to_log_weather').value = S.weather || ''; $('to_log_temp').value = S.temp || '';
+    $('to_log_weather').value = S.weather || ''; $('to_log_place').value = S.place || ''; $('to_log_temp').value = S.temp || '';
     this.disabled = true; this.textContent = '入れています…';
     $('to_log_form').submit();
   });

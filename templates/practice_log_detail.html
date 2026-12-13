@@ -333,6 +333,7 @@
 {% endfor %}
 {% endif %}
 
+{% if log.place %}<div style="margin:-4px 0 10px 0;font-size:15px;"><i class="bi bi-geo-alt"></i> {{ log.place }}</div>{% endif %}
 <div class="info-grid">
     <div class="info-item">
         <div class="info-label">天候</div>
@@ -347,6 +348,13 @@
         <div class="info-value" id="participantCount">{{ log.participants + '名' if log.participants else '未入力' }}</div>
     </div>
 </div>
+
+{% if log.meeting %}
+<div class="content-section">
+    <h6>練習前の打ち合わせ</h6>
+    <div class="content-text" id="meetingText">{{ log.meeting }}</div>
+</div>
+{% endif %}
 
 {% if log.report %}
 <div class="content-section">

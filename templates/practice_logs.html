@@ -138,11 +138,11 @@
     {% for log in logs %}{% set d = (log.date or '')|string %}
     <a href="{{ url_for('practice_log_detail', log_id=log.log_id) }}" class="log-card"
        data-fy="{% if d[:4].isdigit() and d[5:7].isdigit() %}{{ d[:4]|int - (1 if d[5:7]|int < 4 else 0) }}{% endif %}" data-m="{{ d[5:7]|int if d[5:7].isdigit() else '' }}"
-       data-draft="{{ 1 if (not (log.content or '')|trim and not (log.report or '')|trim and not (log.memo or '')|trim and (log.menu_data or '{"menus":[]}')|replace(' ', '') in ('', '{"menus":[]}')) else 0 }}"
-       data-q="{{ ((log.title or '') ~ ' ' ~ (log.content or '') ~ ' ' ~ (log.report or '') ~ ' ' ~ (log.memo or '') ~ ' ' ~ (log.menu_data or ''))|lower }}">
+       data-draft="{{ 1 if (not (log.content or '')|trim and not (log.report or '')|trim and not (log.meeting or '')|trim and not (log.memo or '')|trim and (log.menu_data or '{"menus":[]}')|replace(' ', '') in ('', '{"menus":[]}')) else 0 }}"
+       data-q="{{ ((log.title or '') ~ ' ' ~ (log.content or '') ~ ' ' ~ (log.report or '') ~ ' ' ~ (log.meeting or '') ~ ' ' ~ (log.place or '') ~ ' ' ~ (log.memo or '') ~ ' ' ~ (log.menu_data or ''))|lower }}">
         <div class="log-date">{{ log.date }}</div>
         <div class="log-title">{% set t = (log.title or '')|trim %}{% if not t or t.isdigit() %}練習{% else %}{{ t }}{% endif %}
-            {% set same = logs|selectattr('date', 'equalto', log.date)|list|length %}{% if not (log.content or '')|trim and not (log.report or '')|trim and not (log.memo or '')|trim and (log.menu_data or '{"menus":[]}')|replace(' ', '') in ('', '{"menus":[]}') %}{% if att_dates and log.date in att_dates %}<span class="badge bg-info text-dark ms-1" style="font-size:13px;" title="本文・メモ・メニューは無く、この日の出欠だけが入っている">出欠だけ</span>{% else %}<span class="badge bg-secondary ms-1" style="font-size:13px;" title="本文・メモ・メニューがまだ無い">下書き</span>{% endif %}{% endif %}
+            {% set same = logs|selectattr('date', 'equalto', log.date)|list|length %}{% if not (log.content or '')|trim and not (log.report or '')|trim and not (log.meeting or '')|trim and not (log.memo or '')|trim and (log.menu_data or '{"menus":[]}')|replace(' ', '') in ('', '{"menus":[]}') %}{% if att_dates and log.date in att_dates %}<span class="badge bg-info text-dark ms-1" style="font-size:13px;" title="本文・メモ・メニューは無く、この日の出欠だけが入っている">出欠だけ</span>{% else %}<span class="badge bg-secondary ms-1" style="font-size:13px;" title="本文・メモ・メニューがまだ無い">下書き</span>{% endif %}{% endif %}
             {% if same > 1 %}<span class="badge bg-warning text-dark ms-1" style="font-size:13px;">同じ日に{{ same }}件</span>{% endif %}</div>
         <div class="log-meta">
             {% if log.weather %}
