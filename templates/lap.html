@@ -266,7 +266,7 @@
       var since = last ? (now - last.t) / 1000 : 0;
       var lastLap = '';
       if (gr.kind === 'int') {
-        L.run.forEach(function (s, k) { lines.push((k + 1) + '本目 ' + fmtRun(gr, s) + (L.rest[k] != null ? '(' + Math.round(L.rest[k]) + ')' : '')); });
+        L.run.forEach(function (s, k) { lines.push((k + 1) + '本目 ' + fmtRun(gr, s) + (L.rest[k] != null ? '(' + fmt(L.rest[k]) + ')' : '')); });
         var phase = lv.length === 0 ? '待ち' : (lv.length % 2 ? (Math.ceil(lv.length / 2)) + '本目 走り' : 'つなぎ');
         lastLap = phase;
       } else {
@@ -354,16 +354,19 @@
   window.addEventListener('pageshow', function () { $('to_log').disabled = false; $('to_log').textContent = '練習日誌に入れる'; });
 
   // ---------- 報告の文（LINE の形） ----------
-  function fmt(s) { s = Math.floor(s + 1e-6); return Math.floor(s / 60) + "'" + ('0' + (s % 60)).slice(-2); }
-  function fmtRun(gr, s) { return gr.lapM && gr.lapM <= 600 ? (Math.floor(s * 10 + 1e-6) / 10).toFixed(1) : fmt(s); }
+  // タイムは A チームの書き方＝分'秒"1/10（3'07"8）・1分未満は 26"7・時間もコロンにしない（65'27"4）＝kota 12-13『A チームのやつ書き方が標準』
+  function fmt(s) { var t = Math.floor(s * 10 + 1e-6), m = Math.floor(t / 600), r = t - m * 600, sec = Math.floor(r / 10);
+    return (m ? m + "'" + ('0' + sec).slice(-2) : String(sec)) + '"' + (r % 10); }
+  function fmtRun(gr, s) { return fmt(s); }
   function fmtClock(s) { s = Math.floor(s); var m = Math.floor(s / 60); return (m ? m + ':' + ('0' + (s % 60)).slice(-2) : String(s)); }
   function pad(t) { while (t.length < 6) t = ' ' + t; return t; }
   function report() {
     var d = S.date ? S.date.split('-') : null, out = [];
-    out.push((d ? (+d[0]) + '/' + (+d[1]) + '/' + (+d[2]) : '') + ' 練習会');
+    // 書き方＝practice_meeting/練習日誌の書き方.md（kota 12-13）：1行目は日付だけ・場所／天候／気温の後は全角のコロン
+    out.push(d ? (+d[0]) + '/' + (+d[1]) + '/' + (+d[2]) : '');
     if (S.place) out.push('場所：' + S.place);
-    if (S.weather) out.push('天候；' + S.weather);
-    if (S.temp) out.push('気温；' + S.temp + '℃');
+    if (S.weather) out.push('天候：' + S.weather);
+    if (S.temp) out.push('気温：' + S.temp + '℃');
     S.groups.forEach(function (gr) {
       if (!gr.on || !live(gr).length) return;
       out.push('');
@@ -371,11 +374,11 @@
       if (gr.menu) out.push(gr.menu);
       var L = laps(gr);
       if (gr.kind === 'int') {
-        L.run.forEach(function (s, k) { out.push((k + 1) + '本目 ' + fmtRun(gr, s) + (L.rest[k] != null ? '(' + Math.round(L.rest[k]) + ')' : '')); });
+        L.run.forEach(function (s, k) { out.push((k + 1) + '本目 ' + fmtRun(gr, s) + (L.rest[k] != null ? '(' + fmt(L.rest[k]) + ')' : '')); });
       } else {
         var tot = 0;
         L.forEach(function (s, k) { tot += s; out.push(pad((k + 1) * gr.lapM + 'm') + ' ' + fmt(s)); });
-        if (L.length) out.push('total ' + fmt(tot) + (gr.lapM ? '(' + fmt(tot / (L.length * gr.lapM / 1000)) + '/km平均)' : ''));
+        if (L.length) out.push('total ' + fmt(tot));
       }
     });
     return out.join('\n');
