@@ -48,7 +48,7 @@ GATE_ENDPOINTS = {'login_me'}
 ADMIN_ENDPOINTS = {'masters', 'export_players', 'export_records', 'pins_admin'}
 # 選手（4桁で入った人）が書ける所。★ここに無い書き込みは管理者だけ（消す・選手の追加・マスタ・数字の発行）
 PLAYER_WRITE = {'record_add', 'record_edit', 'race_add', 'race_edit', 'team_record_add', 'team_record_section_add',
-                'event_add', 'event_edit', 'practice_log_add', 'practice_log_edit', 'practice_log_report', 'practice_log_meeting', 'attendance_save',
+                'event_add', 'event_edit', 'practice_log_add', 'practice_log_edit', 'practice_log_report', 'practice_log_meeting', 'practice_log_menu_add', 'attendance_save',
                 'player_edit'}  # player_edit は自分の頁だけ
 REAL_ADMIN_ONLY = {'pins_admin', 'pins_issue', 'pins_revoke', 'pins_set_admin'}
 _fails = []  # 門のパスワードの失敗（全体で数える＝送り元の名乗りは偽れるため。Cloud Run は1台で動かす）
@@ -1943,6 +1943,19 @@ def practice_log_meeting():
         return jsonify({'ok': False, 'error': 'date と text が要ります'}), 400
     log_id, how = sheet_api.add_practice_report(date, text, field='meeting', place=request.form.get('place', ''))
     return jsonify({'ok': True, 'log_id': log_id, 'how': how, 'url': url_for('practice_log_detail', log_id=log_id, _external=True)})
+
+@app.route("/practice_log/menu_add", methods=['POST'])
+def practice_log_menu_add():
+    """その日の練習日誌のメニューに1つ足す（form：date・menu＝JSON 1つ）。返事は JSON（台本から送る）"""
+    date = (request.form.get('date') or '').strip()
+    try:
+        menu = json.loads(request.form.get('menu') or '')
+    except ValueError:
+        menu = None
+    if not re.fullmatch(r'\d{4}-\d{2}-\d{2}', date) or not isinstance(menu, dict) or menu.get('type') not in ('pace_run', 'interval', 'tt'):
+        return jsonify({'ok': False, 'error': 'date と menu（type＝pace_run/interval/tt）が要ります'}), 400
+    log_id, how = sheet_api.add_practice_menu(date, menu)
+    return jsonify({'ok': True, 'log_id': log_id, 'how': how})
 
 @app.route("/practice_log/<log_id>/merge", methods=['POST'])
 def practice_log_merge(log_id):

@@ -1294,6 +1294,26 @@ def add_practice_report(date, text, weather='', temperature='', field='report', 
     return log['log_id'], ('added' if field in fields else 'same')
 
 
+def add_practice_menu(date, menu):
+    """その日の練習日誌のメニューに1つ足す（組ごとの記録・12-13）。同じ組・同じ名前のメニューは置き換える。無ければ日誌を作る。"""
+    import json as _json
+    log = get_practice_log_by_date(date)
+    if not log:
+        log_id = add_practice_log(date, '練習会', menu_data=_json.dumps({'menus': [menu]}, ensure_ascii=False))
+        return log_id, 'new'
+    try:
+        menus = list((_json.loads(log.get('menu_data') or '{}')).get('menus') or [])
+    except Exception:
+        menus = []
+    key = (menu.get('group'), menu.get('name'))
+    how = 'replaced' if any((m.get('group'), m.get('name')) == key for m in menus) else 'added'
+    menus = [m for m in menus if (m.get('group'), m.get('name')) != key] + [menu]
+    menus.sort(key=lambda m: str(m.get('group') or 'Z'))
+    _write_update(_snaps['practice_logs'], 'practice_logs', str(log['log_id']),
+                  {'menu_data': _json.dumps({'menus': menus}, ensure_ascii=False)})
+    return log['log_id'], how
+
+
 def delete_practice_log(log_id):
     snap = _snaps['practice_logs']
     if str(log_id) not in snap.get():
