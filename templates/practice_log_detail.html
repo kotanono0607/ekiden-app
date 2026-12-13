@@ -732,6 +732,8 @@ function renderInterval(menu) {
             ${detail ? `<div class="menu-detail">${detail}</div>` : ''}
     `;
 
+    // 本ごとのつなぎの時間（rest_time）・最後に続けた分（after＝[{label,time}]）があれば出す（12-13 B組）
+    const hasRestTime = (menu.times || []).some(t => t.rest_time);
     if (menu.times && menu.times.length > 0) {
         html += `
             <table class="lap-table">
@@ -739,6 +741,7 @@ function renderInterval(menu) {
                     <tr>
                         <th>本数</th>
                         <th>タイム${menu.times.some(t => bareUnit(t.time)) ? bareUnit('0') : ''}</th>
+                        ${hasRestTime ? `<th>${escapeHtml(menu.rest || 'つなぎ')}</th>` : ''}
                     </tr>
                 </thead>
                 <tbody>
@@ -749,6 +752,16 @@ function renderInterval(menu) {
                 <tr>
                     <td>${t.rep}本目</td>
                     <td>${escapeHtml(t.time)}${timeOdd[i] ? ODD_MARK : ''}</td>
+                    ${hasRestTime ? `<td>${escapeHtml(t.rest_time || '―')}</td>` : ''}
+                </tr>
+            `;
+        });
+        (menu.after || []).forEach(a => {
+            html += `
+                <tr class="total-row">
+                    <td>${escapeHtml(a.label)}</td>
+                    <td>${escapeHtml(a.time)}</td>
+                    ${hasRestTime ? '<td></td>' : ''}
                 </tr>
             `;
         });
